@@ -1,0 +1,4291 @@
+// KROWD F0 - Clean Landing + Role-Based App Architecture (No prototype clutter)
+
+(() => {
+  const STORAGE_KEY = "krowd_f0_state_v12";
+  const SCHEMA_VERSION = 12;
+  const THEME_KEY = "krowd_f0_theme";
+
+  // Official Brand Guidelines v3.0: type-only wordmark "KROWD." (dot is the signature)
+  const wordmarkHtml = () => `<span class="brand-wordmark">KROWD<span class="brand-dot">.</span></span>`;
+
+  let currentTheme = localStorage.getItem(THEME_KEY) || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.setAttribute("data-theme", currentTheme);
+
+  function loadState() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.schemaVersion === SCHEMA_VERSION) return parsed;
+      }
+    } catch (e) { /* ignore */ }
+    const init = JSON.parse(JSON.stringify(window.KROWD_INITIAL_DATA));
+    init.schemaVersion = SCHEMA_VERSION;
+    init.sessionRole = null; // null = public landing; fan | organizer | artist | staff | admin
+    return init;
+  }
+
+  let state = loadState();
+  let ui = {
+    pubPage: "home", // home | events | venues | resale | for-orgs
+    resaleTab: "buy", // buy | auctions
+    resaleSearch: "",
+    rkPeriod: "week", // today | week | month | all
+    profTab: "rewards", // rewards | memories
+    tab: "events",
+    sub: "list",
+    category: "Todos",
+    search: "",
+    eventId: null,
+    orgPublicId: null,
+    fanPublicId: null,
+    pubFanTab: "posts", // posts | forsale | memories
+    billingCycle: "monthly", // monthly | annual
+    orgCalcTickets: 3200,
+    orgCalcPrice: 24,
+    pgcCollapsed: {},
+    commFilter: "all", // all | organizer | artist | fan
+    userMenuOpen: false,
+    momentId: null,
+    seatId: null,
+    ticketTypeId: null,
+    qty: 1,
+    staffEventId: "evt-7",
+    staffOffline: false,
+    staffRandomDni: true,
+    staffLastScan: null,
+    simNom: 30,
+    simRes: 33,
+    period: "30d",
+    dateFrom: "2026-11-12",
+    dateTo: "2026-12-11",
+    drpOpen: false,
+    drpMonth: "2026-12",
+    drpDraftFrom: null,
+    drpDraftTo: null,
+    compare: true,
+    qrTick: 0,
+    qrCountdown: 15,
+    qrCycleStart: Date.now()
+  };
+
+  const MOMENTS = [
+    { id: "mom-101", title: "Bis acústico 'Abril'", artist: "Cala Vento", orgId: "org-1", edition: "14 / 50", priceEur: 45, royOrg: 5, royArt: 5, ipfs: "bafybeigdyrzt5sfp7udm7hu76uh", desc: "Grabación directa en Sala Apolo 1 el 18 de octubre." },
+    { id: "mom-102", title: "Triple sobre la bocina", artist: "CB Gràcia", orgId: "org-2", edition: "03 / 25", priceEur: 32, royOrg: 6, royArt: 4, ipfs: "bafybeihkoviema7g3gxyt6la7vd", desc: "Canasta ganadora en el Pavelló Nord. Sorteo entre asistentes." },
+    { id: "mom-103", title: "Prueba de sonido privada", artist: "Mushka", orgId: "org-1", edition: "01 / 10", priceEur: 68, royOrg: 5, royArt: 5, ipfs: "bafybeiczsscdsbs7ffqz55asqdf", desc: "Edición limitada con acceso al club Elite." }
+  ];
+
+  const ROLE_CARDS = [
+    { id: "fan", name: "Fan", who: "Marc Soler", desc: "Cartelera, entradas en el móvil, reventa oficial, abonos y comunidad.", defaultTab: "events" },
+    { id: "organizer", name: "Organizador", who: "Sala Apolo Barcelona", desc: "Gestión de eventos, plano del recinto, reglas de reventa y finanzas.", defaultTab: "org-overview" },
+    { id: "artist", name: "Artista", who: "Mushka / Rigoberta Bandini", desc: "Invitaciones, acuerdos de reparto y ventajas para seguidores.", defaultTab: "art-splits" },
+    { id: "staff", name: "Control de acceso", who: "Puerta Pavelló Nord", desc: "Validación rápida en puerta, incluso sin cobertura.", defaultTab: "staff-scan" },
+    { id: "admin", name: "Administración KROWD", who: "Equipo interno", desc: "Métricas globales, verificación de recintos, planes y disputas.", defaultTab: "adm-analytics" }
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const eur = (n) => `${Number(n || 0).toFixed(2).replace(".", ",")} €`;
+  const getFan = (id = state.activeFanId) => state.fans.find(f => f.id === id) || state.fans[0];
+  const getOrg = (id = state.activeOrgId) => state.organizers.find(o => o.id === id) || state.organizers[0];
+  const getArtist = (id = state.activeArtistId) => state.artists.find(a => a.id === id) || state.artists[0];
+  const getEvent = (id) => state.events.find(e => e.id === id);
+  const getPlan = (id) => state.platformConfig.plans.find(p => p.id === id) || state.platformConfig.plans[0];
+
+  function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+
+  function switchTheme(nextTheme, evt) {
+    if (!nextTheme || nextTheme === currentTheme) return;
+    const apply = () => {
+      currentTheme = nextTheme;
+      document.documentElement.setAttribute("data-theme", currentTheme);
+      localStorage.setItem(THEME_KEY, currentTheme);
+      render();
+    };
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) { apply(); return; }
+
+    if (typeof document.startViewTransition === "function") {
+      let x = window.innerWidth - 64, y = 32;
+      if (evt && typeof evt.clientX === "number" && (evt.clientX || evt.clientY)) {
+        x = evt.clientX; y = evt.clientY;
+      } else if (evt && evt.currentTarget && evt.currentTarget.getBoundingClientRect) {
+        const r = evt.currentTarget.getBoundingClientRect();
+        x = r.left + r.width / 2; y = r.top + r.height / 2;
+      }
+      const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+      const vt = document.startViewTransition(apply);
+      vt.ready.then(() => {
+        document.documentElement.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`] },
+          { duration: 560, easing: "cubic-bezier(0.22, 1, 0.36, 1)", pseudoElement: "::view-transition-new(root)" }
+        );
+      }).catch(() => {});
+      return;
+    }
+
+    document.documentElement.classList.add("theme-fading");
+    apply();
+    setTimeout(() => document.documentElement.classList.remove("theme-fading"), 450);
+  }
+
+  function toggleTheme(evt) {
+    switchTheme(currentTheme === "dark" ? "light" : "dark", evt);
+  }
+
+  function themeIconSvg() {
+    return currentTheme === "dark"
+      ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`
+      : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
+  }
+
+  function mobIconSvg(key) {
+    const icons = {
+      home: `<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>`,
+      events: `<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>`,
+      venues: `<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/>`,
+      resale: `<path d="M4 7h13M14 4l3 3-3 3M20 17H7M10 14l-3 3 3 3"/>`,
+      orgs: `<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>`,
+      tickets: `<path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3z"/><path d="M14 6v12" stroke-dasharray="2 2"/>`,
+      community: `<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>`,
+      profile: `<circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/>`,
+      analytics: `<path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/>`,
+      rules: `<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>`,
+      plan: `<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.7-1.5-1.7 0-2.8 1-2.8 2.2 0 2.6 5.5 1.4 5.5 4.3 0 1.4-1.2 2.5-3 2.5-1.4 0-2.5-.6-3-1.6"/>`
+    };
+    return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[key] || icons.events}</svg>`;
+  }
+
+  function toast(msg) {
+    const el = document.createElement("div");
+    el.className = "toast";
+    el.textContent = msg;
+    $("toastRoot").appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+  }
+
+  function openModal(html) {
+    $("modalRoot").innerHTML = `<div class="modal-backdrop" id="modalBg" role="dialog" aria-modal="true"><div class="modal-card">${html}</div></div>`;
+    $("modalBg").onclick = (e) => { if (e.target.id === "modalBg") closeModal(); };
+  }
+
+  function closeModal() { $("modalRoot").innerHTML = ""; }
+
+  function loginAs(roleId) {
+    const r = ROLE_CARDS.find(x => x.id === roleId);
+    if (!r) return;
+    state.sessionRole = roleId;
+    if (roleId === "fan") state.activeFanId = "fan-1";
+    ui.tab = r.defaultTab;
+    ui.sub = "list";
+    ui.eventId = null;
+    ui.orgPublicId = null;
+    ui.fanPublicId = null;
+    ui.momentId = null;
+    save();
+    closeModal();
+    render();
+  }
+
+  function logout() {
+    state.sessionRole = null;
+    ui.eventId = null;
+    ui.orgPublicId = null;
+    ui.momentId = null;
+    save();
+    render();
+  }
+
+  function openLoginModal() {
+    openModal(`
+      <div class="stack">
+        <div class="row-between">
+          <h2>Entrar a KROWD</h2>
+          <button class="btn btn-ghost btn-sm" id="closeLoginM" type="button">Cerrar</button>
+        </div>
+        <div class="stack-sm">
+          ${ROLE_CARDS.map(r => `
+            <button class="role-entry" data-login-role="${r.id}" type="button">
+              <div>
+                <div style="font-weight:600">${esc(r.name)} <span class="muted small" style="font-weight:400">(${esc(r.who)})</span></div>
+                <div class="xs muted" style="margin-top:2px">${esc(r.desc)}</div>
+              </div>
+              <span class="small" style="color:var(--accent);font-weight:600">Entrar</span>
+            </button>
+          `).join("")}
+        </div>
+      </div>
+    `);
+    $("closeLoginM").onclick = closeModal;
+    document.querySelectorAll("[data-pub]").forEach(b => {
+      b.onclick = () => { ui.pubPage = b.dataset.pub; ui.eventId = null; ui.orgPublicId = null; ui.fanPublicId = null; window.scrollTo(0, 0); render(); };
+    });
+    const footerDocs = {
+      about: { title: "Sobre KROWD", body: `<p class="small secondary">KROWD es una plataforma de ticketing y comunidad nacida en Barcelona para devolver el control de las entradas a recintos, artistas y fans.</p><p class="small secondary">Combinamos acceso digital verificable, reventa regulada y programas de fidelidad transparentes en una experiencia diseñada para el uso diario.</p>` },
+      team: { title: "Equipo", body: `<div class="list-clean"><div class="list-row"><div><strong>Producto y Diseño</strong><div class="xs muted">Barcelona · Experiencia Fan y Organizadores</div></div><span class="tag">Core</span></div><div class="list-row"><div><strong>Ingeniería e Infraestructura</strong><div class="xs muted">Remoto UE · Ticketing, pagos y verificación</div></div><span class="tag">Core</span></div><div class="list-row"><div><strong>Alianzas con Recintos</strong><div class="xs muted">Barcelona / Madrid · Salas, teatros y clubes</div></div><span class="tag">Growth</span></div></div>` },
+      careers: { title: "Empleo (Careers)", body: `<p class="small secondary">Buscamos personas con obsesión por el producto limpio y la música, cultura y deporte en directo.</p><div class="list-clean"><div class="list-row"><div><strong>Senior Full-Stack Engineer (TypeScript / Next.js)</strong><div class="xs muted">Híbrido Barcelona · Jornada completa</div></div><span class="tag tag-accent">Abierta</span></div><div class="list-row"><div><strong>Product Designer (Design Systems & Mobile)</strong><div class="xs muted">Remoto UE · Jornada completa</div></div><span class="tag tag-accent">Abierta</span></div><div class="list-row"><div><strong>Venue Partnerships Lead</strong><div class="xs muted">Barcelona / Madrid · Jornada completa</div></div><span class="tag tag-accent">Abierta</span></div></div>` },
+      contact: { title: "Contacto", body: `<form class="stack" id="fContactForm">${floatInputHtml({ id: "fcMail", label: "Tu correo electrónico", type: "email", required: true })}<div class="field"><label for="fcMsg">Mensaje</label><textarea class="textarea" id="fcMsg" required placeholder="Cuéntanos en qué podemos ayudarte..."></textarea></div><div class="row-between"><span class="xs muted">hola@krowd.app · Respuesta en &lt; 24 h</span><button class="btn btn-primary btn-sm" type="submit">Enviar</button></div></form>` },
+      faqs: { title: "Preguntas frecuentes (FAQs)", body: `<div class="list-clean"><div class="list-row"><div class="stack-sm"><strong>¿Cómo funciona el código QR en la puerta?</strong><span class="xs secondary">Tu entrada genera un QR que rota cada 15 segundos y funciona incluso sin cobertura móvil.</span></div></div><div class="list-row"><div class="stack-sm"><strong>¿Puedo revender o ceder mi entrada si no puedo ir?</strong><span class="xs secondary">Sí, desde Mis entradas puedes listarla en la reventa oficial respetando las reglas del organizador o regalarla a un contacto.</span></div></div><div class="list-row"><div class="stack-sm"><strong>¿Cuándo se solicita verificación de identidad (KYC)?</strong><span class="xs secondary">Solo de forma progresiva: correo al registrarte, teléfono al comprar y documento únicamente en entradas nominales o cobros de reventa.</span></div></div></div>` },
+      help: { title: "Centro de ayuda", body: `<p class="small secondary">Resolvemos incidencias con entradas, abonos SeatShare, cobros de reventa y acceso de organizadores.</p><div class="list-clean"><div class="list-row"><span>Soporte Fans</span><strong class="mono small">soporte@krowd.app</strong></div><div class="list-row"><span>Urgencias día de evento (Organizadores)</span><strong class="mono small">24/7 en panel Pro / Enterprise</strong></div></div>` },
+      status: { title: "Estado del servicio", body: `<div class="list-clean"><div class="list-row"><span>Checkout y emisión de pases</span><span class="status-dot-pill status-dot-ok">Operativo</span></div><div class="list-row"><span>Validación QR en puerta (Staff)</span><span class="status-dot-pill status-dot-ok">Operativo</span></div><div class="list-row"><span>Mercado de reventa y SeatShare</span><span class="status-dot-pill status-dot-ok">Operativo</span></div><div class="list-row"><span>Liquidaciones y pagos</span><span class="status-dot-pill status-dot-ok">Operativo</span></div></div>` },
+      privacy: { title: "Política de privacidad", body: `<p class="small secondary">KROWD trata tus datos personales conforme al Reglamento General de Protección de Datos (RGPD) y la LOPDGDD. Únicamente recogemos los datos necesarios para emitir tus entradas, prevenir el fraude y gestionar pagos.</p><p class="small secondary">Puedes ejercer tus derechos de acceso, rectificación, portabilidad y supresión en cualquier momento desde Configuración o escribiendo a privacidad@krowd.app.</p>` },
+      cookies: { title: "Política y preferencias de cookies", body: `<div class="list-clean"><div class="list-row"><div><strong class="small">Cookies técnicas esenciales</strong><div class="xs muted">Necesarias para sesión, seguridad y preferencia de tema.</div></div><span class="status-dot-pill status-dot-ok">Siempre activas</span></div><div class="list-row"><div><strong class="small">Analítica agregada</strong><div class="xs muted">Ayuda a mejorar tiempos de carga sin rastreo publicitario.</div></div><input type="checkbox" checked/></div></div>` },
+      terms: { title: "Términos y condiciones", body: `<p class="small secondary">El uso de KROWD implica la aceptación de las reglas de compra, reventa controlada y acceso fijadas por cada organizador verificado. Las entradas no son reembolsables salvo cancelación oficial del evento, en cuyo caso se ejecuta la devolución automática.</p>` },
+      legal: { title: "Aviso legal", body: `<p class="small secondary">Titular: KROWD Technologies S.L. (en constitución) · Domicilio social: Barcelona, España · Contacto legal: legal@krowd.app.</p>` }
+    };
+    document.querySelectorAll("[data-fdoc]").forEach(b => {
+      b.onclick = () => {
+        const doc = footerDocs[b.dataset.fdoc];
+        if (!doc) return;
+        openModal(`<div class="stack"><div class="row-between"><h2>${esc(doc.title)}</h2><button class="btn btn-ghost btn-sm" id="closeFdoc" type="button">Cerrar</button></div>${doc.body}</div>`);
+        $("closeFdoc").onclick = closeModal;
+        if ($("fContactForm")) $("fContactForm").onsubmit = (e) => { e.preventDefault(); closeModal(); toast("Mensaje enviado al equipo de KROWD."); };
+      };
+    });
+    document.querySelectorAll("[data-jump-cat]").forEach(b => {
+      b.onclick = () => { ui.pubPage = "events"; ui.category = b.dataset.jumpCat; ui.eventId = null; ui.orgPublicId = null; window.scrollTo(0, 0); render(); };
+    });
+    document.querySelectorAll("[data-resale-tab]").forEach(b => { b.onclick = () => { ui.resaleTab = b.dataset.resaleTab; render(); }; });
+    if ($("resaleSearch")) $("resaleSearch").oninput = (e) => { ui.resaleSearch = e.target.value; render(); $("resaleSearch")?.focus(); };
+    document.querySelectorAll("[data-rk-period]").forEach(b => { b.onclick = () => { ui.rkPeriod = b.dataset.rkPeriod; render(); }; });
+    document.querySelectorAll("[data-billing]").forEach(b => { b.onclick = () => { ui.billingCycle = b.dataset.billing; render(); }; });
+    const updateOrgCalcDom = () => {
+      const plans = state.platformConfig.plans;
+      const isAnnual = ui.billingCycle === "annual";
+      const calcTix = ui.orgCalcTickets;
+      const calcPx = ui.orgCalcPrice;
+      const calcVol = calcTix * calcPx;
+      const recPlan = calcTix <= 1000 ? plans[0] : (calcTix <= 15000 ? plans[1] : plans[2]);
+      const pPrice = recPlan.monthlyEur === 0 ? 0 : (isAnnual ? Math.round(recPlan.monthlyEur * 0.8) : recPlan.monthlyEur);
+      const krowdCost = Math.round(pPrice + calcVol * (recPlan.feePct / 100) + calcTix * recPlan.feeFixedEur);
+      const legacyCost = Math.round(calcVol * 0.10 + calcTix * 1.20);
+      const savedEur = Math.max(0, legacyCost - krowdCost);
+      if ($("calcRecBadge")) $("calcRecBadge").textContent = `Recomendado: ${recPlan.name}`;
+      if ($("calcTixVal")) $("calcTixVal").textContent = `${calcTix.toLocaleString("es-ES")} entradas`;
+      if ($("calcPxVal")) $("calcPxVal").textContent = `${calcPx} €`;
+      if ($("calcVolVal")) $("calcVolVal").textContent = `${calcVol.toLocaleString("es-ES")} €`;
+      if ($("calcPlanLabel")) $("calcPlanLabel").textContent = `Coste total KROWD (${recPlan.name})`;
+      if ($("calcCostVal")) $("calcCostVal").textContent = `${krowdCost.toLocaleString("es-ES")} €/mes`;
+      if ($("calcSaveVal")) $("calcSaveVal").textContent = `+${savedEur.toLocaleString("es-ES")} €/mes`;
+      if ($("orgCalcTix")) $("orgCalcTix").style.setProperty("--pct", `${(((calcTix - 200) / (20000 - 200)) * 100).toFixed(1)}%`);
+      if ($("orgCalcPrice")) $("orgCalcPrice").style.setProperty("--pct", `${(((calcPx - 10) / (80 - 10)) * 100).toFixed(1)}%`);
+    };
+    if ($("orgCalcTix")) $("orgCalcTix").oninput = (e) => { ui.orgCalcTickets = Number(e.target.value); updateOrgCalcDom(); };
+    if ($("orgCalcPrice")) $("orgCalcPrice").oninput = (e) => { ui.orgCalcPrice = Number(e.target.value); updateOrgCalcDom(); };
+    document.querySelectorAll("[data-pgc-group]").forEach(row => {
+      row.onclick = () => {
+        const id = row.dataset.pgcGroup;
+        ui.pgcCollapsed[id] = !ui.pgcCollapsed[id];
+        render();
+      };
+    });
+    if ($("pgcToggleAll")) $("pgcToggleAll").onclick = () => {
+      const ids = ["g-sales", "g-resale", "g-community", "g-finance"];
+      const allClosed = ids.every(id => ui.pgcCollapsed[id]);
+      ids.forEach(id => { ui.pgcCollapsed[id] = !allClosed; });
+      render();
+    };
+    document.querySelectorAll("[data-prof-tab]").forEach(b => { b.onclick = () => { ui.profTab = b.dataset.profTab; render(); }; });
+    if ($("newsletterForm")) $("newsletterForm").onsubmit = (e) => { e.preventDefault(); const v = ($("nlEmail")?.value || "").trim(); if (v) { $("nlEmail").value = ""; toast(`Suscrito ${v} a la lista de preventas KROWD.`); } };
+    document.querySelectorAll("[data-login-role]").forEach(b => { b.onclick = () => loginAs(b.dataset.loginRole); });
+  }
+
+  function posterClass(cat) {
+    if (cat === "Deporte") return "poster-sport";
+    if (cat === "Cultura") return "poster-culture";
+    return "poster-music";
+  }
+
+  function eventImage(ev) {
+    if (!ev) return "./assets/event-music-1.jpg";
+    const byId = {
+      "evt-1": "./assets/event-music-1.jpg",
+      "evt-2": "./assets/event-music-3.jpg",
+      "evt-3": "./assets/event-music-2.jpg",
+      "evt-4": "./assets/event-sport.jpg",
+      "evt-5": "./assets/event-music-1.jpg",
+      "evt-6": "./assets/event-culture.jpg",
+      "evt-7": "./assets/event-sport-2.jpg",
+      "evt-8": "./assets/crowd-community.jpg",
+      "evt-9": "./assets/event-music-4.jpg",
+      "evt-10": "./assets/event-culture-2.jpg",
+      "evt-11": "./assets/event-music-5.jpg",
+      "evt-12": "./assets/event-sport-3.jpg"
+    };
+    if (byId[ev.id]) return byId[ev.id];
+    if (ev.category === "Deporte") return "./assets/event-sport-2.jpg";
+    if (ev.category === "Cultura") return "./assets/event-culture-2.jpg";
+    return "./assets/event-music-5.jpg";
+  }
+
+  function orgImage(org) {
+    if (!org) return "./assets/venue-apolo.jpg";
+    if (org.id === "org-1") return "./assets/venue-apolo.jpg";
+    if (org.id === "org-2" || org.category === "Deporte") return "./assets/event-sport-2.jpg";
+    if (org.id === "org-3" || org.category.includes("Cultura")) return "./assets/event-culture-2.jpg";
+    return "./assets/venue-apolo.jpg";
+  }
+
+  function fanAvatarHtml(fan, sizeCls = "") {
+    if (fan && fan.avatar) return `<img class="avatar ${sizeCls}" src="${esc(fan.avatar)}" alt="${esc(fan.name)}"/>`;
+    const parts = String(fan?.name || "KR").split(" ");
+    const ini = ((parts[0]?.[0] || "") + (parts[1]?.[0] || "")).toUpperCase();
+    const bg = fan?.avatarBg || "#EEE8FF";
+    return `<span class="avatar avatar-initials ${sizeCls}" style="background:${bg};color:#17151F" aria-hidden="true">${esc(ini)}</span>`;
+  }
+
+  function fanSquircleHtml(fan) {
+    if (fan && fan.avatar) return `<img class="profile-avatar-sq" src="${esc(fan.avatar)}" alt="${esc(fan.name)}"/>`;
+    const parts = String(fan?.name || "KR").split(" ");
+    const ini = ((parts[0]?.[0] || "") + (parts[1]?.[0] || "")).toUpperCase();
+    const bg = fan?.avatarBg || "#B8D4FF";
+    return `<div class="profile-avatar-sq" style="background:${bg}" aria-hidden="true">${esc(ini)}</div>`;
+  }
+
+  const FAN_TIERS = [
+    { name: "Explorer", badge: "Bronze", minLocked: 0 },
+    { name: "Fan", badge: "Silver", minLocked: 100 },
+    { name: "Elite", badge: "Gold", minLocked: 300 },
+    { name: "Insider", badge: "Platinum", minLocked: 600 }
+  ];
+
+  function getFanTierInfo(fan) {
+    const locked = Number(fan?.kwdLocked || 0);
+    let idx = 0;
+    for (let i = 0; i < FAN_TIERS.length; i++) {
+      if (locked >= FAN_TIERS[i].minLocked) idx = i;
+    }
+    const curr = FAN_TIERS[idx];
+    const next = FAN_TIERS[idx + 1] || null;
+    const pct = next
+      ? Math.min(100, Math.round(((locked - curr.minLocked) / (next.minLocked - curr.minLocked)) * 100))
+      : 100;
+    if (fan && fan.tier !== curr.name) fan.tier = curr.name;
+    return { ...curr, next, locked, pct, needed: next ? Math.max(0, next.minLocked - locked) : 0 };
+  }
+
+  function fanTierBadge(fan) {
+    return getFanTierInfo(fan).badge;
+  }
+
+  // Instagram-style scalloped K. verified seal (Bronze, Silver, Gold, Platinum)
+  function tierBadgeHtml(tier, opts = {}) {
+    const key = String(tier || "Bronze").toLowerCase();
+    const palette = {
+      bronze:   { fill: "#B86B35", stroke: "#E09A67", k: "#FFFFFF", dot: "#FCE5D0", label: "Bronze" },
+      silver:   { fill: "#94A3B8", stroke: "#E2E8F0", k: "#15131C", dot: "#FFFFFF", label: "Silver" },
+      gold:     { fill: "#E5A91A", stroke: "#FDE08D", k: "#15131C", dot: "#FFFFFF", label: "Gold" },
+      platinum: { fill: "#DCE6F5", stroke: "#CBB8FF", k: "#15131C", dot: "#5A3FC0", label: "Platinum" }
+    };
+    const p = palette[key] || palette.bronze;
+    const sizeCls = opts.size === "lg" ? "k-badge-lg" : (opts.size === "sm" ? "k-badge-sm" : "");
+    const title = opts.score != null ? `Verificado ${p.label} · ${opts.score}/100` : `Verificado ${p.label}`;
+    const meta = opts.showLabel ? `<span class="k-badge-meta">${esc(p.label)}${opts.score != null ? ` · ${opts.score}/100` : ""}</span>` : "";
+    return `
+      <span class="k-badge ${sizeCls}" title="${esc(title)}" aria-label="${esc(title)}">
+        <span class="k-badge-seal">
+          <svg viewBox="0 0 24 24" width="100%" height="100%" role="img" aria-hidden="true">
+            <path d="M12 1.6l2.35 1.85 2.98-.35 1.15 2.77 2.77 1.15-.35 2.98L22.75 12l-1.85 2.35.35 2.98-2.77 1.15-1.15 2.77-2.98-.35L12 22.75l-2.35-1.85-2.98.35-1.15-2.77-2.77-1.15.35-2.98L1.25 12l1.85-2.35-.35-2.98 2.77-1.15 1.15-2.77 2.98.35L12 1.6z" fill="${p.fill}" stroke="${p.stroke}" stroke-width="0.9"/>
+            <path d="M7.6 7.4h2.25v4.05L13.3 7.4h2.75l-3.75 4.35L16.25 16.7h-2.8l-2.9-3.72-.7.78v2.94H7.6V7.4z" fill="${p.k}"/>
+            <circle cx="17.25" cy="15.55" r="1.35" fill="${p.dot}"/>
+          </svg>
+        </span>
+        ${meta}
+      </span>
+    `;
+  }
+
+  function statusTag(status) {
+    const m = { on_sale: ["A la venta", "tag-ok"], sold_out: ["Agotado", "tag-warn"], draft: ["Borrador", ""], live: ["Hoy", "tag-accent"], finished: ["Finalizado", ""], cancelled: ["Cancelado", "tag-danger"], postponed: ["Aplazado", "tag-warn"] };
+    const [lbl, cls] = m[status] || [status, ""];
+    return `<span class="tag ${cls}">${esc(lbl)}</span>`;
+  }
+
+  function qrMatrix(id, tick) {
+    let seed = 0;
+    const s = `${id}-${tick}`;
+    for (let i = 0; i < s.length; i++) seed = (seed * 31 + s.charCodeAt(i)) >>> 0;
+    let cells = "";
+    for (let i = 0; i < 81; i++) {
+      const r = Math.floor(i / 9), c = i % 9;
+      const corner = (r < 3 && c < 3) || (r < 3 && c > 5) || (r > 5 && c < 3);
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const on = corner ? (r === 0 || r === 2 || r === 6 || r === 8 || c === 0 || c === 2 || c === 6 || c === 8 || (r === 1 && c === 1) || (r === 1 && c === 7) || (r === 7 && c === 1)) : ((seed & 1) === 1);
+      cells += `<div class="qr-cell ${on ? "on" : ""}"></div>`;
+    }
+    return { cells, sig: ((seed >>> 0).toString(16)).padStart(8, "0") };
+  }
+
+  let liveSec = 42;
+  setInterval(() => {
+    liveSec = liveSec <= 0 ? 59 : liveSec - 1;
+    document.querySelectorAll("[data-cd-sec]").forEach(el => { el.textContent = String(liveSec).padStart(2, "0"); });
+    ui.qrCountdown -= 1;
+    if (ui.qrCountdown <= 0) {
+      ui.qrCountdown = 15;
+      ui.qrCycleStart = Date.now();
+      ui.qrTick += 1;
+      if (state.sessionRole === "fan" && ui.tab === "tickets") render();
+      else {
+        document.querySelectorAll("[data-qr-cd]").forEach(el => { el.textContent = "15s"; });
+        document.querySelectorAll("[data-qr-bar]").forEach(el => {
+          el.style.animation = "none";
+          void el.offsetWidth;
+          el.style.animation = "qrDrain 15s linear infinite";
+          el.style.animationDelay = "0ms";
+        });
+      }
+    } else {
+      document.querySelectorAll("[data-qr-cd]").forEach(el => { el.textContent = `${ui.qrCountdown}s`; });
+    }
+  }, 1000);
+
+  function qrBarHtml(h = 5) {
+    const elapsed = Math.max(0, Math.min(14950, (Date.now() - ui.qrCycleStart) % 15000));
+    return `<div class="qr-bar-track" style="height:${h}px"><div class="qr-bar-fill" data-qr-bar style="animation-delay:-${elapsed}ms"></div></div>`;
+  }
+
+  function themeSwitchHtml() {
+    return `<button class="btn btn-ghost btn-sm" id="themeBtn" type="button" aria-label="Cambiar modo claro u oscuro">${themeIconSvg()}</button>`;
+  }
+
+  function floatInputHtml({ id, label, value = "", type = "text", mono = false, required = false }) {
+    return `
+      <div class="k-float-group">
+        <input class="k-float-input ${mono ? "mono" : ""}" id="${id}" type="${type}" value="${esc(value)}" placeholder=" " autocomplete="off" ${required ? "required" : ""}/>
+        <label class="k-float-label" for="${id}">${esc(label)}</label>
+      </div>
+    `;
+  }
+
+  function threeBodyLoaderHtml(label = "Cargando...") {
+    return `
+      <div class="k-loader-box">
+        <div class="k-three-body" role="status" aria-label="${esc(label)}">
+          <div class="k-three-body__dot"></div>
+          <div class="k-three-body__dot"></div>
+          <div class="k-three-body__dot"></div>
+        </div>
+        <div class="small muted">${esc(label)}</div>
+      </div>
+    `;
+  }
+
+  function withModalLoader(label, fn, delayMs = 680) {
+    openModal(threeBodyLoaderHtml(label));
+    setTimeout(() => {
+      closeModal();
+      fn();
+    }, delayMs);
+  }
+
+  function spinnerSvg() {
+    return `<svg class="k-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>`;
+  }
+
+  function withButtonLoading(btn, label, fn, pos = "end", delayMs = 420) {
+    if (!btn || btn.classList.contains("is-loading")) return;
+    const prevHtml = btn.innerHTML;
+    btn.classList.add("is-loading");
+    btn.disabled = true;
+    btn.innerHTML = pos === "start" ? `${spinnerSvg()}<span>${esc(label)}</span>` : `<span>${esc(label)}</span>${spinnerSvg()}`;
+    setTimeout(() => {
+      try { fn(); } finally {
+        if (document.body.contains(btn)) {
+          btn.classList.remove("is-loading");
+          btn.disabled = false;
+          btn.innerHTML = prevHtml;
+        }
+      }
+    }, delayMs);
+  }
+
+  function tipHtml(title, body, align = "center") {
+    const cls = align === "right" ? "tip-right" : (align === "left" ? "tip-left" : "");
+    return `<span class="k-tip-wrap ${cls}"><button class="k-tip-btn" type="button" aria-label="${esc(title)}" data-tip-btn>i</button><span class="k-tip-pop" role="tooltip"><span class="k-tip-title"><span class="k-tip-dot"></span>${esc(title)}</span><span class="k-tip-body">${esc(body)}</span></span></span>`;
+  }
+
+  function downloadFile(name, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function downloadCsv(name, headers, rows) {
+    const c = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    downloadFile(name, [headers.map(c).join(","), ...rows.map(r => r.map(c).join(","))].join("\n"), "text/csv;charset=utf-8;");
+    toast(`Descargado ${name}`);
+  }
+
+  const ES_MONTHS_SHORT = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  const ES_MONTHS_FULL = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+  function parseIso(iso) {
+    const [y, m, d] = (iso || "2026-12-11").split("-").map(Number);
+    return new Date(y, (m || 1) - 1, d || 1);
+  }
+  function toIso(dt) {
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+  }
+  function fmtShortDate(iso) {
+    const dt = parseIso(iso);
+    return `${dt.getDate()} ${ES_MONTHS_SHORT[dt.getMonth()]} ${dt.getFullYear()}`;
+  }
+  function diffDaysIso(a, b) {
+    return Math.max(1, Math.round(Math.abs(parseIso(b) - parseIso(a)) / 86400000) + 1);
+  }
+
+  function rangeSeries(base, fromIso, toIso) {
+    const days = diffDaysIso(fromIso, toIso);
+    const months = Math.max(0.25, days / 30);
+    const f = +(0.37 * months).toFixed(3);
+    const pf = +(f * 0.84).toFixed(3);
+    const label = `${fmtShortDate(fromIso)} - ${fmtShortDate(toIso)} (${days} d)`;
+    const dFrom = parseIso(fromIso);
+    if (days <= 10) {
+      const count = Math.max(3, Math.min(7, days));
+      const labels = [], curr = [], prev = [];
+      for (let i = 0; i < count; i++) {
+        const dt = new Date(dFrom.getFullYear(), dFrom.getMonth(), dFrom.getDate() + Math.round((i * (days - 1)) / Math.max(1, count - 1)));
+        labels.push(`${dt.getDate()} ${ES_MONTHS_SHORT[dt.getMonth()]}`);
+        const w = 0.8 + ((dt.getDate() * 7 + i * 3) % 5) * 0.12;
+        curr.push(Math.round((base * f / count) * w));
+        prev.push(Math.round((base * pf / count) * (w * 0.96)));
+      }
+      return { label, labels, curr, prev, f, pf, months, days };
+    }
+    if (days <= 45) {
+      const count = Math.max(3, Math.min(6, Math.ceil(days / 7)));
+      const weights = [0.21, 0.28, 0.24, 0.33, 0.29, 0.35];
+      const labels = Array.from({ length: count }, (_, i) => `Sem ${i + 1}`);
+      const curr = labels.map((_, i) => Math.round(base * f * (weights[i % weights.length] / (count * 0.26))));
+      const prev = curr.map((v, i) => Math.round(v * (0.81 + (i % 3) * 0.04)));
+      return { label, labels, curr, prev, f, pf, months, days };
+    }
+    const count = Math.max(3, Math.min(6, Math.round(days / 30)));
+    const labels = [];
+    for (let i = 0; i < count; i++) {
+      const mIdx = (dFrom.getMonth() + Math.round((i * Math.max(1, months - 1)) / Math.max(1, count - 1))) % 12;
+      labels.push(ES_MONTHS_SHORT[mIdx].replace(/^./, c => c.toUpperCase()));
+    }
+    const curr = labels.map((_, i) => Math.round((base * f / count) * (0.82 + i * 0.09)));
+    const prev = curr.map(v => Math.round(v * 0.84));
+    return { label, labels, curr, prev, f, pf, months, days };
+  }
+
+  function dateRangePickerHtml() {
+    const days = diffDaysIso(ui.dateFrom, ui.dateTo);
+    const activeFrom = ui.drpDraftFrom || ui.dateFrom;
+    const activeTo = ui.drpDraftTo || (ui.drpDraftFrom ? ui.drpDraftFrom : ui.dateTo);
+    const [vY, vM] = (ui.drpMonth || "2026-12").split("-").map(Number);
+    const firstDow = (new Date(vY, vM - 1, 1).getDay() + 6) % 7; // Monday = 0
+    const daysInMonth = new Date(vY, vM, 0).getDate();
+    const prevMonthDays = new Date(vY, vM - 1, 0).getDate();
+    const cells = [];
+    for (let i = firstDow - 1; i >= 0; i--) {
+      cells.push(`<button class="drp-day muted-day" type="button" disabled>${prevMonthDays - i}</button>`);
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const iso = `${vY}-${String(vM).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      const isEdge = iso === activeFrom || iso === activeTo;
+      const inRange = !isEdge && activeFrom && activeTo && iso > activeFrom && iso < activeTo;
+      cells.push(`<button class="drp-day ${isEdge ? "edge" : (inRange ? "in-range" : "")}" data-drp-day="${iso}" type="button">${d}</button>`);
+    }
+    const presets = [
+      { id: "7d", label: "Últimos 7 días", from: "2026-12-05", to: "2026-12-11" },
+      { id: "30d", label: "Últimos 30 días", from: "2026-11-12", to: "2026-12-11" },
+      { id: "90d", label: "Últimos 90 días", from: "2026-09-13", to: "2026-12-11" },
+      { id: "q4", label: "Trimestre Q4", from: "2026-10-01", to: "2026-12-31" },
+      { id: "ytd", label: "Año 2026", from: "2026-01-01", to: "2026-12-11" }
+    ];
+    return `
+      <div class="drp-wrap ${ui.drpOpen ? "open" : ""}" id="drpWrap">
+        <button class="drp-trigger" id="drpTrigger" type="button" aria-expanded="${ui.drpOpen}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>${fmtShortDate(ui.dateFrom)} – ${fmtShortDate(ui.dateTo)}</span>
+          <span class="drp-days-pill">${days} d</span>
+        </button>
+        ${ui.drpOpen ? `
+          <div class="drp-popover" role="dialog" aria-label="Selector de rango de fechas">
+            <div class="drp-body">
+              <div class="drp-presets">
+                ${presets.map(p => `<button class="drp-preset-btn ${ui.dateFrom === p.from && ui.dateTo === p.to && !ui.drpDraftFrom ? "active" : ""}" data-drp-preset="${p.from}|${p.to}" type="button">${p.label}</button>`).join("")}
+              </div>
+              <div class="drp-cal">
+                <div class="drp-cal-head">
+                  <button class="drp-nav-btn" data-drp-nav="-1" type="button" aria-label="Mes anterior">‹</button>
+                  <span class="drp-month-label">${ES_MONTHS_FULL[vM - 1]} ${vY}</span>
+                  <button class="drp-nav-btn" data-drp-nav="1" type="button" aria-label="Mes siguiente">›</button>
+                </div>
+                <div class="drp-weekdays"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+                <div class="drp-grid">${cells.join("")}</div>
+              </div>
+            </div>
+            <div class="drp-foot">
+              <span class="xs mono muted">${fmtShortDate(activeFrom)} · ${fmtShortDate(activeTo)}</span>
+              <div class="row" style="gap:6px">
+                <button class="btn btn-ghost btn-sm" id="drpCancel" type="button">Cancelar</button>
+                <button class="btn btn-primary btn-sm" id="drpApply" type="button">Aplicar rango</button>
+              </div>
+            </div>
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }
+
+  function deltaHtml(curr, prev) {
+    if (!ui.compare || !prev) return "";
+    const pct = ((curr - prev) / prev) * 100;
+    return `<span class="${pct >= 0 ? "delta-up" : "delta-down"}">${pct >= 0 ? "+" : ""}${pct.toFixed(1).replace(".", ",")}%</span>`;
+  }
+
+  function barChartSvg(labels, curr, prev, cmp) {
+    const W = 620, H = 200, pL = 44, pR = 12, pT = 14, pB = 30;
+    const maxV = Math.max(1, ...curr, ...(cmp ? prev : [0])) * 1.15;
+    const iW = W - pL - pR, iH = H - pT - pB, step = iW / labels.length;
+    const bw = cmp ? Math.min(24, step * 0.3) : Math.min(34, step * 0.44);
+    const grid = [0, 0.5, 1].map(f => {
+      const y = pT + iH * (1 - f), v = Math.round(maxV * f);
+      return `<line x1="${pL}" y1="${y}" x2="${W - pR}" y2="${y}" stroke="var(--border)" stroke-width="1"/><text x="${pL - 8}" y="${y + 4}" text-anchor="end" fill="var(--ink-muted)" font-size="10" font-family="var(--font-mono)">${v >= 1000 ? `${Math.round(v / 1000)}k` : v}</text>`;
+    }).join("");
+    const bars = labels.map((l, i) => {
+      const cx = pL + step * i + step / 2;
+      const hc = (curr[i] / maxV) * iH, yc = pT + iH - hc;
+      let prevR = "", xc = cx - bw / 2;
+      if (cmp) {
+        const hp = (prev[i] / maxV) * iH, yp = pT + iH - hp;
+        prevR = `<rect x="${cx - bw - 2}" y="${yp}" width="${bw}" height="${Math.max(2, hp)}" rx="3" fill="var(--border-strong)"/>`;
+        xc = cx + 2;
+      }
+      return `${prevR}<rect x="${xc}" y="${yc}" width="${bw}" height="${Math.max(2, hc)}" rx="3" fill="var(--accent)"/><text x="${cx}" y="${H - 10}" text-anchor="middle" fill="var(--ink-secondary)" font-size="11">${esc(l)}</text>`;
+    }).join("");
+    return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}">${grid}${bars}</svg>`;
+  }
+
+  function calcSplit(nom, res, org) {
+    const pl = getPlan(org.plan), pol = org.defaultPolicy;
+    const pFee = +(res * (pl.feePct / 100) + pl.feeFixedEur).toFixed(2);
+    let oRoy = +(res * (pol.orgRoyaltyPct / 100)).toFixed(2);
+    if (pol.officialMarketplaceDiscount) oRoy = +(oRoy * 0.5).toFixed(2);
+    const exc = Math.max(0, res - nom);
+    let pen = 0;
+    if (pol.tieredPenalty && exc > 0) pen = +(Math.min(exc, nom * 0.1) * 0.5 + Math.max(0, exc - nom * 0.1)).toFixed(2);
+    let seller = +(res - pFee - oRoy - pen).toFixed(2);
+    if (seller > nom) { oRoy = +(oRoy + (seller - nom)).toFixed(2); seller = nom; }
+    return { pFee, oRoy: +(oRoy + pen).toFixed(2), seller: Math.max(0, seller) };
+  }
+
+  function requireKycL2(reason, next) {
+    const fan = getFan();
+    if (fan.kycLevel >= 2) { next(); return; }
+    openModal(`
+      <div class="stack">
+        <div class="row-between"><h2>Confirma tu identidad</h2><button class="btn btn-ghost btn-sm" id="cKyc" type="button">Cerrar</button></div>
+        <p class="small secondary">Te lo pedimos una sola vez para ${esc(reason)} y evitar la compra automatizada.</p>
+        <div class="field"><label for="kycDni">DNI o NIE</label><input class="input mono" id="kycDni" value="47829104K"/></div>
+        <button class="btn btn-primary" id="okKyc" type="button">Confirmar identidad</button>
+      </div>
+    `);
+    $("cKyc").onclick = closeModal;
+    $("okKyc").onclick = () => { fan.kycLevel = 2; fan.phoneVerified = true; save(); closeModal(); toast("Identidad verificada."); render(); next(); };
+  }
+
+  // =========================================================================
+  // 1. PUBLIC SITE (REAL DEDICATED PAGES, ZERO #ANCHOR LINKS, LAZY BROWSING)
+  // =========================================================================
+  function renderRichEventCatalog(list) {
+    const totalPub = state.events.filter(e => e.status !== "draft").length;
+    const catTitle = ui.category === "Todos" ? "Cartelera activa" : `Cartelera · ${ui.category}`;
+    if (!list.length) {
+      return `<div class="surface" style="text-align:center;padding:36px"><p class="muted">No hay eventos que coincidan con tu búsqueda.</p></div>`;
+    }
+    return `
+      <div class="ev-cat-frame">
+        <div class="ev-cat-head">
+          <span class="small" style="font-weight:700">${esc(catTitle)}</span>
+          <span class="xs mono muted">Mostrando ${list.length} de ${totalPub} eventos</span>
+          <span class="pgc-ch pgc-ch-l" aria-hidden="true"></span>
+          <span class="pgc-ch pgc-ch-r" aria-hidden="true"></span>
+        </div>
+        <div class="ev-cat-grid">
+          ${list.map(ev => {
+            const org = getOrg(ev.orgId);
+            const venue = (org.venues || []).find(v => v.id === ev.venueId) || (org.venues || [])[0];
+            const venueLoc = venue ? `${venue.name} · ${org.city}` : org.city;
+            const minP = Math.min(...ev.ticketTypes.map(t => t.price));
+            const sold = ev.ticketTypes.reduce((a, b) => a + b.sold, 0);
+            const quota = ev.ticketTypes.reduce((a, b) => a + b.quota, 0);
+            const occ = Math.round((sold / Math.max(1, quota)) * 100);
+            const left = Math.max(0, quota - sold);
+            const isSoldOut = ev.status === "sold_out" || left === 0;
+            const isLow = !isSoldOut && (occ >= 85 || left <= 25);
+            const statusPill = isSoldOut
+              ? `<span class="ev-rich-pill ev-rich-pill-danger"><span class="ev-pill-dot"></span>Agotado</span>`
+              : (isLow
+                ? `<span class="ev-rich-pill ev-rich-pill-warn"><span class="ev-pill-dot"></span>Últimas plazas</span>`
+                : `<span class="ev-rich-pill ev-rich-pill-ok"><span class="ev-pill-dot"></span>A la venta</span>`);
+            const map = state.seatMaps[ev.mapId];
+            const thirdTag = org.id === "org-2"
+              ? "SeatShare"
+              : (ev.ticketTypes.some(t => t.nominal) ? "Nominal" : (ev.policy.resaleEnabled ? "Reventa oficial" : "Intransferible"));
+            const traits = [
+              ev.category,
+              map && map.mode === "seated" ? "Numerado" : "Pista",
+              thirdTag
+            ].slice(0, 3);
+            const aforoText = isSoldOut
+              ? "Agotado · Lista espera"
+              : (isLow ? `Solo ${left} libres` : `${left} entradas libres`);
+            const aforoStyle = isSoldOut
+              ? "color:var(--danger)"
+              : (isLow ? "color:var(--warn)" : "");
+            return `
+              <article class="ev-rich-card">
+                <div class="stack-sm" style="gap:12px">
+                  <div class="ev-rich-media" data-open-ev="${ev.id}">
+                    <img src="${eventImage(ev)}" alt="${esc(ev.title)}" loading="lazy"/>
+                    <div class="ev-rich-media-top">
+                      ${statusPill}
+                    </div>
+                  </div>
+                  <div>
+                    <div class="ev-rich-title" data-open-ev="${ev.id}">${esc(ev.title)}</div>
+                    <div class="xs muted name-with-badge" style="margin-top:4px">${esc(org.name)} ${tierBadgeHtml(org.badge, { size: "sm", score: org.reputationScore })}</div>
+                  </div>
+                  <div class="ev-trait-row">
+                    ${traits.map(tr => `<span class="ev-trait-chip">${esc(tr)}</span>`).join("")}
+                  </div>
+                  <div class="ev-meta-rows">
+                    <div class="ev-meta-row"><span>Fecha y hora</span><span>${fmtShortDate(ev.date)} · ${esc(ev.time)}</span></div>
+                    <div class="ev-meta-row"><span>Recinto</span><span style="font-family:var(--font-sans);font-weight:500">${esc(venueLoc)}</span></div>
+                    <div class="ev-meta-row"><span>Disponibilidad</span><span style="${aforoStyle}">${esc(aforoText)}</span></div>
+                  </div>
+                </div>
+                <div class="ev-rich-foot">
+                  <div>
+                    <div class="xs muted">Desde</div>
+                    <div class="ev-rich-price">${eur(minP)}</div>
+                  </div>
+                  <button class="btn ${isSoldOut ? "" : "btn-primary"} btn-sm" data-open-ev="${ev.id}" type="button">${isSoldOut ? "Lista espera" : "Ver entradas"}</button>
+                </div>
+              </article>
+            `;
+          }).join("")}
+        </div>
+        <div class="ev-cat-foot">
+          <span>Entradas verificadas directamente con el recinto.</span>
+          <span class="mono xs">Acceso QR dinámico · 15 s</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderPublicShell(bodyHtml) {
+    const pubNav = [
+      { id: "events", label: "Eventos" },
+      { id: "venues", label: "Recintos" },
+      { id: "resale", label: "Reventa" },
+      { id: "for-orgs", label: "Para organizadores" }
+    ];
+    return `
+      <header class="site-nav">
+        <div class="site-nav-inner">
+          <button class="brand" data-pub="home" type="button" aria-label="KROWD Inicio">${wordmarkHtml()}</button>
+          <nav class="nav-links" aria-label="Navegación principal">
+            ${pubNav.map(n => `<button class="nav-link ${ui.pubPage === n.id ? "active" : ""}" data-pub="${n.id}" type="button">${esc(n.label)}</button>`).join("")}
+          </nav>
+          <div class="row">
+            ${themeSwitchHtml()}
+            <button class="k-sweep-btn k-sweep-sm" id="openLoginBtn" type="button"><span>Entrar</span></button>
+          </div>
+        </div>
+      </header>
+
+      <div class="land-wrap view-enter">
+        ${bodyHtml}
+      </div>
+
+      <footer class="krowd-footer-band" aria-label="Pie de página KROWD">
+        <div class="krowd-footer-inner">
+          <div class="krowd-footer-cols">
+            <div class="krowd-footer-col">
+              <div class="krowd-footer-col-title">Plataforma</div>
+              <button class="krowd-footer-link" data-pub="events" type="button">Eventos</button>
+              <button class="krowd-footer-link" data-pub="venues" type="button">Recintos</button>
+              <button class="krowd-footer-link" data-pub="resale" type="button">Reventa</button>
+              <button class="krowd-footer-link" data-pub="for-orgs" type="button">Para organizadores</button>
+            </div>
+            <div class="krowd-footer-col">
+              <div class="krowd-footer-col-title">Empresa</div>
+              <button class="krowd-footer-link" data-fdoc="about" type="button">Sobre KROWD</button>
+              <button class="krowd-footer-link" data-fdoc="team" type="button">Equipo</button>
+              <button class="krowd-footer-link" data-fdoc="careers" type="button">Empleo (Careers)</button>
+              <button class="krowd-footer-link" data-fdoc="contact" type="button">Contacto</button>
+            </div>
+            <div class="krowd-footer-col">
+              <div class="krowd-footer-col-title">Soporte</div>
+              <button class="krowd-footer-link" data-fdoc="faqs" type="button">Preguntas frecuentes (FAQs)</button>
+              <button class="krowd-footer-link" data-fdoc="help" type="button">Centro de ayuda</button>
+              <button class="krowd-footer-link" data-fdoc="status" type="button">Estado del servicio</button>
+              <button class="krowd-footer-link" id="openLoginFooter" type="button">Acceso interno</button>
+            </div>
+            <div class="krowd-footer-col">
+              <div class="krowd-footer-col-title">Legal</div>
+              <button class="krowd-footer-link" data-fdoc="privacy" type="button">Política de privacidad</button>
+              <button class="krowd-footer-link" data-fdoc="cookies" type="button">Política de cookies</button>
+              <button class="krowd-footer-link" data-fdoc="terms" type="button">Términos y condiciones</button>
+              <button class="krowd-footer-link" data-fdoc="legal" type="button">Aviso legal</button>
+            </div>
+          </div>
+
+          <div class="krowd-footer-sig">
+            <div class="row" style="gap:14px">
+              ${wordmarkHtml()}
+              <span class="xs mono" style="color:#8A849B">© 2026 KROWD · Barcelona</span>
+            </div>
+            <div class="row" style="gap:16px">
+              <button class="krowd-footer-link" data-fdoc="cookies" type="button" style="font-size:0.78rem">Preferencias de cookies</button>
+              <ul class="k-social-list" aria-label="Redes sociales de KROWD">
+                <li class="k-social-item">
+                  <a class="k-social-link" data-social="linkedin" aria-label="LinkedIn" href="https://linkedin.com/" target="_blank" rel="noopener noreferrer">
+                    <span class="k-social-fill" aria-hidden="true"></span>
+                    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M0 1.146C0 .513.526 0 1.175 0h13.65C15.474 0 16 .513 16 1.146v13.708c0 .633-.526 1.146-1.175 1.146H1.175C.526 16 0 15.487 0 14.854zm4.943 12.248V6.169H2.542v7.225zm-1.2-8.212c.837 0 1.358-.554 1.358-1.248-.015-.709-.52-1.248-1.342-1.248S2.4 3.226 2.4 3.934c0 .694.521 1.248 1.327 1.248zm4.908 8.212V9.359c0-.216.016-.432.08-.586.173-.431.568-.878 1.232-.878.869 0 1.216.662 1.216 1.634v3.865h2.401V9.25c0-2.22-1.184-3.252-2.764-3.252-1.274 0-1.845.7-2.165 1.193v.025h-.016l.016-.025V6.169h-2.4c.03.678 0 7.225 0 7.225z"/></svg>
+                  </a>
+                  <span class="k-social-tip">LinkedIn</span>
+                </li>
+                <li class="k-social-item">
+                  <a class="k-social-link" data-social="github" aria-label="GitHub" href="https://github.com/" target="_blank" rel="noopener noreferrer">
+                    <span class="k-social-fill" aria-hidden="true"></span>
+                    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>
+                  </a>
+                  <span class="k-social-tip">GitHub</span>
+                </li>
+                <li class="k-social-item">
+                  <a class="k-social-link" data-social="instagram" aria-label="Instagram" href="https://instagram.com/" target="_blank" rel="noopener noreferrer">
+                    <span class="k-social-fill" aria-hidden="true"></span>
+                    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C5.829 0 5.556.01 4.703.048 3.85.088 3.269.222 2.76.42a3.9 3.9 0 0 0-1.417.923A3.9 3.9 0 0 0 .42 2.76C.222 3.268.087 3.85.048 4.7.01 5.555 0 5.827 0 8.001c0 2.172.01 2.444.048 3.297.04.852.174 1.433.372 1.942.205.526.478.972.923 1.417.444.445.89.719 1.416.923.51.198 1.09.333 1.942.372C5.555 15.99 5.827 16 8 16s2.444-.01 3.298-.048c.851-.04 1.434-.174 1.943-.372a3.9 3.9 0 0 0 1.416-.923c.445-.445.718-.891.923-1.417.197-.509.332-1.09.372-1.942C15.99 10.445 16 10.173 16 8s-.01-2.445-.048-3.299c-.04-.851-.175-1.433-.372-1.941a3.9 3.9 0 0 0-.923-1.417A3.9 3.9 0 0 0 13.24.42c-.51-.198-1.092-.333-1.943-.372C10.443.01 10.172 0 7.998 0zm-.717 1.442h.718c2.136 0 2.389.007 3.232.046.78.035 1.204.166 1.486.275.373.145.64.319.92.599s.453.546.598.92c.11.281.24.705.275 1.485.039.843.047 1.096.047 3.231s-.008 2.389-.047 3.232c-.035.78-.166 1.203-.275 1.485a2.5 2.5 0 0 1-.599.919c-.28.28-.546.453-.92.598-.28.11-.704.24-1.485.276-.843.038-1.096.047-3.232.047s-2.39-.009-3.233-.047c-.78-.036-1.203-.166-1.485-.276a2.5 2.5 0 0 1-.92-.598 2.5 2.5 0 0 1-.6-.92c-.109-.281-.24-.705-.275-1.485-.038-.843-.046-1.096-.046-3.233s.008-2.388.046-3.231c.036-.78.166-1.204.276-1.486.145-.373.319-.64.599-.92s.546-.453.92-.598c.282-.11.705-.24 1.485-.276.738-.034 1.024-.044 2.515-.045zm4.988 1.328a.96.96 0 1 0 0 1.92.96.96 0 0 0 0-1.92m-4.27 1.122a4.109 4.109 0 1 0 0 8.217 4.109 4.109 0 0 0 0-8.217m0 1.441a2.667 2.667 0 1 1 0 5.334 2.667 2.667 0 0 1 0-5.334"/></svg>
+                  </a>
+                  <span class="k-social-tip">Instagram</span>
+                </li>
+                <li class="k-social-item">
+                  <a class="k-social-link" data-social="youtube" aria-label="YouTube" href="https://youtube.com/" target="_blank" rel="noopener noreferrer">
+                    <span class="k-social-fill" aria-hidden="true"></span>
+                    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8.051 1.999h.089c.822.003 4.987.033 6.11.335a2.01 2.01 0 0 1 1.415 1.42c.101.38.172.883.22 1.402l.01.104.022.26.008.104c.065.914.073 1.77.074 1.957v.075c-.001.194-.01 1.108-.082 2.06l-.008.105-.009.104c-.05.572-.124 1.14-.235 1.558a2.01 2.01 0 0 1-1.415 1.42c-1.16.312-5.569.334-6.18.335h-.142c-.309 0-1.587-.006-2.927-.052l-.17-.006-.087-.004-.171-.007-.171-.007c-1.11-.049-2.167-.128-2.654-.26a2.01 2.01 0 0 1-1.415-1.419c-.111-.417-.185-.986-.235-1.558L.09 9.82l-.008-.104A31 31 0 0 1 0 7.68v-.123c.002-.215.01-.958.064-1.778l.007-.103.003-.052.008-.104.022-.26.01-.104c.048-.519.119-1.023.22-1.402a2.01 2.01 0 0 1 1.415-1.42c.487-.13 1.544-.21 2.654-.26l.17-.007.172-.006.086-.003.171-.007A100 100 0 0 1 7.858 2zM6.4 5.209v4.818l4.157-2.408z"/></svg>
+                  </a>
+                  <span class="k-social-tip">YouTube</span>
+                </li>
+              </ul>
+            </div>
+            <span class="krowd-footer-ch krowd-footer-ch-tl" aria-hidden="true"></span>
+            <span class="krowd-footer-ch krowd-footer-ch-tr" aria-hidden="true"></span>
+          </div>
+        </div>
+      </footer>
+
+      <nav class="mobile-tabbar" aria-label="Menú inferior">
+        <button class="mob-tab ${ui.pubPage === "home" && !ui.eventId && !ui.orgPublicId ? "active" : ""}" data-pub="home" type="button">${mobIconSvg("home")}<span>Inicio</span></button>
+        <button class="mob-tab ${ui.pubPage === "events" || ui.eventId ? "active" : ""}" data-pub="events" type="button">${mobIconSvg("events")}<span>Eventos</span></button>
+        <button class="mob-tab ${ui.pubPage === "venues" || ui.orgPublicId ? "active" : ""}" data-pub="venues" type="button">${mobIconSvg("venues")}<span>Recintos</span></button>
+        <button class="mob-tab ${ui.pubPage === "resale" ? "active" : ""}" data-pub="resale" type="button">${mobIconSvg("resale")}<span>Reventa</span></button>
+        <button class="mob-tab ${ui.pubPage === "for-orgs" ? "active" : ""}" data-pub="for-orgs" type="button">${mobIconSvg("orgs")}<span>Empresas</span></button>
+      </nav>
+    `;
+  }
+
+  function renderLanding() {
+    if (ui.eventId) return renderPublicShell(`<div style="padding-top:32px">${renderEventDetail(ui.eventId)}</div>`);
+    if (ui.orgPublicId) return renderPublicShell(`<div style="padding-top:32px">${renderOrgPublic(ui.orgPublicId)}</div>`);
+    if (ui.fanPublicId) return renderPublicShell(`<div style="padding-top:32px">${renderPublicFanProfile(ui.fanPublicId)}</div>`);
+
+    if (ui.pubPage === "events") {
+      const cats = ["Todos", "Música", "Deporte", "Cultura"];
+      const list = state.events.filter(e => e.status !== "draft" && (ui.category === "Todos" || e.category === ui.category) && (!ui.search || e.title.toLowerCase().includes(ui.search.toLowerCase())));
+      return renderPublicShell(`
+        <div style="padding-top:40px">
+          <div class="page-head">
+            <h1>Cartelera</h1>
+            <input class="input" id="evSearch" placeholder="Buscar evento o artista..." value="${esc(ui.search)}" style="width:240px;height:38px"/>
+          </div>
+          <div class="row" style="margin-bottom:24px">
+            ${cats.map(c => `<button class="btn btn-sm ${ui.category === c ? "btn-primary" : "btn-ghost"}" data-cat="${c}" type="button">${c}</button>`).join("")}
+          </div>
+          ${renderRichEventCatalog(list)}
+        </div>
+      `);
+    }
+
+    if (ui.pubPage === "venues") {
+      const rkMult = { today: 0.14, week: 1, month: 4.1, all: 16.5 }[ui.rkPeriod] || 1;
+      const rkTabs = [
+        { id: "today", label: "Hoy" },
+        { id: "week", label: "Esta semana" },
+        { id: "month", label: "Este mes" },
+        { id: "all", label: "Histórico" }
+      ];
+      const ranked = [...state.organizers].sort((a, b) => b.financials.grossEur - a.financials.grossEur);
+      const badgeBgs = ["#CBB8FF", "#B8D4FF", "#EEE8FF"];
+      return renderPublicShell(`
+        <div style="padding-top:44px" class="stack">
+          <div>
+            <h1 class="land-h1" style="font-size:clamp(2.2rem,4vw,3.1rem)">Recintos y organizadores<span class="dot">.</span></h1>
+            <p class="land-lead" style="margin-top:10px">Las salas, clubes y teatros en los que más confía el público en KROWD.</p>
+          </div>
+          <div class="grid-3">
+            ${state.organizers.map(o => {
+              const evCount = state.events.filter(e => e.orgId === o.id && e.status !== "draft").length;
+              return `
+                <article class="venue-card">
+                  <div class="venue-card-media">
+                    <img src="${orgImage(o)}" alt="${esc(o.name)}" loading="lazy"/>
+                  </div>
+                  <div class="venue-card-body">
+                    <div class="stack-sm">
+                      <h3 class="name-with-badge">${esc(o.name)} ${tierBadgeHtml(o.badge, { score: o.reputationScore })}</h3>
+                      <div class="small muted">${esc(o.category)} · ${esc(o.city)}</div>
+                      <div class="xs muted">${evCount} eventos activos · ${o.followers.toLocaleString("es-ES")} seguidores</div>
+                    </div>
+                    <div>
+                      <button class="btn btn-sm" data-open-org="${o.id}" type="button" style="width:100%">Ver programación</button>
+                    </div>
+                  </div>
+                </article>
+              `;
+            }).join("")}
+          </div>
+
+          <section style="padding-top:24px" class="stack">
+            <div class="row-between">
+              <div>
+                <h2 class="section-accent">Top organizadores</h2>
+                <p class="small secondary" style="margin-top:4px">Actividad verificada por periodo en la red KROWD.</p>
+              </div>
+            </div>
+            <div class="line-tabs" role="tablist">
+              ${rkTabs.map(t => `<button class="line-tab ${ui.rkPeriod === t.id ? "active" : ""}" data-rk-period="${t.id}" type="button">${esc(t.label)}</button>`).join("")}
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="mono">#</th>
+                    <th class="mono">ORGANIZADOR</th>
+                    <th class="mono">CRECIMIENTO FANS</th>
+                    <th class="mono">ENTRADAS</th>
+                    <th class="mono" style="text-align:right">REPUTACIÓN</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${ranked.map((o, idx) => {
+                    const ini = o.name.split(" ").slice(0, 2).map(w => w[0]).join("").toUpperCase();
+                    const growth = (3.4 - idx * 0.7).toFixed(1).replace(".", ",");
+                    const tix = Math.max(120, Math.round(o.ticketsThisMonth * rkMult * 0.25));
+                    return `
+                      <tr style="cursor:pointer" data-open-org="${o.id}">
+                        <td class="mono muted">${idx + 1}</td>
+                        <td>
+                          <div class="row" style="flex-wrap:nowrap">
+                            <span style="width:40px;height:40px;border-radius:999px;background:${badgeBgs[idx % badgeBgs.length]};color:#17151F;display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:0.85rem;font-weight:600;flex-shrink:0">${esc(ini)}</span>
+                            <div>
+                              <div class="name-with-badge" style="font-family:var(--font-display);font-weight:800;font-size:1rem">${esc(o.name)} ${tierBadgeHtml(o.badge, { size: "sm", score: o.reputationScore })}</div>
+                              <div class="xs muted">${esc(o.category)} · ${esc(o.city)}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td class="mono" style="color:var(--accent);font-weight:600">+${growth}%</td>
+                        <td class="mono">${tix.toLocaleString("es-ES")}+</td>
+                        <td class="mono" style="text-align:right">${tierBadgeHtml(o.badge, { size: "sm", showLabel: true, score: o.reputationScore })}</td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      `);
+    }
+
+    if (ui.pubPage === "resale") {
+      const q = (ui.resaleSearch || "").trim().toLowerCase();
+      const resales = state.tickets.filter(t => t.listedForResale && (!q || getEvent(t.eventId).title.toLowerCase().includes(q) || t.seatLabel.toLowerCase().includes(q)));
+      const auctions = state.auctions.filter(a => !q || a.title.toLowerCase().includes(q));
+      return renderPublicShell(`
+        <div style="padding-top:44px" class="stack">
+          <div>
+            <h1 class="land-h1" style="font-size:clamp(2.2rem,4vw,3.1rem)">Mercado de reventa<span class="dot">.</span></h1>
+            <p class="land-lead" style="margin-top:10px">Compra a fans verificados o vende una entrada que no puedas usar. Los precios tienen tope oficial para evitar abusos.</p>
+          </div>
+          <div class="search-pill-wrap">
+            <input class="search-pill" id="resaleSearch" placeholder="Buscar por evento, artista o localidad..." value="${esc(ui.resaleSearch)}"/>
+            <svg class="search-pill-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          </div>
+          <div class="line-tabs" role="tablist">
+            <button class="line-tab ${ui.resaleTab !== "auctions" ? "active" : ""}" data-resale-tab="buy" type="button">Comprar entradas <span class="line-tab-count">${resales.length}</span></button>
+            <button class="line-tab ${ui.resaleTab === "auctions" ? "active" : ""}" data-resale-tab="auctions" type="button">Subastas activas <span class="line-tab-count">${auctions.length}</span></button>
+          </div>
+
+          ${ui.resaleTab === "auctions" ? `
+            <div class="grid-3">
+              ${auctions.map(a => {
+                const ev = getEvent(a.eventId) || state.events[0];
+                return `
+                  <article class="resale-card">
+                    <div class="resale-card-media">
+                      <img src="${eventImage(ev)}" alt="${esc(a.title)}" loading="lazy"/>
+                      <span class="tag tag-accent" style="position:absolute;top:12px;right:12px">${esc(a.format)}</span>
+                    </div>
+                    <div class="resale-card-body">
+                      <div class="stack-sm">
+                        <h3>${esc(a.title)}</h3>
+                        <div class="xs muted">${esc(a.endsInLabel)} · ${a.bids.length} pujas</div>
+                      </div>
+                      <div class="row-between" style="padding-top:8px;border-top:1px solid var(--border)">
+                        <div>
+                          <div class="xs mono muted">PUJA ACTUAL</div>
+                          <div class="mono" style="font-weight:700">${a.currency === "EUR" ? eur(a.currentBid ?? a.startPrice) : `${a.currentBid ?? a.startPrice} $KWD`}</div>
+                        </div>
+                        <button class="btn btn-primary btn-sm" data-bid="${a.id}" type="button">${a.format === "dutch" ? "Comprar" : "Pujar"}</button>
+                      </div>
+                    </div>
+                  </article>
+                `;
+              }).join("")}
+            </div>
+          ` : `
+            <div class="grid-3">
+              ${resales.map(rt => {
+                const ev = getEvent(rt.eventId);
+                const seller = getFan(rt.ownerFanId);
+                return `
+                  <article class="resale-card">
+                    <div class="resale-card-media">
+                      <img src="${eventImage(ev)}" alt="${esc(ev.title)}" loading="lazy"/>
+                      <span class="tag tag-sky" style="position:absolute;top:12px;left:12px">Tope nominal</span>
+                    </div>
+                    <div class="resale-card-body">
+                      <div class="stack-sm">
+                        <h3>${esc(ev.title)}</h3>
+                        <div class="small muted">${esc(rt.seatLabel)}</div>
+                        <div class="row" style="gap:8px;margin-top:2px">
+                          <button class="user-link-btn xs muted" data-open-fan="${seller.id}" type="button">
+                            ${fanAvatarHtml(seller, "avatar-sm")}
+                            <span class="name-with-badge"><strong>${esc(seller.name)}</strong> ${tierBadgeHtml(fanTierBadge(seller), { size: "sm" })}</span>
+                          </button>
+                        </div>
+                      </div>
+                      <div class="row-between" style="padding-top:10px;border-top:1px solid var(--border)">
+                        <div>
+                          <div class="xs mono muted">PRECIO</div>
+                          <div class="mono" style="font-weight:700">${eur(rt.resalePrice)}</div>
+                        </div>
+                        <button class="btn btn-primary btn-sm" data-buy-resale="${rt.id}" type="button">Comprar</button>
+                      </div>
+                    </div>
+                  </article>
+                `;
+              }).join("") || `<p class="muted">No hay entradas listadas que coincidan con tu búsqueda.</p>`}
+            </div>
+          `}
+        </div>
+      `);
+    }
+
+    if (ui.pubPage === "for-orgs") {
+      const planMeta = {
+        free: {
+          tag: "Para empezar",
+          cta: "Empezar gratis"
+        },
+        pro: {
+          tag: "Para salas y clubes",
+          cta: "Probar plan Pro"
+        },
+        enterprise: {
+          tag: "A gran escala",
+          cta: "Probar Enterprise"
+        }
+      };
+
+      const isAnnual = ui.billingCycle === "annual";
+      const plans = state.platformConfig.plans;
+      const planPrice = (pl) => pl.monthlyEur === 0 ? 0 : (isAnnual ? Math.round(pl.monthlyEur * 0.8) : pl.monthlyEur);
+
+      // Live ROI / Plan Estimator
+      const calcTix = ui.orgCalcTickets;
+      const calcPx = ui.orgCalcPrice;
+      const calcVol = calcTix * calcPx;
+      const recPlan = calcTix <= 1000 ? plans[0] : (calcTix <= 15000 ? plans[1] : plans[2]);
+      const krowdCost = Math.round(planPrice(recPlan) + calcVol * (recPlan.feePct / 100) + calcTix * recPlan.feeFixedEur);
+      const legacyCost = Math.round(calcVol * 0.10 + calcTix * 1.20);
+      const savedEur = Math.max(0, legacyCost - krowdCost);
+      const tixPct = (((calcTix - 200) / (20000 - 200)) * 100).toFixed(1);
+      const pxPct = (((calcPx - 10) / (80 - 10)) * 100).toFixed(1);
+
+      // Grouped Comparison Matrix (shadcn pricing-grouped-comparison-table)
+      const groups = [
+        {
+          id: "g-sales",
+          title: "Venta y aforo",
+          rows: [
+            { label: "Entradas incluidas al mes", vals: ["1.000", "15.000", "Ilimitadas"] },
+            { label: "Tarifa por entrada", vals: ["3,5% + 0,35 €", "2,2% + 0,25 €", "1,5% + 0,20 €"] },
+            { label: "QR dinámico offline (rotación 15 s)", vals: [true, true, true] },
+            { label: "Entradas nominales con KYC progresivo", vals: [true, true, true] },
+            { label: "Mapa interactivo de butacas y zonas", vals: [false, true, true] },
+            { label: "Subastas (inglesa, holandesa y sobre cerrado)", vals: [false, true, true] }
+          ]
+        },
+        {
+          id: "g-resale",
+          title: "Reventa y anti-especulación",
+          rows: [
+            { label: "Tope máximo al precio nominal", vals: [true, true, true] },
+            { label: "Royalties automáticos en cada reventa", vals: [true, true, true] },
+            { label: "Regalo directo a contactos verificados", vals: [true, true, true] },
+            { label: "Comisión abusiva por tramos", tip: ["Freno anti-especulación", "Escala la comisión por encima del nominal para que revender con sobreprecio no sea rentable."], vals: [false, true, true] },
+            { label: "Lista de espera prioritaria para fans fieles", vals: [false, true, true] }
+          ]
+        },
+        {
+          id: "g-community",
+          title: "Abonos y comunidad",
+          rows: [
+            { label: "Publicaciones oficiales en Comunidad KROWD", vals: [true, true, true] },
+            { label: "Recuerdos coleccionables y asistencia verificada", vals: [true, true, true] },
+            { label: "Abonos de temporada con periodo de gracia", vals: [false, true, true] },
+            { label: "Cesión temporal de plaza (SeatShare)", vals: [false, true, true] },
+            { label: "Recompensas y drops canjeables por $KWD", vals: [false, true, true] }
+          ]
+        },
+        {
+          id: "g-finance",
+          title: "Finanzas, equipo y soporte",
+          rows: [
+            { label: "Reparto automático con artistas (splits)", vals: [true, true, true] },
+            { label: "App de control de acceso Staff offline", vals: [true, true, true] },
+            { label: "Analítica con calendario y exportación CSV/JSON", vals: [false, true, true] },
+            { label: "Escrow escalonado según sello K.", tip: ["Cobros progresivos", "Organizadores Gold cobran 100 % al instante; Silver y Bronze liberan garantía progresivamente tras el evento."], vals: ["Bronze", "Hasta Gold", "Gold 100 %"] },
+            { label: "Multi-recinto, API y soporte 24/7 en evento", vals: [false, false, true] }
+          ]
+        }
+      ];
+
+      const totalFeatures = groups.reduce((acc, g) => acc + g.rows.length, 0);
+      const allCollapsed = groups.every(g => ui.pgcCollapsed[g.id]);
+      const cellHtml = (v) => {
+        if (v === true) return `<span class="pgc-check" aria-label="Incluido">✓</span>`;
+        if (v === false) return `<span class="pgc-dash" aria-label="No incluido">—</span>`;
+        return `<span class="pgc-val">${esc(v)}</span>`;
+      };
+
+      return renderPublicShell(`
+        <div class="org-page-stack">
+          <section class="org-hero-split">
+            <div>
+              <span class="org-eyebrow">Para recintos, promotoras y clubes</span>
+              <h1 class="land-h1" style="font-size:clamp(2rem,3.6vw,2.85rem)">Vende entradas sin perder el control ni la relación con tu público.</h1>
+              <p class="land-lead">Empieza gratis hasta 1.000 entradas al mes. Fija el tope de reventa, gestiona abonos con SeatShare y cobra tus ventas con total transparencia.</p>
+              <div class="row" style="margin-top:24px">
+                <button class="btn btn-primary" data-login-role="organizer" type="button">Entrar como organizador</button>
+                <button class="btn" data-login-role="artist" type="button">Acceso para artistas</button>
+              </div>
+            </div>
+
+            <div class="org-calc-card" aria-label="Calculadora estimada de ahorro y plan">
+              <div class="row-between">
+                <h3 style="font-size:1.05rem;font-weight:800">Calcula tu plan ideal</h3>
+                <span class="tag tag-accent" id="calcRecBadge">Recomendado: ${esc(recPlan.name)}</span>
+              </div>
+              <div class="stack-sm">
+                <div class="row-between small">
+                  <label for="orgCalcTix" class="muted">Entradas al mes</label>
+                  <strong class="mono" id="calcTixVal">${calcTix.toLocaleString("es-ES")} entradas</strong>
+                </div>
+                <input class="org-range" id="orgCalcTix" type="range" min="200" max="20000" step="200" value="${calcTix}" style="--pct:${tixPct}%"/>
+              </div>
+              <div class="stack-sm">
+                <div class="row-between small">
+                  <label for="orgCalcPrice" class="muted">Precio medio entrada</label>
+                  <strong class="mono" id="calcPxVal">${calcPx} €</strong>
+                </div>
+                <input class="org-range" id="orgCalcPrice" type="range" min="10" max="80" step="2" value="${calcPx}" style="--pct:${pxPct}%"/>
+              </div>
+              <div class="org-calc-result">
+                <div class="row-between small">
+                  <span class="muted">Volumen mensual estimado</span>
+                  <strong class="mono" id="calcVolVal">${calcVol.toLocaleString("es-ES")} €</strong>
+                </div>
+                <div class="row-between small">
+                  <span class="muted" id="calcPlanLabel">Coste total KROWD (${esc(recPlan.name)})</span>
+                  <strong class="mono" id="calcCostVal">${krowdCost.toLocaleString("es-ES")} €/mes</strong>
+                </div>
+                <div class="row-between small" style="padding-top:6px;border-top:1px solid var(--border)">
+                  <span style="font-weight:600;color:var(--ok)">Ahorro frente a taquilla tradicional</span>
+                  <strong class="mono" id="calcSaveVal" style="color:var(--ok)">+${savedEur.toLocaleString("es-ES")} €/mes</strong>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="stack">
+            <div>
+              <h2 class="section-accent">Por qué los recintos y clubes eligen KROWD</h2>
+              <p class="small secondary" style="margin-top:4px">Todo lo que necesitas para vender, fidelizar y llenar tu recinto sin depender de intermediarios opacos.</p>
+            </div>
+            <div class="org-benefits-grid">
+              <article class="org-benefit-card">
+                <span class="kpi-icon-box" aria-hidden="true">${mobIconSvg("resale")}</span>
+                <h3>Control total sobre la reventa</h3>
+                <p class="small secondary">Fija el precio máximo al valor oficial, bloquea la reventa si lo necesitas o activa comisiones progresivas para que revender con sobreprecio no salga a cuenta.</p>
+              </article>
+              <article class="org-benefit-card">
+                <span class="kpi-icon-box" aria-hidden="true">${mobIconSvg("tickets")}</span>
+                <h3>Abonos y SeatShare sin butacas vacías</h3>
+                <p class="small secondary">Gestiona socios de temporada con renovación y periodo de gracia. Si un abonado no puede asistir, cede su localidad con un clic y recupera parte de su cuota mientras tú llenas la grada.</p>
+              </article>
+              <article class="org-benefit-card">
+                <span class="kpi-icon-box" aria-hidden="true">${mobIconSvg("community")}</span>
+                <h3>Preventas para tus fans más fieles</h3>
+                <p class="small secondary">Premia la asistencia real con listas de espera prioritarias, accesos anticipados y recompensas canjeables, sin gestionar códigos manuales ni hojas de cálculo.</p>
+              </article>
+              <article class="org-benefit-card">
+                <span class="kpi-icon-box" aria-hidden="true">${mobIconSvg("orgs")}</span>
+                <h3>Reparto automático con artistas</h3>
+                <p class="small secondary">Acuerda el porcentaje de cada artista al invitarlo al evento. Cada entrada vendida o revendida liquida su parte de forma automática, sin conciliaciones manuales al cierre.</p>
+              </article>
+              <article class="org-benefit-card">
+                <span class="kpi-icon-box" aria-hidden="true">${mobIconSvg("scan")}</span>
+                <h3>Puerta rápida incluso sin cobertura</h3>
+                <p class="small secondary">Tu equipo de acceso valida códigos QR dinámicos que rotan cada 15 segundos y sigue escaneando aunque falle la conexión en el recinto.</p>
+              </article>
+              <article class="org-benefit-card">
+                <span class="kpi-icon-box" aria-hidden="true">${mobIconSvg("analytics")}</span>
+                <h3>Datos propios y contabilidad al día</h3>
+                <p class="small secondary">Consulta ocupación por zona, evolución de ingresos por calendario y recurrencia de tu público en tiempo real, con exportación directa a CSV y JSON.</p>
+              </article>
+            </div>
+          </section>
+
+          <section class="stack">
+            <div>
+              <h2 class="section-accent">De crear el evento a cobrar sin fricción</h2>
+              <p class="small secondary" style="margin-top:4px">Un flujo diseñado para que tu equipo publique en minutos y mantenga el control de principio a fin.</p>
+            </div>
+            <div class="org-flow-grid">
+              <div class="org-flow-step">
+                <span class="mono xs" style="color:var(--accent);font-weight:700">01 · RECINTO</span>
+                <h3>Configura tu plano</h3>
+                <p class="small secondary">Define zonas generales o butacas numeradas una sola vez y reutiliza tu mapa en cada fecha de la temporada.</p>
+              </div>
+              <div class="org-flow-step">
+                <span class="mono xs" style="color:var(--accent);font-weight:700">02 · REGLAS</span>
+                <h3>Invita artistas y fija topes</h3>
+                <p class="small secondary">Establece precios, aforos, reparto automático con artistas, límites de reventa y ventana de cierre previo.</p>
+              </div>
+              <div class="org-flow-step">
+                <span class="mono xs" style="color:var(--accent);font-weight:700">03 · COMUNIDAD</span>
+                <h3>Activa a tu audiencia</h3>
+                <p class="small secondary">Publica novedades en Comunidad KROWD, abre listas prioritarias para habituales o lanza subastas oficiales.</p>
+              </div>
+              <div class="org-flow-step">
+                <span class="mono xs" style="color:var(--accent);font-weight:700">04 · LIQUIDACIÓN</span>
+                <h3>Valida y cobra</h3>
+                <p class="small secondary">Controla la entrada con la app Staff y recibe tus ingresos de forma progresiva o al instante según tu nivel de confianza.</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="stack">
+            <div>
+              <h2 class="section-accent">Tu historial acelera tus cobros</h2>
+              <p class="small secondary" style="margin-top:4px">Los sellos verificados K. premian a los organizadores fiables con mayor visibilidad y liquidaciones más rápidas.</p>
+            </div>
+            <div class="org-repute-grid">
+              <div class="surface stack-sm">
+                <div class="row-between"><strong class="name-with-badge">Nivel Bronze ${tierBadgeHtml("Bronze", { size: "sm" })}</strong><span class="mono xs muted">30 % al vender</span></div>
+                <p class="small secondary">Para recintos recién verificados. Recibes el 30 % al instante y el 70 % restante al finalizar el evento sin incidencias.</p>
+              </div>
+              <div class="surface stack-sm">
+                <div class="row-between"><strong class="name-with-badge">Nivel Silver ${tierBadgeHtml("Silver", { size: "sm" })}</strong><span class="mono xs muted">50 % al vender</span></div>
+                <p class="small secondary">Para organizadores con historial recurrente. Desbloquea liquidación del 50 % al momento y mejor posicionamiento en cartelera.</p>
+              </div>
+              <div class="surface stack-sm" style="border-color:var(--accent)">
+                <div class="row-between"><strong class="name-with-badge">Nivel Gold ${tierBadgeHtml("Gold", { size: "sm" })}</strong><span class="mono xs" style="color:var(--accent);font-weight:700">100 % al instante</span></div>
+                <p class="small secondary">Máxima confianza operativa. Cobras el 100 % de tus ventas al instante y accedes a posición destacada para nuevos públicos.</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="stack">
+            <div class="pgc-shell" aria-label="Planes y comparativa detallada por grupos">
+              <div class="pgc-head-bar">
+                <div>
+                  <h2 style="font-size:clamp(1.35rem,2.4vw,1.8rem);font-weight:800">Planes transparentes, por grupo</h2>
+                  <p class="small secondary" style="margin-top:4px"><strong>Abre solo los grupos que te importan.</strong> ${totalFeatures} funciones en ${groups.length} grupos, ${plans.length} planes sin permanencia.</p>
+                </div>
+                <div class="row" style="gap:10px">
+                  <div class="seg-tabs" role="tablist" aria-label="Periodicidad de facturación">
+                    <button class="seg-btn ${!isAnnual ? "active" : ""}" data-billing="monthly" type="button">Mensual</button>
+                    <button class="seg-btn ${isAnnual ? "active" : ""}" data-billing="annual" type="button">Anual <span class="plan-save-pill">-20%</span></button>
+                  </div>
+                  <button class="btn btn-sm" id="pgcToggleAll" type="button">${allCollapsed ? "Expandir todo" : "Contraer todo"}</button>
+                </div>
+                <span class="pgc-ch pgc-ch-l" aria-hidden="true"></span>
+                <span class="pgc-ch pgc-ch-r" aria-hidden="true"></span>
+              </div>
+
+              <div class="pgc-scroll">
+                <table class="pgc-table">
+                  <thead>
+                    <tr>
+                      <th class="pgc-col-feat" style="background:var(--bg-surface)"></th>
+                      ${plans.map(pl => {
+                        const m = planMeta[pl.id] || planMeta.free;
+                        const featured = pl.id === "pro";
+                        const pVal = planPrice(pl);
+                        return `
+                          <th class="pgc-col-plan pgc-plan-th ${featured ? "pgc-col-featured" : ""}">
+                            <div class="pgc-plan-name">${esc(pl.name)}${featured ? `<span class="pgc-best-pill">Mejor valorado</span>` : ""}</div>
+                            <div class="xs muted" style="margin-top:3px;font-weight:400">${esc(m.tag)}</div>
+                            <div class="pgc-plan-price">${isAnnual && pl.monthlyEur > 0 ? `<span class="plan-price-old">${pl.monthlyEur} €</span>` : ""}${pVal} € <span class="pgc-plan-unit">/mes</span></div>
+                            <button class="btn ${featured ? "btn-primary" : ""} btn-sm" style="width:100%;margin-top:12px" data-login-role="organizer" type="button">${esc(m.cta)}</button>
+                          </th>
+                        `;
+                      }).join("")}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${groups.map(g => {
+                      const collapsed = Boolean(ui.pgcCollapsed[g.id]);
+                      const counts = [0, 1, 2].map(ci => g.rows.filter(r => r.vals[ci] !== false).length);
+                      return `
+                        <tr class="pgc-group-row ${collapsed ? "collapsed" : ""}" data-pgc-group="${g.id}">
+                          <td>
+                            <button class="pgc-group-btn" type="button" aria-expanded="${!collapsed}">
+                              <span class="pgc-chev" aria-hidden="true">▾</span>
+                              <span>${esc(g.title)}</span>
+                              <span class="pgc-count">${g.rows.length}</span>
+                            </button>
+                          </td>
+                          ${counts.map((c, ci) => `<td class="pgc-col-plan ${ci === 1 ? "pgc-col-featured" : ""}"><span class="pgc-count">${c} de ${g.rows.length}</span></td>`).join("")}
+                        </tr>
+                        ${collapsed ? "" : g.rows.map(r => `
+                          <tr class="pgc-feat-row">
+                            <td>${esc(r.label)}${r.tip ? tipHtml(r.tip[0], r.tip[1], "left") : ""}</td>
+                            ${r.vals.map((v, ci) => `<td class="pgc-col-plan ${ci === 1 ? "pgc-col-featured" : ""}">${cellHtml(v)}</td>`).join("")}
+                          </tr>
+                        `).join("")}
+                      `;
+                    }).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="surface row-between" style="padding:18px 22px;flex-wrap:wrap;gap:12px">
+              <div class="small secondary"><strong>¿Organizas solo un evento grande al año?</strong> Activa el pase puntual desde <strong class="mono">149 € / evento</strong> sin suscripción mensual.</div>
+              <button class="btn btn-sm" data-login-role="organizer" type="button">Ver en el panel</button>
+            </div>
+          </section>
+
+          <section class="stack">
+            <div>
+              <h2 class="section-accent">Preguntas frecuentes de organizadores</h2>
+              <p class="small secondary" style="margin-top:4px">Respuestas directas sobre puesta en marcha, cobros y experiencia de tus asistentes.</p>
+            </div>
+            <div class="org-faq-grid">
+              <div class="org-faq-card">
+                <h3>¿Cuánto tardo en publicar mi primer evento?</h3>
+                <p class="small secondary">Menos de 10 minutos. Verificas tu recinto, cargas tus zonas o plano de butacas, defines precios y reglas de reventa y tu evento ya está listo para vender.</p>
+              </div>
+              <div class="org-faq-card">
+                <h3>¿Mis asistentes tienen que aprender algo nuevo?</h3>
+                <p class="small secondary">No. Compran con tarjeta en segundos usando su correo electrónico, reciben el pase digital en el móvil y entran mostrando el código QR en la puerta.</p>
+              </div>
+              <div class="org-faq-card">
+                <h3>¿Qué ocurre si tengo que aplazar o cancelar una fecha?</h3>
+                <p class="small secondary">Si aplazas, todas las entradas siguen siendo válidas automáticamente. Si cancelas, el reembolso a los compradores se ejecuta de forma automática y ordenada desde tu panel.</p>
+              </div>
+              <div class="org-faq-card">
+                <h3>¿Puedo usar KROWD para un único festival o gala anual?</h3>
+                <p class="small secondary">Sí. Además del plan gratuito hasta 1.000 entradas al mes, puedes activar la modalidad puntual por evento sin cuota mensual recurrente.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      `);
+    }
+
+    // Home page with Immersive Layered Parallax Hero + Kinetic Marquee + Horizontal Carousel + Asymmetric Bento
+    const featured = state.events.filter(e => e.status === "on_sale" || e.status === "sold_out");
+    const sampleQr = qrMatrix("TKT-9041", 2);
+    const marqueeItems = [
+      "Sala Apolo Barcelona", "Mushka", "Precio final claro", "The Tyets", "Reventa al precio oficial",
+      "Club Bàsquet Gràcia", "Cala Vento", "SeatShare", "Teatre Lliure Montjuïc", "QR dinámico 15 s"
+    ];
+    const marqueeRow = marqueeItems.map(txt => `<span>${esc(txt)}</span><span class="marquee-dot">·</span>`).join("");
+    return renderPublicShell(`
+      <section class="hero-wow" id="heroWow">
+        <img class="hero-wow-bg" id="heroParallaxBg" src="./assets/crowd-community.jpg" alt="" aria-hidden="true"/>
+        <div class="hero-wow-glow" aria-hidden="true"></div>
+
+        <div class="hero-wow-inner">
+          <div>
+            <div class="kicker"><span class="live-dot" aria-hidden="true"></span><span>ENTRADAS · REVENTA · COMUNIDAD</span></div>
+            <h1 class="hero-wow-h1">Encuentra tu gente<span class="dot">.</span><br/>Entradas sin sobreprecio<span class="dot">.</span></h1>
+            <p class="hero-wow-lead">Todos los precios incluyen gastos. Compra en segundos, entra con tu móvil y desbloquea ventajas reales en tus salas, artistas y clubes favoritos.</p>
+            <div class="row" style="margin-top:28px">
+              <button class="k-sweep-btn k-sweep-hero" data-pub="events" type="button"><span>Conseguir entradas</span></button>
+              <button class="btn hero-wow-cta-outline" id="heroEnterBtn" type="button">Iniciar sesión</button>
+            </div>
+            <div class="hero-wow-proof">
+              <div><div class="hero-wow-proof-val">0 €</div><div class="hero-wow-proof-lbl">Sorpresas en el checkout</div></div>
+              <div><div class="hero-wow-proof-val">100 %</div><div class="hero-wow-proof-lbl">Reventa al precio oficial</div></div>
+              <div><div class="hero-wow-proof-val">15 s</div><div class="hero-wow-proof-lbl">Código seguro en puerta</div></div>
+            </div>
+          </div>
+
+          <div class="hero-stack-stage">
+            <div class="ticket-back-layer" aria-hidden="true"></div>
+            <div class="ticket-artifact" id="heroTicketCard" aria-label="Entrada KROWD interactiva">
+              <div class="ticket-artifact-top">
+                <img class="ticket-artifact-bg" src="./assets/event-music-1.jpg" alt="" aria-hidden="true"/>
+                <div class="row-between">
+                  <span class="mono xs" style="color:var(--lilac-300)">KROWD · ADMIT ONE</span>
+                  <span class="mono xs" style="color:var(--sky-300)">#KR-9041</span>
+                </div>
+                <div>
+                  <div style="font-family:var(--font-display);font-size:1.65rem;font-weight:800;letter-spacing:-0.025em;line-height:1.1">Mushka</div>
+                  <div class="small" style="color:#D6D2E3;margin-top:6px">Sala Apolo 1 · Barcelona</div>
+                  <div class="mono xs" style="color:#F3F1F8;margin-top:10px">19 DIC 26 · PUERTAS 21:00 · PISTA GA</div>
+                </div>
+              </div>
+              <div class="ticket-perf"></div>
+              <div class="ticket-artifact-bottom">
+                <div class="stack-sm">
+                  <span class="tag tag-sky" style="width:fit-content">Precio oficial 24,00 €</span>
+                  <div class="small" style="font-weight:600">Ya estás dentro.</div>
+                  <div class="xs muted">Suma +100 pts al acceder</div>
+                </div>
+                <div class="qr-grid" style="width:78px;height:78px;padding:4px">${sampleQr.cells}</div>
+              </div>
+            </div>
+            <div class="hero-float-pill">
+              ${tierBadgeHtml("Platinum", { size: "sm" })}
+              <span>Acceso Insider · +100 pts</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-marquee" aria-hidden="true">
+          <div class="hero-marquee-track">${marqueeRow}${marqueeRow}</div>
+        </div>
+      </section>
+
+      <section class="land-section reveal-up">
+        <div class="row-between" style="margin-bottom:20px">
+          <div>
+            <h2 class="section-accent">Novedades esta semana</h2>
+            <p class="small secondary" style="margin-top:4px">Desliza horizontalmente o usa las flechas para recorrer la cartelera.</p>
+          </div>
+          <div class="row">
+            <div class="carousel-nav">
+              <button class="icon-btn" id="carPrev" type="button" aria-label="Anterior"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+              <button class="icon-btn" id="carNext" type="button" aria-label="Siguiente"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+            </div>
+            <button class="btn btn-outline btn-sm" data-pub="events" type="button">Ver todos</button>
+          </div>
+        </div>
+        <div class="carousel-wrap">
+          <div class="carousel-track" id="homeCarousel">
+            ${featured.map(ev => {
+              const org = getOrg(ev.orgId);
+              const minP = Math.min(...ev.ticketTypes.map(t => t.price));
+              return `
+                <div class="carousel-slide">
+                  <button class="event-card" data-open-ev="${ev.id}" type="button">
+                    <div class="event-poster ${posterClass(ev.category)}">
+                      <img class="event-poster-img" src="${eventImage(ev)}" alt="${esc(ev.title)}" loading="lazy"/>
+                      <div class="row-between">
+                        <span class="date-chip">${esc(ev.date)}</span>
+                        ${ev.status === "sold_out" ? `<span class="tag tag-warn">Agotado</span>` : ""}
+                      </div>
+                      <div>
+                        <div class="poster-title-overlay">${esc(ev.title)}</div>
+                        <div class="poster-venue" style="margin-top:4px">${esc(org.name)}</div>
+                      </div>
+                    </div>
+                    <div class="row-between">
+                      <span class="small muted">${esc(ev.category)}</span>
+                      <span class="mono small" style="font-weight:600">Desde ${eur(minP)}</span>
+                    </div>
+                  </button>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      </section>
+
+      <section class="land-section reveal-up">
+        <div style="margin-bottom:24px">
+          <h2 class="section-accent">Vive el directo, no solo la entrada</h2>
+          <p class="small secondary" style="margin-top:4px">Comunidad real, precios limpios y recompensas que crecen contigo en cada sala.</p>
+        </div>
+        <div class="bento-grid">
+          <div class="bento-tile bento-tall">
+            <img class="bento-tall-img" src="./assets/crowd-community.jpg" alt="Público disfrutando de un concierto en directo" loading="lazy"/>
+            <div class="bento-tall-content">
+              <div class="avatar-stack">
+                <img class="avatar" src="./assets/avatar-marc.jpg" alt="Marc Soler" loading="lazy"/>
+                <img class="avatar" src="./assets/avatar-laia.jpg" alt="Laia Puig" loading="lazy"/>
+                <span class="avatar avatar-initials" style="background:#CBB8FF;color:#17151F">+14k</span>
+              </div>
+              <h3 style="font-size:1.4rem;color:#FFFFFF;line-height:1.15">Comunidad verificada en cada sala y club.</h3>
+              <p class="small" style="color:#D6D2E3">Comparte fotos, sigue a tus artistas y desbloquea preventas reales por tu historial de asistencias.</p>
+            </div>
+          </div>
+
+          <div class="bento-tile bento-night">
+            <div class="row-between">
+              <span class="mono xs" style="color:#CBB8FF">TRANSPARENCIA</span>
+              <span class="live-dot" aria-hidden="true"></span>
+            </div>
+            <div>
+              <div class="mono" style="font-size:2.6rem;font-weight:800;line-height:1;color:#FFFFFF">0 €</div>
+              <div class="small" style="color:#B3AEC2;margin-top:8px">Gastos ocultos al llegar al pago. El precio en cartelera es el precio final.</div>
+            </div>
+          </div>
+
+          <div class="bento-tile bento-lilac">
+            <span class="mono xs" style="color:var(--accent)">SISTEMA DE TIERS</span>
+            <div class="bento-seals-row">
+              <span class="bento-seal-chip">${tierBadgeHtml("Bronze", { size: "sm" })} Explorer</span>
+              <span class="bento-seal-chip">${tierBadgeHtml("Silver", { size: "sm" })} Fan</span>
+              <span class="bento-seal-chip">${tierBadgeHtml("Gold", { size: "sm" })} Elite</span>
+              <span class="bento-seal-chip">${tierBadgeHtml("Platinum", { size: "sm" })} Insider</span>
+            </div>
+            <div class="small" style="opacity:0.85">Bloquea puntos KROWD para subir de nivel y acceder antes que nadie a drops y listas exclusivas.</div>
+          </div>
+
+          <div class="bento-tile bento-wide">
+            <div class="row-between" style="align-items:flex-end">
+              <div class="stack-sm" style="max-width:420px">
+                <span class="mono xs" style="color:var(--secondary-deep)">ANTI-ESPECULACIÓN</span>
+                <h3 style="font-size:1.3rem">Reventa oficial al precio justo y SeatShare.</h3>
+                <p class="small" style="opacity:0.82">Si no puedes ir, libera tu entrada o cede tu asiento de abono en dos toques sin especuladores ni sobreprecios.</p>
+              </div>
+              <button class="btn btn-primary btn-sm" data-pub="resale" type="button">Explorar reventa</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="land-section reveal-up">
+        <div class="featured-banner">
+          <img class="featured-banner-bg" src="./assets/event-music-1.jpg" alt="" aria-hidden="true"/>
+          <svg class="featured-banner-dots" aria-hidden="true" viewBox="0 0 360 280"><circle cx="40" cy="40" r="34" fill="#CBB8FF"/><circle cx="120" cy="40" r="34" fill="#B8D4FF"/><circle cx="200" cy="40" r="34" fill="#EEE8FF"/><circle cx="280" cy="40" r="34" fill="#2F5FB3"/><circle cx="80" cy="112" r="34" fill="#E6F0FF"/><circle cx="160" cy="112" r="34" fill="#CBB8FF"/><circle cx="240" cy="112" r="34" fill="#B8D4FF"/><circle cx="320" cy="112" r="34" fill="#EEE8FF"/><circle cx="40" cy="184" r="34" fill="#B8D4FF"/><circle cx="120" cy="184" r="34" fill="#EEE8FF"/><circle cx="200" cy="184" r="34" fill="#CBB8FF"/><circle cx="280" cy="184" r="34" fill="#E6F0FF"/><circle cx="80" cy="256" r="34" fill="#CBB8FF"/><circle cx="160" cy="256" r="34" fill="#B8D4FF"/><circle cx="240" cy="256" r="34" fill="#EEE8FF"/></svg>
+          <div class="stack-sm" style="gap:14px">
+            <span class="featured-pill">DESTACADO · BARCELONA · 19 DIC</span>
+            <h2 style="font-size:clamp(1.9rem,3.6vw,2.9rem);font-weight:800;line-height:1.02;letter-spacing:-0.03em">Mushka · Noche de Sala</h2>
+            <p style="color:#E9E3FF;max-width:48ch">Último tramo de entradas en Sala Apolo 1. Reventa verificada al precio nominal y acceso prioritario para niveles Elite e Insider.</p>
+            <div style="margin-top:6px"><button class="btn btn-white" data-open-ev="evt-1" type="button">Conseguir entradas</button></div>
+          </div>
+          <div class="countdown-box">
+            <span class="mono xs" style="color:#B3AEC2">EMPIEZA EN</span>
+            <div class="countdown-row">
+              <div><div class="countdown-num">09</div><div class="countdown-unit">DÍAS</div></div>
+              <span class="countdown-num" style="color:#F3F1F8">:</span>
+              <div><div class="countdown-num">05</div><div class="countdown-unit">HORAS</div></div>
+              <span class="countdown-num" style="color:#F3F1F8">:</span>
+              <div><div class="countdown-num">37</div><div class="countdown-unit">MIN</div></div>
+              <span class="countdown-num" style="color:#F3F1F8">:</span>
+              <div><div class="countdown-num" data-cd-sec>${String(liveSec).padStart(2, "0")}</div><div class="countdown-unit">SEG</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="land-section reveal-up">
+        <div style="margin-bottom:24px">
+          <h2 class="section-accent">Explora por categoría</h2>
+          <p class="small secondary" style="margin-top:4px">Sea cual sea tu plan, hay una sala o grada esperándote.</p>
+        </div>
+        <div class="cat-grid">
+          <button class="cat-card" data-jump-cat="Música" type="button">
+            <div class="cat-card-top" style="background:#CBB8FF"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#17151F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+            <div class="cat-card-label"><span>Música</span><span class="xs mono muted">Salas y giras</span></div>
+          </button>
+          <button class="cat-card" data-jump-cat="Deporte" type="button">
+            <div class="cat-card-top" style="background:#B8D4FF"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#17151F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div>
+            <div class="cat-card-label"><span>Deporte</span><span class="xs mono muted">Clubes y liga</span></div>
+          </button>
+          <button class="cat-card" data-jump-cat="Cultura" type="button">
+            <div class="cat-card-top" style="background:#EEE8FF"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#17151F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v6a8 8 0 0 1-16 0z"/><path d="M9 10h.01M15 10h.01"/><path d="M9 14c1.5 1.3 4.5 1.3 6 0"/></svg></div>
+            <div class="cat-card-label"><span>Cultura</span><span class="xs mono muted">Teatro y arte</span></div>
+          </button>
+          <button class="cat-card" data-pub="resale" type="button">
+            <div class="cat-card-top" style="background:#E6F0FF"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#17151F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13"/><path d="M14 4l3 3-3 3"/><path d="M20 17H7"/><path d="M10 14l-3 3 3 3"/></svg></div>
+            <div class="cat-card-label"><span>Reventa</span><span class="xs mono muted">Precio oficial</span></div>
+          </button>
+        </div>
+      </section>
+
+      <section class="land-section reveal-up">
+        <div class="newsletter-card">
+          <div class="community-photo-card" style="aspect-ratio:16/9">
+            <img src="./assets/event-music-2.jpg" alt="Concierto en directo en sala de Barcelona" loading="lazy"/>
+          </div>
+          <div class="stack-sm">
+            <h2>Únete a la lista de KROWD<span class="dot">.</span></h2>
+            <p class="secondary">Preventas anticipadas, nuevas fechas y ventajas para miembros directos en tu correo.</p>
+            <form class="newsletter-pill-form" id="newsletterForm">
+              <input class="input-pill" id="nlEmail" type="email" required placeholder="tu@correo.com"/>
+              <button class="btn btn-primary" type="submit" style="height:46px;padding:0 24px">Suscribirme</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section class="land-section reveal-up">
+        <div class="org-banner">
+          <div style="max-width:520px">
+            <h2>Para salas, promotoras, clubes y artistas</h2>
+            <p style="margin-top:8px">Publica eventos gratis hasta 1.000 entradas al mes, frena la reventa abusiva y gestiona abonos con SeatShare.</p>
+          </div>
+          <button class="btn btn-primary" data-pub="for-orgs" type="button">Ver planes y herramientas</button>
+        </div>
+      </section>
+    `);
+  }
+
+  // =========================================================================
+  // 2. FAN APP (5 CLEAN NAV ITEMS)
+  // =========================================================================
+  function renderFanShell() {
+    const f = getFan();
+    const tInfo = getFanTierInfo(f);
+    const tixCount = state.tickets.filter(t => t.ownerFanId === f.id).length;
+    const nav = [
+      { id: "events", label: "Eventos" },
+      { id: "market", label: "Marketplace" },
+      { id: "tickets", label: "Mis entradas", count: tixCount },
+      { id: "community", label: "Comunidad" }
+    ];
+    let body = "";
+    if (ui.fanPublicId) body = renderPublicFanProfile(ui.fanPublicId);
+    else if (ui.tab === "events") body = renderFanEvents();
+    else if (ui.tab === "market") body = renderFanMarket();
+    else if (ui.tab === "tickets") body = renderFanTickets();
+    else if (ui.tab === "community") body = renderFanCommunity();
+    else if (ui.tab === "settings") body = renderFanSettings();
+    else body = renderFanProfile();
+
+    const mobTabAvatar = f.avatar
+      ? `<img class="mob-tab-avatar" src="${esc(f.avatar)}" alt="${esc(f.name)}"/>`
+      : `<span class="mob-tab-avatar" style="background:${f.avatarBg || "#EEE8FF"}" aria-hidden="true">${esc(f.name.split(" ").slice(0, 2).map(w => w[0]).join("").toUpperCase())}</span>`;
+
+    return `
+      <header class="site-nav fan-top-nav">
+        <div class="site-nav-inner">
+          <button class="brand" id="goFanHome" type="button" aria-label="KROWD Inicio">${wordmarkHtml()}</button>
+          <nav class="nav-links">
+            ${nav.map(n => `<button class="nav-link ${!ui.fanPublicId && ui.tab === n.id ? "active" : ""}" data-tab="${n.id}" type="button">${esc(n.label)}${n.count ? `<span class="nav-count">${n.count}</span>` : ""}</button>`).join("")}
+          </nav>
+          <div class="row">
+            ${themeSwitchHtml()}
+            <div class="user-menu-wrap" id="userMenuWrap">
+              <button class="user-menu-trigger" id="userMenuBtn" type="button" aria-haspopup="menu" aria-expanded="${ui.userMenuOpen ? "true" : "false"}">
+                ${fanAvatarHtml(f, "avatar-sm")}
+                <span class="name-with-badge"><span class="user-menu-name">${esc(f.name)}</span> ${tierBadgeHtml(tInfo.badge, { size: "sm" })}</span>
+                <svg class="user-menu-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              ${ui.userMenuOpen ? `
+                <div class="user-dropdown" role="menu">
+                  <div class="user-dropdown-head">
+                    <div class="small name-with-badge"><strong>${esc(f.name)}</strong> ${tierBadgeHtml(tInfo.badge, { size: "sm" })}</div>
+                    <div class="xs muted">${esc(f.handle)} · Nivel ${esc(tInfo.name)}</div>
+                    <div class="xs mono" style="color:var(--accent);margin-top:2px">${f.kwdLocked} pts bloqueados · ${f.kwdBalance} disponibles</div>
+                  </div>
+                  <button class="user-dropdown-item" id="ddOpenProfile" role="menuitem" type="button">
+                    <span>Ver mi perfil</span>
+                    <span class="xs muted">${esc(tInfo.badge)}</span>
+                  </button>
+                  <button class="user-dropdown-item" id="ddOpenTickets" role="menuitem" type="button">
+                    <span>Mis entradas y abonos</span>
+                    <span class="xs mono muted">${tixCount}</span>
+                  </button>
+                  <button class="user-dropdown-item" id="ddOpenSettings" role="menuitem" type="button">
+                    <span>Configuración</span>
+                  </button>
+                  <div class="user-dropdown-sep"></div>
+                  <button class="user-dropdown-item danger" id="logoutBtn" role="menuitem" type="button">
+                    <span>Cerrar sesión</span>
+                  </button>
+                </div>
+              ` : ""}
+            </div>
+          </div>
+        </div>
+      </header>
+      <main class="main view-enter">${body}</main>
+      <nav class="mobile-tabbar" aria-label="Menú inferior Fan">
+        <button class="mob-tab ${!ui.fanPublicId && ui.tab === "events" ? "active" : ""}" data-tab="events" type="button">${mobIconSvg("events")}<span>Eventos</span></button>
+        <button class="mob-tab ${!ui.fanPublicId && ui.tab === "market" ? "active" : ""}" data-tab="market" type="button">${mobIconSvg("resale")}<span>Mercado</span></button>
+        <button class="mob-tab ${!ui.fanPublicId && ui.tab === "tickets" ? "active" : ""}" data-tab="tickets" type="button">${mobIconSvg("tickets")}${tixCount ? `<span class="mob-tab-badge">${tixCount}</span>` : ""}<span>Entradas</span></button>
+        <button class="mob-tab ${ui.fanPublicId || ui.tab === "community" ? "active" : ""}" data-tab="community" type="button">${mobIconSvg("community")}<span>Comunidad</span></button>
+        <button class="mob-tab ${!ui.fanPublicId && (ui.tab === "profile" || ui.tab === "settings") ? "active" : ""}" data-tab="profile" type="button">${mobTabAvatar}<span>Perfil</span></button>
+      </nav>
+    `;
+  }
+
+  function renderFanEvents() {
+    if (ui.eventId) return renderEventDetail(ui.eventId);
+    if (ui.orgPublicId) return renderOrgPublic(ui.orgPublicId);
+
+    const subTabs = `<div class="seg-tabs"><button class="seg-btn ${ui.sub !== "orgs" ? "active" : ""}" data-sub="list" type="button">Cartelera</button><button class="seg-btn ${ui.sub === "orgs" ? "active" : ""}" data-sub="orgs" type="button">Recintos (${state.organizers.length})</button></div>`;
+    if (ui.sub === "orgs") {
+      const f = getFan();
+      return `
+        <div class="page-head"><h1>Recintos y clubes</h1>${subTabs}</div>
+        <div class="grid-3">
+          ${state.organizers.map(o => {
+            const fol = f.followingOrgs.includes(o.id);
+            return `
+              <article class="venue-card">
+                <div class="venue-card-media">
+                  <img src="${orgImage(o)}" alt="${esc(o.name)}" loading="lazy"/>
+                </div>
+                <div class="venue-card-body">
+                  <div class="stack-sm">
+                    <h3 class="name-with-badge">${esc(o.name)} ${tierBadgeHtml(o.badge, { score: o.reputationScore })}</h3>
+                    <div class="small muted">${esc(o.category)} · ${esc(o.city)} · ${o.followers.toLocaleString("es-ES")} seguidores</div>
+                  </div>
+                  <div class="row">
+                    <button class="btn btn-sm" data-follow-org="${o.id}" type="button" style="flex:1">${fol ? "Siguiendo" : "Seguir"}</button>
+                    <button class="btn btn-primary btn-sm" data-open-org="${o.id}" type="button" style="flex:1">Ver perfil</button>
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    const cats = ["Todos", "Música", "Deporte", "Cultura"];
+    const list = state.events.filter(e => e.status !== "draft" && (ui.category === "Todos" || e.category === ui.category) && (!ui.search || e.title.toLowerCase().includes(ui.search.toLowerCase())));
+    return `
+      <div class="page-head">
+        <h1>Eventos</h1>
+        <div class="row">
+          ${subTabs}
+          <input class="input" id="evSearch" placeholder="Buscar..." value="${esc(ui.search)}" style="width:200px;height:36px"/>
+        </div>
+      </div>
+      <div class="row" style="margin-bottom:24px">
+        ${cats.map(c => `<button class="btn btn-sm ${ui.category === c ? "btn-primary" : "btn-ghost"}" data-cat="${c}" type="button">${c}</button>`).join("")}
+      </div>
+      ${renderRichEventCatalog(list)}
+    `;
+  }
+
+  function renderEventDetail(evId) {
+    const ev = getEvent(evId), org = getOrg(ev.orgId), f = getFan();
+    const venue = org.venues.find(v => v.id === ev.venueId) || org.venues[0];
+    const map = state.seatMaps[ev.mapId];
+    const isSeated = !!(map && map.mode === "seated");
+    const resales = state.tickets.filter(t => t.eventId === ev.id && t.listedForResale);
+    const evArtists = (ev.artistIds || []).map(id => getArtist(id)).filter(Boolean);
+    if (!ui.ticketTypeId || !ev.ticketTypes.some(t => t.id === ui.ticketTypeId)) {
+      ui.ticketTypeId = ev.ticketTypes[0].id;
+      ui.qty = 1;
+    }
+    const activeTt = ev.ticketTypes.find(t => t.id === ui.ticketTypeId) || ev.ticketTypes[0];
+    const maxQty = Math.min(activeTt.limitPerUser || 4, Math.max(1, activeTt.quota - activeTt.sold));
+    if (ui.qty > maxQty) ui.qty = maxQty;
+    const selectedSeat = isSeated && ui.seatId ? map.seats.find(s => s.id === ui.seatId) : null;
+    const unitPrice = selectedSeat ? selectedSeat.price : activeTt.price;
+    const effectiveQty = isSeated ? 1 : ui.qty;
+    const totalPrice = unitPrice * effectiveQty;
+
+    const shieldSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`;
+    const qrSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v7h-3"/></svg>`;
+    const tagSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2H2v10l9.29 9.29a1 1 0 0 0 1.42 0l6.58-6.58a1 1 0 0 0 0-1.42z"/><circle cx="7" cy="7" r="1.5"/></svg>`;
+
+    return `
+      <div class="stack">
+        <section class="ev-hero">
+          <img class="ev-hero-img" src="${eventImage(ev)}" alt="${esc(ev.title)}"/>
+          <div class="row-between">
+            <button class="ev-glass-btn" id="backEvs" type="button">← Volver</button>
+            <div class="row" style="gap:8px">
+              <span class="tag tag-sky">${esc(ev.category)}</span>
+              ${statusTag(ev.status)}
+            </div>
+          </div>
+          <div class="stack-sm" style="gap:12px;margin-top:44px">
+            <button class="ev-venue-pill" data-open-org="${org.id}" type="button">
+              <img class="avatar avatar-sm" src="${orgImage(org)}" alt="" style="border:none"/>
+              <span class="name-with-badge">${esc(org.name)} ${tierBadgeHtml(org.badge, { size: "sm", score: org.reputationScore })}</span>
+            </button>
+            <h1 class="ev-hero-title">${esc(ev.title)}</h1>
+            <div class="ev-hero-meta">
+              <span>${esc(ev.date)} · PUERTAS ${esc(ev.time)}</span>
+              <span>·</span>
+              <span>${esc(venue.name)}, ${esc(org.city)}</span>
+              ${ev.minAge ? `<span>·</span><span>+${ev.minAge}</span>` : ""}
+            </div>
+          </div>
+        </section>
+
+        <div class="ev-layout">
+          <div class="stack">
+            <div class="stack-sm">
+              <p class="secondary" style="font-size:1.02rem;line-height:1.6">${esc(ev.description)}</p>
+              <div class="ev-trust-strip" style="margin-top:8px">
+                <span class="ev-trust-pill">${tagSvg}<span>Precio final confirmado</span></span>
+                <span class="ev-trust-pill">${shieldSvg}<span>${ev.policy.resaleEnabled ? `Reventa oficial limitada al ${ev.policy.maxResalePct}%` : "Reventa bloqueada"}</span></span>
+                <span class="ev-trust-pill">${qrSvg}<span>QR dinámico 15 s · Bloqueo ${ev.policy.lockHoursBefore}h antes</span></span>
+              </div>
+            </div>
+
+            ${evArtists.length ? `
+              <div class="stack-sm">
+                <span class="mono xs muted">EN CARTEL</span>
+                ${evArtists.map(a => {
+                  const folA = f.followingArtists.includes(a.id);
+                  const ini = a.name.split(" ").slice(0, 2).map(w => w[0]).join("").toUpperCase();
+                  return `
+                    <div class="ev-artist-card">
+                      <div class="row" style="gap:12px;flex-wrap:nowrap">
+                        ${a.id === "art-1"
+                          ? `<img class="avatar" src="./assets/event-music-1.jpg" alt="${esc(a.name)}"/>`
+                          : `<span class="avatar avatar-initials" style="background:#CBB8FF;color:#17151F">${esc(ini)}</span>`}
+                        <div>
+                          <div class="name-with-badge" style="font-weight:700">${esc(a.name)} ${tierBadgeHtml(a.badge || "Gold", { size: "sm" })}</div>
+                          <div class="xs muted">${esc(a.genre)} · ${a.followers.toLocaleString("es-ES")} seguidores</div>
+                        </div>
+                      </div>
+                      <button class="btn btn-sm ${folA ? "" : "btn-primary"}" data-follow-art="${a.id}" type="button">${folA ? "Siguiendo" : "Seguir"}</button>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            ` : ""}
+
+            ${isSeated && ev.status === "on_sale" ? `
+              <div class="surface stack">
+                <div class="row-between">
+                  <div>
+                    <h3>Elige tu localidad</h3>
+                    <p class="xs muted" style="margin-top:2px">Toca cualquier asiento libre o cedido por un abonado (SeatShare).</p>
+                  </div>
+                  <div class="seat-legend">
+                    <span><span class="seat-dot seat-dot-free"></span>Libre</span>
+                    <span><span class="seat-dot seat-dot-sel"></span>Tuyo</span>
+                    <span><span class="seat-dot seat-dot-ceded"></span>SeatShare</span>
+                    <span><span class="seat-dot seat-dot-taken"></span>Ocupado</span>
+                  </div>
+                </div>
+                <div class="stage-arc">Escenario / Pista</div>
+                ${map.zones.map(z => `
+                  <div class="seat-zone">
+                    <div class="row-between small"><strong>${esc(z.name)}</strong><span class="mono" style="font-weight:600">${eur(z.price)}</span></div>
+                    <div class="seat-grid" style="grid-template-columns:repeat(${z.cols}, minmax(0,1fr))">
+                      ${map.seats.filter(s => s.zoneId === z.id).map(s => {
+                        const sel = ui.seatId === s.id;
+                        const dis = s.status === "sold" || s.status === "subscriber";
+                        return `<button class="seat-btn ${sel ? "selected" : (s.status !== "available" ? s.status : "")}" data-seat="${s.id}" title="${esc(z.name)} · Fila ${s.row} · Asiento ${s.num} · ${eur(s.price)}" ${dis ? "disabled" : ""} type="button">${s.row}${s.num}</button>`;
+                      }).join("")}
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+            ` : `
+              <div class="surface stack-sm">
+                <h3>Disponibilidad por zonas</h3>
+                <div class="stack" style="gap:14px;margin-top:6px">
+                  ${ev.ticketTypes.map(tt => {
+                    const left = Math.max(0, tt.quota - tt.sold);
+                    const pct = Math.min(100, Math.round((tt.sold / Math.max(1, tt.quota)) * 100));
+                    return `
+                      <div class="stack-sm" style="gap:6px">
+                        <div class="row-between small">
+                          <strong>${esc(tt.name)}</strong>
+                          <span class="mono xs muted">${left > 0 ? `${left} libres de ${tt.quota}` : "Agotado"}</span>
+                        </div>
+                        <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+            `}
+
+            ${resales.length ? `
+              <div class="surface stack-sm">
+                <div class="row-between">
+                  <h3>Reventa oficial verificada (${resales.length})</h3>
+                  <span class="tag tag-sky">Precio oficial</span>
+                </div>
+                <div class="list-clean">
+                  ${resales.map(rt => {
+                    const seller = getFan(rt.ownerFanId);
+                    return `
+                      <div class="list-row">
+                        <div class="row" style="gap:10px;flex-wrap:nowrap">
+                          <button class="user-link-btn" data-open-fan="${seller.id}" type="button">
+                            ${fanAvatarHtml(seller, "avatar-sm")}
+                            <div>
+                              <div class="small" style="font-weight:600">${esc(rt.seatLabel)}</div>
+                              <div class="xs muted name-with-badge">${esc(seller.name)} ${tierBadgeHtml(fanTierBadge(seller), { size: "sm" })}</div>
+                            </div>
+                          </button>
+                        </div>
+                        <div class="row"><strong class="mono">${eur(rt.resalePrice)}</strong><button class="btn btn-primary btn-sm" data-buy-resale="${rt.id}" type="button">Comprar</button></div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+            ` : ""}
+
+            <div class="surface row-between">
+              <div class="stack-sm">
+                <span class="mono xs muted">RECINTO</span>
+                <div class="name-with-badge" style="font-weight:700">${esc(venue.name)} ${tierBadgeHtml(org.badge, { size: "sm", score: org.reputationScore })}</div>
+                <div class="small muted">${esc(venue.address)} · Aforo ${venue.capacity.toLocaleString("es-ES")}</div>
+              </div>
+              <button class="btn btn-sm" data-open-org="${org.id}" type="button">Ver recinto</button>
+            </div>
+          </div>
+
+          <aside class="ev-checkout-card">
+            <div class="row-between">
+              <h3 style="font-size:1.15rem">Entradas oficiales</h3>
+              <span class="tag tag-sky">Precio final</span>
+            </div>
+
+            ${ev.status === "on_sale" ? `
+              <div class="stack-sm">
+                ${ev.ticketTypes.map(tt => {
+                  const sel = ui.ticketTypeId === tt.id;
+                  const left = Math.max(0, tt.quota - tt.sold);
+                  return `
+                    <label class="tt-option ${sel ? "selected" : ""}">
+                      <div class="row" style="gap:10px;flex-wrap:nowrap">
+                        <input type="radio" name="ttP" value="${tt.id}" ${sel ? "checked" : ""}/>
+                        <div>
+                          <div class="small" style="font-weight:600">${esc(tt.name)}</div>
+                          <div class="xs muted">${left} libres${tt.nominal ? " · Nominal (DNI)" : ""}</div>
+                        </div>
+                      </div>
+                      <span class="mono" style="font-weight:700">${eur(tt.price)}</span>
+                    </label>
+                  `;
+                }).join("")}
+              </div>
+
+              ${isSeated ? `
+                <div class="row-between small" style="padding:10px 12px;border-radius:12px;background:var(--bg-subtle)">
+                  <span class="muted">Asiento seleccionado</span>
+                  <strong class="mono">${selectedSeat ? `${esc(selectedSeat.zoneName)} · ${selectedSeat.row}${selectedSeat.num}` : "Elige en el plano"}</strong>
+                </div>
+              ` : `
+                <div class="row-between">
+                  <div>
+                    <div class="small" style="font-weight:600">Cantidad</div>
+                    <div class="xs muted">Máx. ${maxQty} por persona</div>
+                  </div>
+                  <div class="qty-stepper">
+                    <button class="qty-btn" id="qtyMinus" ${ui.qty <= 1 ? "disabled" : ""} type="button" aria-label="Menos">-</button>
+                    <span class="mono" style="font-weight:700;min-width:18px;text-align:center">${ui.qty}</span>
+                    <button class="qty-btn" id="qtyPlus" ${ui.qty >= maxQty ? "disabled" : ""} type="button" aria-label="Más">+</button>
+                  </div>
+                </div>
+              `}
+
+              <div class="checkout-summary small">
+                <div class="row-between"><span class="muted">Entradas (×${effectiveQty})</span><span class="mono">${eur(totalPrice)}</span></div>
+                <div class="row-between"><span class="muted">Gastos de gestión</span><span class="mono" style="color:var(--ok)">0,00 € (incl.)</span></div>
+                <div class="row-between"><span class="muted">Puntos al asistir</span><span class="mono" style="color:var(--accent)">+${100 * effectiveQty} pts</span></div>
+                <div class="row-between" style="padding-top:10px;margin-top:4px;border-top:1px solid var(--border);font-size:1.05rem">
+                  <strong>Total</strong>
+                  <strong class="mono" style="font-size:1.2rem">${eur(totalPrice)}</strong>
+                </div>
+              </div>
+
+              <button class="k-sweep-btn k-sweep-full" id="buyBtn" type="button"><span>Comprar ahora · ${eur(totalPrice)}</span></button>
+              <div class="xs muted" style="text-align:center">Tu entrada llega al móvil al instante. Reventa oficial disponible si cambian tus planes.</div>
+            ` : `
+              <div class="stack-sm">
+                <p class="small secondary">Las entradas en venta primaria están agotadas. Apúntate a la lista de espera oficial y te avisaremos en cuanto alguien libere una entrada al precio nominal.</p>
+                ${ev.policy.exclusiveListEnabled ? `<div class="tag tag-accent" style="width:fit-content">Prioridad para tier Fan, Elite e Insider</div>` : ""}
+              </div>
+              <button class="btn btn-primary" id="wlBtn" type="button" style="width:100%;height:46px">Apuntarme a la lista de espera</button>
+            `}
+          </aside>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderOrgPublic(oid) {
+    const o = getOrg(oid), f = getFan(), fol = f.followingOrgs.includes(o.id);
+    const evs = state.events.filter(e => e.orgId === o.id && e.status !== "draft");
+    const nextEv = evs.find(e => e.status === "on_sale") || evs[0];
+    return `
+      <div class="stack">
+        <div><button class="btn btn-ghost btn-sm" id="backOrgs" type="button">Volver a recintos</button></div>
+        <div class="profile-cover">
+          <img src="${orgImage(o)}" alt="${esc(o.name)}"/>
+        </div>
+        <div class="split-main">
+          <div class="stack">
+            <div class="row-between">
+              <div>
+                <h1 class="name-with-badge">${esc(o.name)} ${tierBadgeHtml(o.badge, { size: "lg", score: o.reputationScore })}</h1>
+                <div class="small muted" style="margin-top:4px">${esc(o.category)} · ${esc(o.city)} · ${o.followers.toLocaleString("es-ES")} seguidores</div>
+              </div>
+              <button class="btn ${fol ? "" : "btn-primary"}" data-follow-org="${o.id}" type="button">${fol ? "Siguiendo" : "Seguir"}</button>
+            </div>
+            <div class="stack-sm">
+              <span class="mono xs muted">SOBRE EL RECINTO</span>
+              <p class="secondary">${esc(o.name)} programa eventos en directo en ${esc(o.city)} con entradas verificadas, precios transparentes y protección activa contra la reventa especulativa.</p>
+            </div>
+            <div class="row" style="gap:8px">
+              ${tierBadgeHtml(o.badge, { showLabel: true, score: o.reputationScore })}
+              <span class="tag tag-sky">${esc(o.category)}</span>
+              <span class="tag">${esc(o.city)}</span>
+              <span class="tag tag-sky">Reventa regulada</span>
+            </div>
+          </div>
+          ${nextEv ? `
+            <aside class="surface stack">
+              <span class="mono xs muted">PRÓXIMO EVENTO EN</span>
+              <div class="countdown-row">
+                <div><div class="countdown-num" style="color:var(--accent)">09</div><div class="countdown-unit">DÍAS</div></div>
+                <span class="countdown-num" style="color:var(--ink-primary)">:</span>
+                <div><div class="countdown-num" style="color:var(--accent)">05</div><div class="countdown-unit">HORAS</div></div>
+                <span class="countdown-num" style="color:var(--ink-primary)">:</span>
+                <div><div class="countdown-num" style="color:var(--accent)">37</div><div class="countdown-unit">MIN</div></div>
+              </div>
+              <div class="small muted">${esc(nextEv.title)} · ${esc(nextEv.date)}</div>
+              <button class="btn btn-primary" data-open-ev="${nextEv.id}" type="button">Conseguir entradas</button>
+            </aside>
+          ` : ""}
+        </div>
+        <div class="stack-sm" style="margin-top:12px">
+          <h2 class="section-accent">Próxima programación</h2>
+          <div class="grid-3" style="margin-top:12px">
+            ${evs.map(ev => `
+              <button class="event-card" data-open-ev="${ev.id}" type="button">
+                <div class="event-poster ${posterClass(ev.category)}">
+                  <img class="event-poster-img" src="${eventImage(ev)}" alt="${esc(ev.title)}" loading="lazy"/>
+                  <div class="row-between"><span class="date-chip">${esc(ev.date)}</span>${statusTag(ev.status)}</div>
+                  <div class="poster-title-overlay">${esc(ev.title)}</div>
+                </div>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderFanMarket() {
+    if (ui.momentId) {
+      const m = MOMENTS.find(x => x.id === ui.momentId) || MOMENTS[0];
+      const org = getOrg(m.orgId);
+      return `
+        <div class="stack">
+          <div><button class="btn btn-ghost btn-sm" id="backMkt" type="button">Volver al marketplace</button></div>
+          <div class="split-main">
+            <div class="stack-sm">
+              <span class="tag tag-accent" style="width:fit-content">Edición ${esc(m.edition)}</span>
+              <h1>${esc(m.title)}</h1>
+              <p class="secondary">${esc(m.desc)}</p>
+              <div class="list-clean" style="margin-top:16px">
+                <div class="list-row"><span class="muted small">Artista / Recinto</span><span class="small">${esc(m.artist)} · ${esc(org.name)}</span></div>
+                <div class="list-row"><span class="muted small">Reparto al artista</span><span class="small">${m.royArt}% en cada reventa</span></div>
+                <div class="list-row"><span class="muted small">Autenticidad</span><span class="small">Certificado oficial verificado</span></div>
+              </div>
+            </div>
+            <aside class="surface stack">
+              <div class="mono" style="font-size:1.5rem;font-weight:700">${eur(m.priceEur)}</div>
+              <button class="btn btn-primary" id="buyMomBtn" type="button">Comprar momento</button>
+            </aside>
+          </div>
+        </div>
+      `;
+    }
+
+    const resales = state.tickets.filter(t => t.listedForResale);
+    return `
+      <div class="page-head">
+        <h1>Marketplace</h1>
+        <div class="seg-tabs">
+          <button class="seg-btn ${ui.sub !== "auctions" && ui.sub !== "moments" ? "active" : ""}" data-sub="resale" type="button">Reventa (${resales.length})</button>
+          <button class="seg-btn ${ui.sub === "auctions" ? "active" : ""}" data-sub="auctions" type="button">Subastas (${state.auctions.length})</button>
+          <button class="seg-btn ${ui.sub === "moments" ? "active" : ""}" data-sub="moments" type="button">Momentos (${MOMENTS.length})</button>
+        </div>
+      </div>
+
+      ${ui.sub === "auctions" ? `
+        <div class="list-clean">
+          ${state.auctions.map(a => `
+            <div class="list-row">
+              <div>
+                <div style="font-weight:600">${esc(a.title)} <span class="tag" style="margin-left:6px">${esc(a.format)}</span></div>
+                <div class="small muted">${esc(a.endsInLabel)} · ${a.bids.length} pujas</div>
+              </div>
+              <div class="row">
+                <strong class="mono">${a.currency === "EUR" ? eur(a.currentBid ?? a.startPrice) : `${a.currentBid ?? a.startPrice} $KWD`}</strong>
+                <button class="btn btn-primary btn-sm" data-bid="${a.id}" type="button">${a.format === "dutch" ? "Comprar" : "Pujar"}</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      ` : ui.sub === "moments" ? `
+        <div class="list-clean">
+          ${MOMENTS.map(m => `
+            <div class="list-row">
+              <div><div style="font-weight:600">${esc(m.title)}</div><div class="small muted">${esc(m.artist)} · Edición ${esc(m.edition)}</div></div>
+              <div class="row"><strong class="mono">${eur(m.priceEur)}</strong><button class="btn btn-sm" data-open-mom="${m.id}" type="button">Ver ficha</button></div>
+            </div>
+          `).join("")}
+        </div>
+      ` : `
+        <div class="list-clean">
+          ${resales.map(rt => {
+            const ev = getEvent(rt.eventId);
+            return `
+              <div class="list-row">
+                <div><div style="font-weight:600">${esc(ev.title)}</div><div class="small muted">${esc(rt.seatLabel)} · ${esc(rt.id)} · Tope nominal</div></div>
+                <div class="row"><strong class="mono">${eur(rt.resalePrice)}</strong><button class="btn btn-primary btn-sm" data-buy-resale="${rt.id}" type="button">Comprar</button></div>
+              </div>
+            `;
+          }).join("") || `<p class="muted">Sin entradas listadas ahora mismo.</p>`}
+        </div>
+      `}
+    `;
+  }
+
+  function fileIconSvg(type) {
+    const isCsv = type === "csv";
+    const fill = isCsv ? "#15803D" : "#5A3FC0";
+    const label = isCsv ? "CSV" : "JSON";
+    return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 2v6h6" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><rect x="2" y="13" width="15" height="7" rx="2" fill="${fill}"/><text x="9.5" y="18.2" text-anchor="middle" fill="#FFFFFF" font-size="5.2" font-family="Inter,sans-serif" font-weight="700">${label}</text></svg>`;
+  }
+
+  function sparklineSvg(pts, positive = true) {
+    const w = 76, h = 32, max = Math.max(...pts), min = Math.min(...pts), span = Math.max(1, max - min);
+    const coords = pts.map((v, i) => `${((i / (pts.length - 1)) * w).toFixed(1)},${(h - 4 - ((v - min) / span) * (h - 8)).toFixed(1)}`);
+    const color = positive ? "var(--accent)" : "var(--danger)";
+    return `<svg class="kpi-spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${coords.join(" ")}"/></svg>`;
+  }
+
+  function kpiCardHtml({ label, val, trend, positive = true, icon, pts, sub }) {
+    const trendHtml = trend ? `<span class="kpi-trend-pill ${positive ? "kpi-trend-up" : "kpi-trend-down"}">${positive ? "↑" : "↓"} ${esc(trend)}</span>` : "";
+    return `
+      <div class="kpi-card">
+        <div class="row-between">
+          <span class="metric-label">${esc(label)}</span>
+          <span class="kpi-icon-box" aria-hidden="true">${icon}</span>
+        </div>
+        <div class="kpi-bottom">
+          <div style="min-width:0">
+            <div class="metric-val mono">${val}</div>
+            <div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap">${trendHtml}${sub ? `<span class="xs muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(sub)}</span>` : ""}</div>
+          </div>
+          ${pts ? sparklineSvg(pts, positive) : ""}
+        </div>
+      </div>
+    `;
+  }
+
+  function openDoorPassModal(tid) {
+    const t = state.tickets.find(x => x.id === tid);
+    if (!t) return;
+    const ev = getEvent(t.eventId), org = getOrg(ev.orgId), qr = qrMatrix(t.id, ui.qrTick);
+    openModal(`
+      <div class="stack" style="text-align:center">
+        <div class="row-between">
+          <span class="mono xs" style="color:var(--accent)">PASE DE PUERTA · OFFLINE OK</span>
+          <button class="btn btn-ghost btn-sm" id="closeQrM" type="button">Cerrar</button>
+        </div>
+        <div>
+          <h2>${esc(ev.title)}</h2>
+          <div class="small muted" style="margin-top:4px">${esc(org.name)} · ${esc(ev.date)} ${esc(ev.time)}</div>
+          <div class="mono xs" style="margin-top:6px;font-weight:600">${esc(t.seatLabel)} · #${esc(t.id)}</div>
+        </div>
+        <div style="display:flex;justify-content:center;padding:12px 0">
+          <div class="qr-grid" style="width:210px;height:210px;padding:12px;border-radius:16px;box-shadow:var(--shadow-md)">${qr.cells}</div>
+        </div>
+        <div class="stack-sm">
+          ${qrBarHtml(6)}
+          <div class="xs mono muted">Código seguro · rota en <strong data-qr-cd>${ui.qrCountdown}s</strong> ${tipHtml("QR dinámico offline", "El código se regenera criptográficamente cada 15 segundos para impedir capturas de pantalla y funciona sin cobertura en la puerta.")}</div>
+        </div>
+      </div>
+    `);
+    $("closeQrM").onclick = closeModal;
+  }
+
+  function renderFanTickets() {
+    const f = getFan();
+    const myTix = state.tickets.filter(t => t.ownerFanId === f.id);
+    const myMems = state.memberships.filter(m => m.ownerFanId === f.id);
+    const clubEvs = state.events.filter(e => e.orgId === "org-2" && e.status === "on_sale");
+    const qrPct = Math.round((ui.qrCountdown / 15) * 100);
+    return `
+      <div class="page-head">
+        <div>
+          <h1>Mis entradas</h1>
+          <p class="small secondary" style="margin-top:4px">Tus pases digitales con código dinámico anti-duplicado, listos incluso sin cobertura.</p>
+        </div>
+        <div class="seg-tabs">
+          <button class="seg-btn ${ui.sub !== "mems" ? "active" : ""}" data-sub="tix" type="button">Entradas (${myTix.length})</button>
+          <button class="seg-btn ${ui.sub === "mems" ? "active" : ""}" data-sub="mems" type="button">Abonos (${myMems.length})</button>
+        </div>
+      </div>
+
+      ${ui.sub === "mems" ? `
+        <div class="stack">
+          ${myMems.map(m => {
+            const org = getOrg(m.orgId);
+            return `
+              <div class="stack">
+                <div class="member-pass-card">
+                  <div class="row-between">
+                    <span class="mono xs" style="color:#CBB8FF">KROWD · ABONO DE TEMPORADA</span>
+                    <span class="tag tag-ok">Activo · Personal</span>
+                  </div>
+                  <div>
+                    <h2 style="color:#FFFFFF">${esc(m.name)}</h2>
+                    <div class="small" style="color:#B3AEC2;margin-top:4px">${esc(org.name)} · ${esc(m.seatLabel)}</div>
+                  </div>
+                  <div class="row-between xs mono" style="color:#D6D2E3;padding-top:12px;border-top:1px solid rgba(243,241,248,0.14)">
+                    <span>TITULAR: ${esc(f.name.toUpperCase())}</span>
+                    <span>VENCE: ${esc(m.expiresAt)}</span>
+                  </div>
+                </div>
+                <div class="surface stack-sm">
+                  <div class="row-between">
+                    <h3>SeatShare · Próximos partidos</h3>
+                    <span class="xs muted">Cede tu plaza si no puedes asistir y recupera puntos</span>
+                  </div>
+                  <div class="list-clean">
+                    ${clubEvs.map(ev => {
+                      const ceded = m.cededForEvents.find(c => c.eventId === ev.id);
+                      return `
+                        <div class="list-row">
+                          <div><div class="small" style="font-weight:600">${esc(ev.title)}</div><div class="xs muted mono">${esc(ev.date)} · ${esc(ev.time)}</div></div>
+                          ${ceded ? `<span class="tag tag-ok">Cedida (+${ceded.compensationKwd} pts)</span>` : `<button class="btn btn-primary btn-sm" data-cede-m="${m.id}" data-cede-e="${ev.id}" type="button">Ceder plaza</button>`}
+                        </div>
+                      `;
+                    }).join("")}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      ` : `
+        <div class="passes-grid">
+          ${myTix.map(t => {
+            const ev = getEvent(t.eventId), org = getOrg(ev.orgId), qr = qrMatrix(t.id, ui.qrTick);
+            const stPill = t.checkedIn ? `<span class="status-dot-pill">Validada</span>` : (t.listedForResale ? `<span class="status-dot-pill status-dot-warn">En reventa</span>` : `<span class="status-dot-pill status-dot-ok">Válida</span>`);
+            return `
+              <article class="wallet-pass">
+                <div class="wallet-pass-top">
+                  <img class="wallet-pass-bg" src="${eventImage(ev)}" alt="${esc(ev.title)}" loading="lazy"/>
+                  <div class="row-between">
+                    <span class="mono xs" style="color:#CBB8FF">KROWD · ADMIT ONE</span>
+                    <span class="mono xs" style="color:#B8D4FF">#${esc(t.id)}</span>
+                  </div>
+                  <div>
+                    <h3 style="font-size:1.35rem;font-weight:800;color:#FFFFFF;line-height:1.12">${esc(ev.title)}</h3>
+                    <div class="small" style="color:#D6D2E3;margin-top:4px">${esc(org.name)} · ${esc(ev.date)} ${esc(ev.time)}</div>
+                    <div class="mono xs" style="color:#F3F1F8;margin-top:8px">${esc(t.seatLabel)}</div>
+                  </div>
+                </div>
+                <div class="pass-notch-row" aria-hidden="true"><div class="pass-notch-line"></div></div>
+                <div class="wallet-pass-bottom">
+                  <div class="pass-qr-row">
+                    <div class="stack-sm" style="flex:1">
+                      <div class="row" style="gap:8px">${stPill}<span class="xs mono muted">${eur(t.pricePaid)}</span></div>
+                      <div style="margin-top:4px">${qrBarHtml(5)}</div>
+                      <div class="xs mono muted">QR dinámico · rota en <strong data-qr-cd>${ui.qrCountdown}s</strong> ${tipHtml("Anti-duplicado", "Cada 15 segundos cambia la firma digital del pase. Las capturas de pantalla caducan al instante.", "left")}</div>
+                      <div class="xs muted">Toca el QR para ampliar en puerta</div>
+                    </div>
+                    <button class="qr-btn-trigger" data-open-qr="${t.id}" type="button" aria-label="Ampliar código QR">
+                      <div class="qr-grid" style="width:94px;height:94px;padding:5px">${qr.cells}</div>
+                    </button>
+                  </div>
+                  <div class="row-between" style="padding-top:10px;border-top:1px solid var(--border)">
+                    <button class="btn btn-ghost btn-sm" data-open-qr="${t.id}" type="button">Ampliar QR</button>
+                    <div class="row" style="gap:8px">
+                      ${ev.policy.resaleEnabled && !t.checkedIn && !t.listedForResale ? `<button class="btn btn-primary btn-sm" data-resale="${t.id}" type="button">Revender</button>` : ""}
+                      ${ev.policy.giftEnabled && !t.checkedIn && !t.listedForResale ? `<button class="btn btn-sm" data-gift="${t.id}" type="button">Regalar</button>` : ""}
+                    </div>
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join("") || `<p class="muted">Aún no tienes entradas.</p>`}
+        </div>
+      `}
+    `;
+  }
+
+  function renderPublicFanProfile(fid) {
+    const u = getFan(fid);
+    const me = getFan();
+    const isMe = state.sessionRole === "fan" && u.id === me.id;
+    const isFollowing = me.followingFans.includes(u.id);
+    const canSeeActivity = isMe || u.privacy !== "followers" || isFollowing;
+    const userPosts = state.feedPosts.filter(p => p.fanId === u.id);
+    const userResales = state.tickets.filter(t => t.ownerFanId === u.id && t.listedForResale);
+    const memCount = (u.poaps?.length || 0) + (u.moments?.length || 0);
+    return `
+      <div class="stack">
+        <div><button class="btn btn-ghost btn-sm" id="backFanProf" type="button">Volver</button></div>
+        <div>
+          <div class="profile-cover">
+            <img src="${esc(u.cover || "./assets/crowd-community.jpg")}" alt="Portada de ${esc(u.name)}"/>
+          </div>
+          ${fanSquircleHtml(u)}
+        </div>
+        <div class="row-between" style="margin-top:-6px">
+          <div>
+            <h1 class="name-with-badge">${esc(u.name)} ${tierBadgeHtml(fanTierBadge(u), { size: "lg" })}</h1>
+            <div class="small muted">${esc(u.handle)} · ${esc(u.city)} · Nivel ${esc(u.tier)} · En KROWD desde ${esc(u.memberSince || "2025")}</div>
+          </div>
+          <div class="row">
+            ${!isMe ? `<button class="btn ${isFollowing ? "" : "btn-primary"} btn-sm" data-follow-fan="${u.id}" type="button">${isFollowing ? "Siguiendo" : "Seguir"}</button>` : `<span class="tag tag-ok">Tu perfil</span>`}
+            ${!isMe ? `<button class="btn btn-ghost btn-sm" data-switch-fan="${u.id}" type="button">Probar como ${esc(u.name.split(" ")[0])}</button>` : ""}
+          </div>
+        </div>
+        <div class="stack-sm">
+          <p class="secondary" style="max-width:68ch">${esc(u.bio || "")}</p>
+          <div class="row" style="gap:8px;margin-top:4px">
+            ${(u.tags || []).map((tg, idx) => `<span class="tag ${idx % 2 === 1 ? "tag-sky" : ""}">${esc(tg)}</span>`).join("")}
+            ${u.privacy === "followers" ? `<span class="tag tag-warn">Perfil solo seguidores</span>` : ""}
+          </div>
+        </div>
+        <div class="metrics-strip">
+          <div><div class="metric-val mono">${u.eventsAttended}</div><div class="small" style="color:var(--accent);font-weight:600">Asistencias</div></div>
+          <div><div class="metric-val mono">${userResales.length}</div><div class="small" style="color:var(--accent);font-weight:600">En venta</div></div>
+          <div><div class="metric-val mono">${memCount}</div><div class="small" style="color:var(--accent);font-weight:600">Recuerdos</div></div>
+          <div><div class="metric-val mono">${u.kmTraveled} km</div><div class="small" style="color:var(--accent);font-weight:600">Recorridos en directo</div></div>
+        </div>
+        ${!canSeeActivity ? `
+          <div class="privacy-lock-box">
+            <h3>Esta cuenta es privada</h3>
+            <p class="small secondary" style="max-width:44ch">${esc(u.name)} solo comparte sus publicaciones, entradas y recuerdos de asistencia con sus seguidores.</p>
+            <button class="btn btn-primary btn-sm" data-follow-fan="${u.id}" type="button" style="margin-top:6px">Seguir a ${esc(u.name.split(" ")[0])}</button>
+          </div>
+        ` : `
+          <div class="line-tabs" role="tablist">
+            <button class="line-tab ${ui.pubFanTab === "posts" ? "active" : ""}" data-pub-fan-tab="posts" type="button">Publicaciones <span class="line-tab-count">${userPosts.length}</span></button>
+            <button class="line-tab ${ui.pubFanTab === "forsale" ? "active" : ""}" data-pub-fan-tab="forsale" type="button">En venta <span class="line-tab-count">${userResales.length}</span></button>
+            <button class="line-tab ${ui.pubFanTab === "memories" ? "active" : ""}" data-pub-fan-tab="memories" type="button">Recuerdos y Momentos <span class="line-tab-count">${memCount}</span></button>
+          </div>
+          ${ui.pubFanTab === "forsale" ? `
+            <div class="grid-3">
+              ${userResales.map(rt => {
+                const ev = getEvent(rt.eventId);
+                return `
+                  <article class="resale-card">
+                    <div class="resale-card-media">
+                      <img src="${eventImage(ev)}" alt="${esc(ev.title)}" loading="lazy"/>
+                      <span class="tag tag-sky" style="position:absolute;top:12px;left:12px">Precio oficial</span>
+                    </div>
+                    <div class="resale-card-body">
+                      <div class="stack-sm">
+                        <h3>${esc(ev.title)}</h3>
+                        <div class="small muted">${esc(rt.seatLabel)}</div>
+                      </div>
+                      <div class="row-between" style="padding-top:10px;border-top:1px solid var(--border)">
+                        <strong class="mono">${eur(rt.resalePrice)}</strong>
+                        ${!isMe ? `<button class="btn btn-primary btn-sm" data-buy-resale="${rt.id}" type="button">Comprar</button>` : `<span class="xs muted">Tuya</span>`}
+                      </div>
+                    </div>
+                  </article>
+                `;
+              }).join("") || `<p class="muted small">No tiene entradas listadas ahora mismo.</p>`}
+            </div>
+          ` : ui.pubFanTab === "memories" ? `
+            <div class="list-clean">
+              ${u.poaps.map(p => `<div class="list-row small"><span><strong>${esc(p.eventTitle)}</strong> · <span class="muted">${esc(p.venue)} · ${esc(p.date)}</span></span><span class="tag">${esc(p.rarity)}</span></div>`).join("")}
+              ${u.moments.map(m => `<div class="list-row small"><span><strong>${esc(m.title)}</strong> · <span class="muted">${esc(m.artist)} · Ed. ${esc(m.edition)}</span></span><span class="tag tag-accent">Momento</span></div>`).join("")}
+            </div>
+          ` : `
+            <div class="feed-list">
+              ${userPosts.map(p => `
+                <article class="feed-card">
+                  <div class="small muted">${esc(p.venue || "KROWD")} · ${esc(p.date)}</div>
+                  <p>${esc(p.text)}</p>
+                  ${p.photo ? `<div class="feed-photo"><img src="${esc(p.photo)}" alt="Foto de ${esc(u.name)}" loading="lazy"/></div>` : ""}
+                  <div class="feed-attachments">
+                    ${p.eventId ? `<button class="attach-chip" data-feed-ev="${esc(p.eventId)}" type="button">${esc(p.eventTitle)}</button>` : ""}
+                    ${p.poapLabel ? `<span class="attach-chip attach-chip-poap">${esc(p.poapLabel)}</span>` : ""}
+                    ${p.rewardLabel ? `<span class="attach-chip attach-chip-reward">${esc(p.rewardLabel)}</span>` : ""}
+                  </div>
+                </article>
+              `).join("") || `<p class="muted small">Aún no ha compartido publicaciones.</p>`}
+            </div>
+          `}
+        `}
+      </div>
+    `;
+  }
+
+  function renderFanSettings() {
+    const f = getFan();
+    const prefs = f.prefs || {
+      showInRankings: true,
+      allowOrgPresales: true,
+      notifWaitlist: true,
+      notifDrops: true,
+      notifCommunity: true,
+      lang: "es",
+      phone: "+34 612 345 678",
+      cardLast4: "4242",
+      ibanMask: "ES91 **** **** 8841"
+    };
+    const toggleHtml = (key, checked, label) => `
+      <label class="toggle-switch" aria-label="${esc(label)}">
+        <input type="checkbox" data-pref-toggle="${key}" ${checked ? "checked" : ""}/>
+        <span class="toggle-slider"></span>
+      </label>
+    `;
+    return `
+      <div class="settings-wrap">
+        <div class="row-between">
+          <div class="stack-sm">
+            <div><button class="btn btn-ghost btn-sm" id="backFromSettings" type="button" style="padding-left:0">← Volver al perfil</button></div>
+            <h1>Configuración</h1>
+            <p class="small secondary">Gestiona tus datos personales, privacidad, apariencia, pagos y seguridad de cuenta.</p>
+          </div>
+        </div>
+
+        <form class="surface stack" id="settingsProfileForm">
+          <h3>Datos personales y perfil</h3>
+          <div class="grid-2">
+            ${floatInputHtml({ id: "setName", label: "Nombre completo", value: f.name, required: true })}
+            ${floatInputHtml({ id: "setHandle", label: "Usuario", value: f.handle, mono: true, required: true })}
+          </div>
+          <div class="grid-2">
+            ${floatInputHtml({ id: "setEmail", label: "Correo electrónico", value: f.email, type: "email", required: true })}
+            ${floatInputHtml({ id: "setPhone", label: "Teléfono", value: prefs.phone, mono: true })}
+          </div>
+          ${floatInputHtml({ id: "setCity", label: "Ciudad", value: f.city })}
+          <div class="field"><label for="setBio">Biografía</label><textarea class="textarea" id="setBio">${esc(f.bio || "")}</textarea></div>
+          <div class="row-between">
+            <span class="xs muted">Los cambios se reflejan al instante en tu perfil y comunidad.</span>
+            <button class="btn btn-primary btn-sm" type="submit">Guardar cambios</button>
+          </div>
+        </form>
+
+        <div class="surface stack">
+          <h3>Privacidad y visibilidad</h3>
+          <div class="list-clean">
+            <div class="list-row">
+              <div style="flex:1;min-width:200px">
+                <div class="small" style="font-weight:600">Nivel de privacidad del perfil ${tipHtml("Privacidad del perfil", "En modo Solo seguidores o Privado ocultamos tus publicaciones, recuerdos y entradas en reventa al resto de usuarios.", "left")}</div>
+                <div class="xs muted">Define quién puede ver tus publicaciones, entradas en venta y recuerdos.</div>
+              </div>
+              <select class="select" id="setPrivacy" style="width:190px;height:36px;font-size:0.86rem">
+                <option value="public" ${f.privacy === "public" ? "selected" : ""}>Público (todos)</option>
+                <option value="followers" ${f.privacy === "followers" ? "selected" : ""}>Solo seguidores</option>
+                <option value="private" ${f.privacy === "private" ? "selected" : ""}>Privado (solo yo)</option>
+              </select>
+            </div>
+            <div class="list-row">
+              <div><div class="small" style="font-weight:600">Aparecer en el ranking de 90 días ${tipHtml("Ranking verificado", "Solo cuentan asistencias validadas en puerta. Desactivarlo te saca de las tablas públicas sin perder tus puntos.", "left")}</div><div class="xs muted">Muestra tus asistencias verificadas en las listas de la comunidad.</div></div>
+              ${toggleHtml("showInRankings", prefs.showInRankings, "Aparecer en el ranking")}
+            </div>
+            <div class="list-row">
+              <div><div class="small" style="font-weight:600">Preventas de recintos y artistas seguidos ${tipHtml("Acceso prioritario", "Comparte únicamente tu nivel (Explorer, Fan, Elite o Insider) con los organizadores que sigues, nunca tu correo.", "left")}</div><div class="xs muted">Comparte tu nivel de fidelidad para recibir accesos prioritarios.</div></div>
+              ${toggleHtml("allowOrgPresales", prefs.allowOrgPresales, "Preventas de recintos seguidos")}
+            </div>
+          </div>
+        </div>
+
+        <div class="surface stack">
+          <h3>Apariencia e idioma</h3>
+          <div class="list-clean">
+            <div class="list-row">
+              <div><div class="small" style="font-weight:600">Tema de la aplicación</div><div class="xs muted">Alterna entre modo claro (Cloud) y oscuro (Night).</div></div>
+              <div class="seg-tabs" role="tablist" aria-label="Tema de la aplicación">
+                <button class="seg-btn ${currentTheme === "light" ? "active" : ""}" data-set-theme="light" type="button">Claro</button>
+                <button class="seg-btn ${currentTheme === "dark" ? "active" : ""}" data-set-theme="dark" type="button">Oscuro</button>
+              </div>
+            </div>
+            <div class="list-row">
+              <div><div class="small" style="font-weight:600">Idioma</div><div class="xs muted">Idioma de la interfaz y comunicaciones.</div></div>
+              <select class="select" id="setLang" style="width:160px;height:36px;font-size:0.86rem">
+                <option value="es" ${prefs.lang === "es" ? "selected" : ""}>Español</option>
+                <option value="ca" ${prefs.lang === "ca" ? "selected" : ""}>Català</option>
+                <option value="en" ${prefs.lang === "en" ? "selected" : ""}>English</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="surface stack">
+          <h3>Información de pago y cobro</h3>
+          <div class="list-clean">
+            <div class="list-row">
+              <div>
+                <div class="small" style="font-weight:600">Tarjeta para compras</div>
+                <div class="xs mono muted">Visa ···· ${esc(prefs.cardLast4)} · Predeterminada</div>
+              </div>
+              <button class="btn btn-sm" id="editCardBtn" type="button">Actualizar tarjeta</button>
+            </div>
+            <div class="list-row">
+              <div>
+                <div class="small" style="font-weight:600">Cuenta bancaria para cobros de reventa ${tipHtml("Cobros y verificación", "Necesaria para recibir ingresos cuando revendes una entrada o cedes tu abono en SeatShare. Requiere KYC completo.", "left")}</div>
+                <div class="xs mono muted">${esc(prefs.ibanMask)} · Verificada</div>
+              </div>
+              <button class="btn btn-sm" id="editIbanBtn" type="button">Cambiar IBAN</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="surface stack">
+          <h3>Notificaciones</h3>
+          <div class="list-clean">
+            <div class="list-row">
+              <div><div class="small" style="font-weight:600">Lista de espera oficial</div><div class="xs muted">Avísame al instante cuando se libere una entrada agotada.</div></div>
+              ${toggleHtml("notifWaitlist", prefs.notifWaitlist, "Avisos de lista de espera")}
+            </div>
+            <div class="list-row">
+              <div><div class="small" style="font-weight:600">Drops y ventajas exclusivas</div><div class="xs muted">Novedades de los artistas y salas que sigues.</div></div>
+              ${toggleHtml("notifDrops", prefs.notifDrops, "Drops y ventajas")}
+            </div>
+            <div class="list-row">
+              <div><div class="small" style="font-weight:600">Interacciones en Comunidad</div><div class="xs muted">Respuestas y aplausos en tus publicaciones.</div></div>
+              ${toggleHtml("notifCommunity", prefs.notifCommunity, "Actividad en comunidad")}
+            </div>
+          </div>
+        </div>
+
+        <div class="surface stack">
+          <h3>Verificación y sesión</h3>
+          <div class="list-clean">
+            <div class="list-row">
+              <div>
+                <div class="small" style="font-weight:600">Verificación de identidad</div>
+                <div class="xs muted">${f.kycLevel >= 2 ? "Verificada con documento oficial (acceso completo a nominales y reventa)." : "Nivel básico (teléfono). Verifica tu DNI para entradas nominales y reventa."}</div>
+              </div>
+              ${f.kycLevel < 2 ? `<button class="btn btn-primary btn-sm" id="upKycBtn" type="button">Verificar DNI</button>` : `<span class="tag tag-ok">Verificada</span>`}
+            </div>
+            <div class="list-row">
+              <div><div class="small" style="font-weight:600">Cerrar sesión</div><div class="xs muted">Salir de la cuenta de ${esc(f.name)} en este dispositivo.</div></div>
+              <button class="btn btn-sm" data-prof-logout type="button">Cerrar sesión</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="surface stack danger-zone">
+          <div class="row-between">
+            <div>
+              <h3 style="color:var(--danger)">Eliminar cuenta</h3>
+              <p class="xs muted" style="margin-top:4px">Esta acción desactiva tu perfil y elimina tus datos personales conforme al RGPD. Las entradas activas deberán transferirse antes.</p>
+            </div>
+            <button class="btn btn-danger btn-sm" id="deleteAccountBtn" type="button">Eliminar cuenta</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function resolvePostAuthor(p) {
+    const role = p.authorRole || "fan";
+    if (role === "organizer") {
+      const o = getOrg(p.authorId);
+      return {
+        role, id: o.id, name: o.name, badge: o.badge, roleLabel: "Organizador", roleCls: "role-pill-org",
+        avatarHtml: `<img class="avatar" src="${esc(orgImage(o))}" alt="${esc(o.name)}"/>`,
+        clickable: state.sessionRole === "fan" ? `data-open-org="${o.id}"` : ""
+      };
+    }
+    if (role === "artist") {
+      const a = getArtist(p.authorId);
+      const ini = a.name.split(" ").slice(0, 2).map(w => w[0]).join("").toUpperCase();
+      return {
+        role, id: a.id, name: a.name, badge: a.badge || "Gold", roleLabel: "Artista", roleCls: "role-pill-art",
+        avatarHtml: a.id === "art-1"
+          ? `<img class="avatar" src="./assets/event-music-1.jpg" alt="${esc(a.name)}"/>`
+          : `<span class="avatar avatar-initials" style="background:#CBB8FF;color:#17151F">${esc(ini)}</span>`,
+        clickable: ""
+      };
+    }
+    if (role === "admin") {
+      return {
+        role, id: "admin", name: "Equipo KROWD", badge: "Platinum", roleLabel: "Oficial", roleCls: "role-pill-adm",
+        avatarHtml: `<span class="avatar avatar-initials" style="background:#15131C;color:#CBB8FF">K.</span>`,
+        clickable: ""
+      };
+    }
+    const f = getFan(p.authorId || p.fanId);
+    return {
+      role: "fan", id: f.id, name: f.name, badge: fanTierBadge(f), roleLabel: null, roleCls: "",
+      avatarHtml: fanAvatarHtml(f),
+      clickable: state.sessionRole === "fan" ? `data-open-fan="${f.id}"` : ""
+    };
+  }
+
+  function renderCommunityView(viewerRole) {
+    const top = [...state.fans].sort((a, b) => b.eventsAttended - a.eventsAttended).slice(0, 6);
+    const me = getFan();
+    const featuredUsers = ["fan-1", "fan-2", "fan-3", "fan-6", "fan-5"].filter(id => viewerRole !== "fan" || id !== me.id).slice(0, 4).map(id => getFan(id));
+    const clapSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a1.5 1.5 0 0 1 2.12 0l6.36 6.36a4.5 4.5 0 0 1 0 6.36l-1.41 1.41a4.5 4.5 0 0 1-6.36 0L5.35 11.77a1.5 1.5 0 0 1 2.12-2.12L9 11.17"/><path d="M14.5 6.5 17 4M18 10l2.5-1.5"/></svg>`;
+    const evSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`;
+    const poapSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>`;
+    const rewSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>`;
+
+    const ctaByRole = {
+      fan: "Nueva publicación",
+      organizer: "Publicar novedad / drop",
+      artist: "Publicar para fans",
+      admin: "Publicar comunicado"
+    };
+    const subByRole = {
+      fan: "Sigue a recintos y artistas, descubre drops exclusivos y conecta con otros fans.",
+      organizer: "Anuncia salidas a la venta, novedades del recinto, drops y avisos a tu comunidad.",
+      artist: "Comparte ventajas exclusivas, preventas y momentos con tus seguidores.",
+      admin: "Publica comunicados oficiales y supervisa la actividad de la comunidad."
+    };
+    const filters = [
+      { id: "all", label: "Todo" },
+      { id: "organizer", label: "Organizadores" },
+      { id: "artist", label: "Artistas" },
+      { id: "fan", label: "Fans" }
+    ];
+    const posts = state.feedPosts.filter(p => ui.commFilter === "all" || (p.authorRole || "fan") === ui.commFilter);
+
+    return `
+      <div class="page-head">
+        <div>
+          <h1>Comunidad</h1>
+          <p class="small secondary" style="margin-top:4px">${esc(subByRole[viewerRole] || subByRole.fan)}</p>
+        </div>
+        <button class="btn btn-primary btn-sm" id="newPostBtn" type="button">${esc(ctaByRole[viewerRole] || "Nueva publicación")}</button>
+      </div>
+
+      <div class="row" style="margin-bottom:22px">
+        ${filters.map(fl => `<button class="btn btn-sm ${ui.commFilter === fl.id ? "btn-primary" : "btn-ghost"}" data-comm-filter="${fl.id}" type="button">${esc(fl.label)}</button>`).join("")}
+      </div>
+
+      <div class="split-main">
+        <div class="feed-list">
+          ${posts.map(p => {
+            const au = resolvePostAuthor(p);
+            const authorHeader = au.clickable
+              ? `<button class="user-link-btn" ${au.clickable} type="button">${au.avatarHtml}<div><div class="small name-with-badge"><strong>${esc(au.name)}</strong> ${tierBadgeHtml(au.badge, { size: "sm" })}${au.roleLabel ? `<span class="tag ${au.roleCls}">${esc(au.roleLabel)}</span>` : ""}</div><div class="xs muted">${esc(p.venue || "KROWD")} · ${esc(p.date)}</div></div></button>`
+              : `<div class="row" style="gap:10px;flex-wrap:nowrap">${au.avatarHtml}<div><div class="small name-with-badge"><strong>${esc(au.name)}</strong> ${tierBadgeHtml(au.badge, { size: "sm" })}${au.roleLabel ? `<span class="tag ${au.roleCls}">${esc(au.roleLabel)}</span>` : ""}</div><div class="xs muted">${esc(p.venue || "KROWD")} · ${esc(p.date)}</div></div></div>`;
+            return `
+              <article class="feed-card">
+                <div class="row-between">
+                  ${authorHeader}
+                  <div class="row" style="gap:8px">
+                    ${p.postType ? `<span class="xs mono muted">${esc(p.postType)}</span>` : ""}
+                    ${viewerRole === "admin" ? `<button class="btn btn-danger btn-sm" data-del-post="${p.id}" type="button">Eliminar</button>` : ""}
+                  </div>
+                </div>
+                <p>${esc(p.text)}</p>
+                ${p.photo ? `<div class="feed-photo"><img src="${esc(p.photo)}" alt="Foto compartida por ${esc(au.name)}" loading="lazy"/></div>` : ""}
+                <div class="feed-attachments">
+                  ${p.eventId ? (viewerRole === "fan"
+                    ? `<button class="attach-chip" data-feed-ev="${esc(p.eventId)}" type="button">${evSvg}<span>${esc(p.eventTitle)}</span></button>`
+                    : `<span class="attach-chip">${evSvg}<span>${esc(p.eventTitle)}</span></span>`
+                  ) : (p.eventTitle ? `<span class="attach-chip">${evSvg}<span>${esc(p.eventTitle)}</span></span>` : "")}
+                  ${p.poapLabel ? `<span class="attach-chip attach-chip-poap">${poapSvg}<span>${esc(p.poapLabel)}</span></span>` : ""}
+                  ${p.rewardLabel ? `<span class="attach-chip attach-chip-reward">${rewSvg}<span>${esc(p.rewardLabel)}</span></span>` : ""}
+                </div>
+                <div class="feed-actions">
+                  <button class="btn btn-sm ${p.kudosByMe ? "btn-primary" : ""}" data-kudos="${p.id}" type="button">${clapSvg}<span>Aplausos · ${p.kudos}</span></button>
+                  <span class="xs muted">${p.comments.length} ${p.comments.length === 1 ? "comentario" : "comentarios"}</span>
+                </div>
+                <div class="feed-comments">
+                  ${p.comments.map(c => `<div class="xs"><strong>${esc(c.author)}</strong> <span class="secondary">${esc(c.text)}</span></div>`).join("")}
+                  <form class="comment-inline-form" data-comment-form="${p.id}">
+                    <input class="input" name="ctext" placeholder="Responder en este hilo..." required/>
+                    <button class="btn btn-sm" type="submit">Enviar</button>
+                  </form>
+                </div>
+              </article>
+            `;
+          }).join("") || `<p class="muted small">Aún no hay publicaciones en esta categoría.</p>`}
+        </div>
+        <aside class="stack">
+          ${viewerRole === "fan" ? `
+            <div class="surface stack-sm">
+              <h3>Personas en KROWD</h3>
+              <p class="xs muted">Haz clic en cualquier perfil para explorar su actividad, entradas o privacidad.</p>
+              <div class="list-clean">
+                ${featuredUsers.map(u => `
+                  <div class="list-row">
+                    <button class="user-link-btn" data-open-fan="${u.id}" type="button">
+                      ${fanAvatarHtml(u, "avatar-sm")}
+                      <div>
+                        <div class="small name-with-badge"><strong>${esc(u.name)}</strong> ${tierBadgeHtml(fanTierBadge(u), { size: "sm" })}</div>
+                        <div class="xs muted">${esc(getFanTierInfo(u).name)}${u.privacy === "followers" ? " · Privado" : ` · ${u.eventsAttended} ev.`}</div>
+                      </div>
+                    </button>
+                    <button class="btn btn-ghost btn-sm" data-open-fan="${u.id}" type="button">Ver</button>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          ` : ""}
+          <div class="surface stack-sm">
+            <h3>Ranking 90 días</h3>
+            <div class="list-clean">
+              ${top.map((tf, i) => `<div class="list-row small">${viewerRole === "fan"
+                ? `<button class="user-link-btn" data-open-fan="${tf.id}" type="button"><span class="mono muted">#${i + 1}</span> <strong>${esc(tf.name)}</strong> ${tierBadgeHtml(fanTierBadge(tf), { size: "sm" })}</button>`
+                : `<span class="name-with-badge"><span class="mono muted">#${i + 1}</span> <strong>${esc(tf.name)}</strong> ${tierBadgeHtml(fanTierBadge(tf), { size: "sm" })}</span>`
+              }<span class="mono muted">${tf.eventsAttended} ev.</span></div>`).join("")}
+            </div>
+          </div>
+          <div class="surface stack-sm">
+            <h3>Clubes activos</h3>
+            <div class="list-clean">
+              ${state.communities.map(c => `<div class="list-row small"><span>${esc(c.ownerName)}</span><span class="mono muted">${c.members}</span></div>`).join("")}
+            </div>
+          </div>
+        </aside>
+      </div>
+    `;
+  }
+
+  function renderFanCommunity() {
+    return renderCommunityView("fan");
+  }
+
+  function openNewPostModal() {
+    const role = state.sessionRole || "fan";
+    const f = getFan(), org = getOrg(), art = getArtist();
+    const presets = [
+      { id: "none", label: "Sin foto", src: "" },
+      { id: "p1", label: "Concierto", src: "./assets/crowd-community.jpg" },
+      { id: "p2", label: "Escenario", src: "./assets/event-music-1.jpg" },
+      { id: "p3", label: "Pabellón", src: "./assets/event-sport.jpg" }
+    ];
+    let selectedPhoto = presets[1].src;
+
+    const modalTitle = role === "organizer" ? `Publicar como ${org.name}`
+      : role === "artist" ? `Publicar como ${art.name}`
+      : role === "admin" ? "Publicar comunicado oficial KROWD"
+      : "Nueva publicación";
+
+    const placeholder = role === "organizer"
+      ? "Anuncia una nueva salida a la venta, últimas entradas, horario de puertas o un drop para tu comunidad..."
+      : role === "artist"
+      ? "Comparte una preventa privada, prueba de sonido, merchandising o novedad de gira con tus fans..."
+      : role === "admin"
+      ? "Comunica nuevas salas verificadas, mejoras de la plataforma o avisos oficiales..."
+      : "Cuenta cómo fue el directo, tu asiento o la recompensa que has desbloqueado...";
+
+    const typeOptions = role === "organizer"
+      ? ["Salida a la venta", "Novedad de evento", "Drop / Recompensa", "Aviso de recinto"]
+      : role === "artist"
+      ? ["Ventaja exclusiva", "Preventa Elite", "Prueba de sonido", "Novedad de gira"]
+      : role === "admin"
+      ? ["Comunicado oficial", "Nueva sala verificada", "Novedad KROWD"]
+      : ["Asistencia", "Recomendación", "Recompensa"];
+
+    const eventsList = role === "organizer"
+      ? state.events.filter(e => e.orgId === org.id && e.status !== "draft")
+      : state.events.filter(e => e.status !== "draft");
+
+    const actorName = role === "organizer" ? org.name : (role === "artist" ? art.name : (role === "admin" ? "Equipo KROWD" : f.name));
+
+    openModal(`
+      <form class="stack" id="richPostForm">
+        <div class="row-between">
+          <h2>${esc(modalTitle)}</h2>
+          <button class="btn btn-ghost btn-sm" id="closePostM" type="button">Cerrar</button>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="npType">Tipo de publicación</label>
+            <select class="select" id="npType">
+              ${typeOptions.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="field">
+            <label for="npEv">Vincular evento</label>
+            <select class="select" id="npEv">
+              <option value="">Sin evento</option>
+              ${eventsList.map(e => `<option value="${e.id}">${esc(e.title)}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="npText">Mensaje</label>
+          <textarea class="textarea" id="npText" required placeholder="${esc(placeholder)}"></textarea>
+        </div>
+        <div class="grid-2">
+          ${role === "fan" ? `
+            <div class="field">
+              <label for="npPoap">Adjuntar recuerdo (POAP)</label>
+              <select class="select" id="npPoap">
+                <option value="">Ninguno</option>
+                ${f.poaps.map(p => `<option value="Asistencia verificada · ${esc(p.venue)}">${esc(p.eventTitle)}</option>`).join("")}
+                ${f.moments.map(m => `<option value="Momento ${esc(m.edition)} · ${esc(m.title)}">Momento: ${esc(m.title)}</option>`).join("")}
+              </select>
+            </div>
+          ` : `
+            <div class="field">
+              <label for="npPoap">Audiencia / Exclusividad</label>
+              <select class="select" id="npPoap">
+                <option value="">Abierto a toda la comunidad</option>
+                <option value="Solo tier Fan o superior">Solo tier Fan (Silver+)</option>
+                <option value="Exclusivo Elite e Insider">Exclusivo Elite e Insider (Gold+)</option>
+              </select>
+            </div>
+          `}
+          <div class="field">
+            <label for="npRew">${role === "fan" ? "Adjuntar recompensa" : "Adjuntar drop / ventaja"}</label>
+            <select class="select" id="npRew">
+              <option value="">Ninguna</option>
+              ${state.rewards.map(r => `<option value="${role === "fan" ? "Recompensa" : "Drop"} · ${esc(r.title)}">${esc(r.title)} (${esc(r.providerName)})</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Foto (elige una o sube desde tu dispositivo)</label>
+          <div class="photo-pick-grid" id="photoPickGrid">
+            ${presets.map((pr, idx) => pr.src
+              ? `<button class="photo-pick-btn ${idx === 1 ? "selected" : ""}" data-pick-photo="${pr.src}" type="button" title="${pr.label}"><img src="${pr.src}" alt="${pr.label}"/></button>`
+              : `<button class="photo-pick-btn" data-pick-photo="" type="button" style="color:#F3F1F8;font-size:0.74rem;font-weight:600">Sin foto</button>`
+            ).join("")}
+          </div>
+          <input class="input" id="npFile" type="file" accept="image/*" style="padding-top:7px;margin-top:6px"/>
+        </div>
+        <div class="row-between">
+          <span class="xs muted">Se publicará como <strong>${esc(actorName)}</strong></span>
+          <button class="btn btn-primary" type="submit">Publicar</button>
+        </div>
+      </form>
+    `);
+    $("closePostM").onclick = closeModal;
+    document.querySelectorAll("[data-pick-photo]").forEach(btn => {
+      btn.onclick = () => {
+        selectedPhoto = btn.dataset.pickPhoto;
+        document.querySelectorAll("[data-pick-photo]").forEach(x => x.classList.remove("selected"));
+        btn.classList.add("selected");
+      };
+    });
+    if ($("npFile")) {
+      $("npFile").onchange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          selectedPhoto = String(reader.result || "");
+          document.querySelectorAll("[data-pick-photo]").forEach(x => x.classList.remove("selected"));
+          toast("Foto cargada para la publicación.");
+        };
+        reader.readAsDataURL(file);
+      };
+    }
+    $("richPostForm").onsubmit = (e) => {
+      e.preventDefault();
+      const evId = $("npEv").value || null;
+      const ev = evId ? getEvent(evId) : null;
+      const evOrg = ev ? getOrg(ev.orgId) : null;
+      const authorId = role === "organizer" ? org.id : (role === "artist" ? art.id : (role === "admin" ? "admin" : f.id));
+      const venueLabel = role === "organizer" ? org.name : (role === "artist" ? `${art.name} · Oficial` : (role === "admin" ? "KROWD · Oficial" : (evOrg ? evOrg.name : f.city)));
+      state.feedPosts.unshift({
+        id: `p-${Date.now()}`,
+        authorRole: role,
+        authorId,
+        fanId: role === "fan" ? f.id : null,
+        postType: $("npType").value || "",
+        eventId: evId,
+        eventTitle: ev ? ev.title : "",
+        venue: venueLabel,
+        date: "Ahora mismo",
+        text: ($("npText").value || "").trim(),
+        photo: selectedPhoto || null,
+        poapLabel: $("npPoap").value || null,
+        rewardLabel: $("npRew").value || null,
+        kudos: 1,
+        kudosByMe: true,
+        verifiedAttendance: role === "fan" && !!$("npPoap").value,
+        comments: []
+      });
+      save();
+      closeModal();
+      toast(`Publicación compartida como ${actorName}.`);
+      render();
+    };
+  }
+
+  function renderFanProfile() {
+    const f = getFan();
+    const tInfo = getFanTierInfo(f);
+    const demoFans = ["fan-1", "fan-2", "fan-3", "fan-6", "fan-5"].map(id => getFan(id));
+    const gearSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
+    return `
+      <div class="stack">
+        <div>
+          <div class="profile-cover">
+            <img src="${esc(f.cover || "./assets/crowd-community.jpg")}" alt="Portada de comunidad KROWD"/>
+          </div>
+          ${fanSquircleHtml(f)}
+        </div>
+        <div class="row-between" style="margin-top:-6px">
+          <div>
+            <h1 class="name-with-badge">${esc(f.name)} ${tierBadgeHtml(tInfo.badge, { size: "lg" })}</h1>
+            <div class="small muted">${esc(f.handle)} · ${esc(f.city)} · Nivel ${esc(tInfo.name)} (${esc(tInfo.badge)})</div>
+          </div>
+          <div class="row">
+            <select class="select" id="fanAccountSel" aria-label="Cambiar perfil de prueba" style="width:auto;height:34px;font-size:0.84rem">
+              ${demoFans.map(df => {
+                const di = getFanTierInfo(df);
+                return `<option value="${df.id}" ${df.id === f.id ? "selected" : ""}>Ver como: ${esc(df.name)} (${esc(di.badge)})</option>`;
+              }).join("")}
+            </select>
+            <button class="btn btn-sm" id="openSettingsBtn" type="button" aria-label="Configuración">${gearSvg}<span>Configuración</span></button>
+          </div>
+        </div>
+        <p class="secondary" style="max-width:68ch">${esc(f.bio || "")}</p>
+        <div class="tier-progress-card">
+          <div class="row-between">
+            <div class="row" style="gap:10px">
+              ${tierBadgeHtml(tInfo.badge, { size: "lg" })}
+              <div>
+                <div style="font-weight:700">Nivel ${esc(tInfo.name)} · Sello ${esc(tInfo.badge)}</div>
+                <div class="xs muted">${tInfo.next ? `Bloquea ${tInfo.needed} pts más para subir a ${esc(tInfo.next.name)} (${esc(tInfo.next.badge)}).` : "Has alcanzado el nivel máximo de la plataforma."}</div>
+              </div>
+            </div>
+            <div class="row">
+              <button class="btn btn-primary btn-sm" id="lockKwd" ${f.kwdBalance < 100 ? "disabled" : ""} type="button">Bloquear +100 pts</button>
+              <button class="btn btn-sm" id="unlockKwd" ${f.kwdLocked < 100 ? "disabled" : ""} type="button">Liberar -100 pts</button>
+            </div>
+          </div>
+          <div class="bar-track" style="height:8px"><div class="bar-fill" style="width:${tInfo.pct}%"></div></div>
+          <div class="tier-ladder">
+            ${FAN_TIERS.map(t => `
+              <div class="tier-step ${f.kwdLocked >= t.minLocked ? "reached" : ""}">
+                <span class="name-with-badge">${tierBadgeHtml(t.badge, { size: "sm" })}<strong>${esc(t.name)}</strong></span>
+                <span class="mono xs muted">${t.minLocked}+ pts</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+        <div class="metrics-strip">
+          <div><div class="metric-val mono">${f.eventsAttended}</div><div class="small" style="color:var(--accent);font-weight:600">Asistencias</div></div>
+          <div><div class="metric-val mono">${f.kwdBalance}</div><div class="small" style="color:var(--accent);font-weight:600">Puntos disponibles</div></div>
+          <div><div class="metric-val mono">${f.kwdLocked}</div><div class="small" style="color:var(--accent);font-weight:600">Puntos bloqueados</div></div>
+          <div><div class="metric-val mono">${tInfo.badge}</div><div class="small" style="color:var(--accent);font-weight:600">Sello activo</div></div>
+        </div>
+        <div class="line-tabs" role="tablist">
+          <button class="line-tab ${ui.profTab !== "memories" ? "active" : ""}" data-prof-tab="rewards" type="button">Recompensas <span class="line-tab-count">${state.rewards.length}</span></button>
+          <button class="line-tab ${ui.profTab === "memories" ? "active" : ""}" data-prof-tab="memories" type="button">Recuerdos y Momentos <span class="line-tab-count">${f.poaps.length + f.moments.length}</span></button>
+        </div>
+        ${ui.profTab === "memories" ? `
+          <div class="list-clean">
+            ${f.poaps.map(p => `<div class="list-row small"><span><strong>${esc(p.eventTitle)}</strong> · <span class="muted">${esc(p.venue)}</span></span><span class="tag">Asistencia</span></div>`).join("")}
+            ${f.moments.map(m => `<div class="list-row small"><span><strong>${esc(m.title)}</strong> · <span class="muted">${esc(m.artist)}</span></span><span class="tag tag-accent">Momento</span></div>`).join("")}
+          </div>
+        ` : `
+          <div class="list-clean">
+            ${state.rewards.map(r => `
+              <div class="list-row">
+                <div><div class="small" style="font-weight:600">${esc(r.title)}</div><div class="xs muted">${esc(r.providerName)} · Quedan ${r.stock}</div></div>
+                <button class="btn btn-sm" data-redeem="${r.id}" ${f.kwdBalance < r.costKwd ? "disabled" : ""} type="button">${r.costKwd} pts</button>
+              </div>
+            `).join("")}
+          </div>
+        `}
+      </div>
+    `;
+  }
+
+  function renderFanSettings() {
+    const f = getFan();
+    const prefs = f.prefs || {
+      showInRankings: true,
+      allowOrgPresales: true,
+      notifWaitlist: true,
+      notifDrops: true,
+      notifCommunity: true,
+      lang: "es",
+      phone: "+34 612 345 678",
+      cardLast4: "4242",
+      ibanMask: "ES91 **** **** 8841"
+    };
+    const toggleHtml = (key, checked, label) => `
+      <label class="toggle-switch" aria-label="${esc(label)}">
+        <input type="checkbox" data-pref-toggle="${key}" ${checked ? "checked" : ""}/>
+        <span class="toggle-slider"></span>
+      </label>
+    `;
+    return `
+      <div class="settings-wrap">
+        <div class="row-between">
+          <div class="stack-sm">
+            <div><button class="btn btn-ghost btn-sm" id="backFromSettings" type="button" style="padding-left:0">← Volver al perfil</button></div>
+            <h1>Configuración</h1>
+            <p class="small secondary">Gestiona tus datos personales, privacidad, apariencia, pagos y seguridad de cuenta.</p>
+          </div>
+        </div>
+
+        <form class="surface stack" id="settingsProfileForm">
+          <h3>Datos personales y perfil</h3>
+          <div class="grid-2">
+            ${floatInputHtml({ id: "setName", label: "Nombre completo", value: f.name, required: true })}
+            ${floatInputHtml({ id: "setHandle", label: "Usuario", value: f.handle, mono: true, required: true })}
+          </div>
+          <div class="grid-2">
+            ${floatInputHtml({ id: "setEmail", label: "Correo electrónico", value: f.email, type: "email", required: true })}
+            ${floatInputHtml({ id: "setPhone", label: "Teléfono", value: prefs.phone, mono: true })}
+          </div>
+          ${floatInputHtml({ id: "setCity", label: "Ciudad", value: f.city })}
+          <div class="field"><label for="setBio">Biografía</label><textarea class="textarea" id="setBio">${esc(f.bio || "")}</textarea></div>
+          <div class="row-between">
+            <span class="xs muted">Los cambios se reflejan al instante en tu perfil y comunidad.</span>
+            <button class="btn btn-primary btn-sm" type="submit">Guardar cambios</button>
+          </div>
+        </form>
+
+        <div class="surface stack">
+          <h3>Privacidad y visibilidad</h3>
+          <div class="list-clean">
+            <div class="list-row">
+              <div style="flex:1;min-width:200px">
+                <div class="small" style="font-weight:600">Nivel de privacidad del perfil ${tipHtml("Privacidad del perfil", "En modo Solo seguidores o Privado ocultamos tus publicaciones, recuerdos y entradas en reventa al resto de usuarios.", "left")}</div>
+                <div class="xs muted">Define quién puede ver tus publicaciones, entradas en venta y recuerdos.</div>
+              </div>
+              <select class="select" id="setPrivacy" style="width:190px;height:36px;font-size:0.86rem">
+                <option value="public" ${f.privacy === "public" ? "selected" : ""}>Público (todos)</option>
+                <option value="followers" ${f.privacy === "followers" ? "selected" : ""}>Solo seguidores</option>
+                <option value="private" ${f.privacy === "private" ? "selected" : ""}>Privado (solo yo)</option>
+              </select>
+            </div>
+            <div class="list-row">
+              <div><div class="small" style="font-weight:600">Aparecer en el ranking de 90 días ${tipHtml("Ranking verificado", "Solo cuentan asistencias validadas en puerta. Desactivarlo te saca de las tablas públicas sin perder tus puntos.", "left")}</div><div class="xs muted">Muestra tus asistencias verificadas en las listas de la comunidad.</div></div>
+              ${toggleHtml("showInRankings", prefs.showInRankings, "Aparecer en el ranking")}
+            </div>
+            <div class="list-row">
+              <div><div class="small" style="font-weight:600">Preventas de recintos y artistas seguidos ${tipHtml("Acceso prioritario", "Comparte únicamente tu nivel (Explorer, Fan, Elite o Insider) con los organizadores que sigues, nunca tu correo.", "left")}</div><div class="xs muted">Comparte tu nivel de fidelidad para recibir accesos prioritarios.</div></div>
+              ${toggleHtml("allowOrgPresales", prefs.allowOrgPresales, "Preventas de recintos seguidos")}
+            </div>
+          </div>
+        </div>
+
+        <div class="surface stack">
+          <h3>Apariencia e idioma</h3>
+          <div class="list-clean">
+            <div class="list-row">
+              <div><div class="small" style="font-weight:600">Tema de la aplicación</div><div class="xs muted">Alterna entre modo claro (Cloud) y oscuro (Night).</div></div>
+              <div class="seg-tabs" role="tablist" aria-label="Tema de la aplicación">
+                <button class="seg-btn ${currentTheme === "light" ? "active" : ""}" data-set-theme="light" type="button">Claro</button>
+                <button class="seg-btn ${currentTheme === "dark" ? "active" : ""}" data-set-theme="dark" type="button">Oscuro</button>
+              </div>
+            </div>
+            <div class="list-row">
+              <div><div class="small" style="font-weight:600">Idioma</div><div class="xs muted">Idioma de la interfaz y comunicaciones.</div></div>
+              <select class="select" id="setLang" style="width:160px;height:36px;font-size:0.86rem">
+                <option value="es" ${prefs.lang === "es" ? "selected" : ""}>Español</option>
+                <option value="ca" ${prefs.lang === "ca" ? "selected" : ""}>Català</option>
+                <option value="en" ${prefs.lang === "en" ? "selected" : ""}>English</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="surface stack">
+          <h3>Información de pago y cobro</h3>
+          <div class="list-clean">
+            <div class="list-row">
+              <div>
+                <div class="small" style="font-weight:600">Tarjeta para compras</div>
+                <div class="xs mono muted">Visa ···· ${esc(prefs.cardLast4)} · Predeterminada</div>
+              </div>
+              <button class="btn btn-sm" id="editCardBtn" type="button">Actualizar tarjeta</button>
+            </div>
+            <div class="list-row">
+              <div>
+                <div class="small" style="font-weight:600">Cuenta bancaria para cobros de reventa ${tipHtml("Cobros y verificación", "Necesaria para recibir ingresos cuando revendes una entrada o cedes tu abono en SeatShare. Requiere KYC completo.", "left")}</div>
+                <div class="xs mono muted">${esc(prefs.ibanMask)} · Verificada</div>
+              </div>
+              <button class="btn btn-sm" id="editIbanBtn" type="button">Cambiar IBAN</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="surface stack">
+          <h3>Notificaciones</h3>
+          <div class="list-clean">
+            <div class="list-row">
+              <div><div class="small" style="font-weight:600">Lista de espera oficial</div><div class="xs muted">Avísame al instante cuando se libere una entrada agotada.</div></div>
+              ${toggleHtml("notifWaitlist", prefs.notifWaitlist, "Avisos de lista de espera")}
+            </div>
+            <div class="list-row">
+              <div><div class="small" style="font-weight:600">Drops y ventajas exclusivas</div><div class="xs muted">Novedades de los artistas y salas que sigues.</div></div>
+              ${toggleHtml("notifDrops", prefs.notifDrops, "Drops y ventajas")}
+            </div>
+            <div class="list-row">
+              <div><div class="small" style="font-weight:600">Interacciones en Comunidad</div><div class="xs muted">Respuestas y aplausos en tus publicaciones.</div></div>
+              ${toggleHtml("notifCommunity", prefs.notifCommunity, "Actividad en comunidad")}
+            </div>
+          </div>
+        </div>
+
+        <div class="surface stack">
+          <h3>Verificación y sesión</h3>
+          <div class="list-clean">
+            <div class="list-row">
+              <div>
+                <div class="small" style="font-weight:600">Verificación de identidad</div>
+                <div class="xs muted">${f.kycLevel >= 2 ? "Verificada con documento oficial (acceso completo a nominales y reventa)." : "Nivel básico (teléfono). Verifica tu DNI para entradas nominales y reventa."}</div>
+              </div>
+              ${f.kycLevel < 2 ? `<button class="btn btn-primary btn-sm" id="upKycBtn" type="button">Verificar DNI</button>` : `<span class="tag tag-ok">Verificada</span>`}
+            </div>
+            <div class="list-row">
+              <div><div class="small" style="font-weight:600">Cerrar sesión</div><div class="xs muted">Salir de la cuenta de ${esc(f.name)} en este dispositivo.</div></div>
+              <button class="btn btn-sm" data-prof-logout type="button">Cerrar sesión</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="surface stack danger-zone">
+          <div class="row-between">
+            <div>
+              <h3 style="color:var(--danger)">Eliminar cuenta</h3>
+              <p class="xs muted" style="margin-top:4px">Esta acción desactiva tu perfil y elimina tus datos personales conforme al RGPD. Las entradas activas deberán transferirse antes.</p>
+            </div>
+            <button class="btn btn-danger btn-sm" id="deleteAccountBtn" type="button">Eliminar cuenta</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 3. SIDEBAR WORKSPACES (ORGANIZER, ARTIST, ADMIN) + STAFF
+  // =========================================================================
+  function wsMobIcon(tabId) {
+    if (tabId.includes("analytics")) return mobIconSvg("analytics");
+    if (tabId.includes("events") || tabId.includes("splits")) return mobIconSvg("events");
+    if (tabId.includes("rules") || tabId.includes("disputes")) return mobIconSvg("rules");
+    if (tabId.includes("comm") || tabId.includes("feed")) return mobIconSvg("community");
+    if (tabId.includes("plan")) return mobIconSvg("plan");
+    if (tabId.includes("orgs") || tabId.includes("team")) return mobIconSvg("venues");
+    return mobIconSvg("home");
+  }
+
+  function wsShortLabel(label) {
+    const map = {
+      "Resumen": "Resumen",
+      "Analítica y finanzas": "Analítica",
+      "Eventos y plano": "Eventos",
+      "Reventa y abonos": "Reglas",
+      "Comunidad": "Comunidad",
+      "Equipo y artistas": "Equipo",
+      "Plan": "Plan",
+      "Eventos y reparto": "Eventos",
+      "Premios ($KWD)": "Premios",
+      "Organizers": "Recintos",
+      "Planes y fees": "Planes",
+      "Disputas": "Disputas"
+    };
+    return map[label] || label;
+  }
+
+  function renderWorkspace(roleLabel, contextSelectHtml, navItems, contentHtml) {
+    return `
+      <div class="ws-shell">
+        <aside class="ws-sidebar">
+          <div class="row-between">
+            <button class="brand" id="wsBrand" type="button" aria-label="KROWD Inicio">${wordmarkHtml()}</button>
+            <div class="row" style="gap:6px">
+              ${themeSwitchHtml()}
+              <button class="btn btn-ghost btn-sm" data-ws-logout type="button" aria-label="Cerrar sesión" style="padding:0 10px">Salir</button>
+            </div>
+          </div>
+          <div>
+            <div class="xs muted" style="margin-bottom:6px">${esc(roleLabel)}</div>
+            ${contextSelectHtml}
+          </div>
+          <nav class="ws-nav">
+            ${navItems.map(n => `<button class="ws-nav-btn ${ui.tab === n.id ? "active" : ""}" data-tab="${n.id}" type="button"><span>${esc(n.label)}</span>${n.count ? `<span class="mono xs">${n.count}</span>` : ""}</button>`).join("")}
+          </nav>
+          <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button" style="justify-content:flex-start">Cerrar sesión</button>
+        </aside>
+        <main class="ws-main view-enter">${contentHtml}</main>
+      </div>
+      <nav class="mobile-tabbar ${navItems.length > 5 ? "scrollable" : ""}" aria-label="Menú inferior ${esc(roleLabel)}">
+        ${navItems.map(n => `<button class="mob-tab ${ui.tab === n.id ? "active" : ""}" data-tab="${n.id}" type="button">${wsMobIcon(n.id)}${n.count ? `<span class="mob-tab-badge">${n.count}</span>` : ""}<span>${esc(wsShortLabel(n.label))}</span></button>`).join("")}
+      </nav>
+    `;
+  }
+
+  function renderOrganizerApp() {
+    const org = getOrg();
+    const sel = `<select class="select" id="orgSel" style="height:36px;font-size:0.86rem">${state.organizers.map(o => `<option value="${o.id}" ${o.id === org.id ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select>`;
+    const nav = [
+      { id: "org-overview", label: "Resumen" },
+      { id: "org-analytics", label: "Analítica y finanzas" },
+      { id: "org-events", label: "Eventos y plano" },
+      { id: "org-rules", label: "Reventa y abonos" },
+      { id: "org-comm", label: "Comunidad" },
+      { id: "org-team", label: "Equipo y artistas" },
+      { id: "org-plan", label: "Plan" }
+    ];
+    let body = "";
+    if (ui.tab === "org-overview") {
+      const pl = getPlan(org.plan);
+      const pct = Math.min(100, Math.round((org.ticketsThisMonth / pl.limitTicketsMonth) * 100));
+      const evs = state.events.filter(e => e.orgId === org.id);
+      body = `
+        <div class="page-head">
+          <div><h1 class="name-with-badge">${esc(org.name)} ${tierBadgeHtml(org.badge, { size: "lg", score: org.reputationScore })}</h1><div class="small muted">Nivel ${esc(org.badge)} (${org.reputationScore}/100) · Cobro inmediato ${org.escrowInstantPct}% · Plan ${esc(pl.name)}</div></div>
+          <button class="btn btn-primary btn-sm" id="goNewEv" type="button">Crear evento</button>
+        </div>
+        <div class="kpi-grid">
+          ${kpiCardHtml({ label: "Ventas brutas", val: eur(org.financials.grossEur), trend: "+18,4%", positive: true, icon: mobIconSvg("analytics"), pts: [38, 44, 41, 56, 62, 74] })}
+          ${kpiCardHtml({ label: "Saldo en garantía", val: eur(org.financials.escrowHeldEur), trend: `${org.escrowInstantPct}% inst.`, positive: true, icon: mobIconSvg("rules"), pts: [20, 20, 18, 16, 15, 14] })}
+          ${kpiCardHtml({ label: "Ingresos reventa", val: eur(org.financials.royaltiesEarnedEur), trend: "+11,2%", positive: true, icon: mobIconSvg("resale"), pts: [12, 16, 15, 22, 26, 31] })}
+          ${kpiCardHtml({ label: `Plan ${pl.name}`, val: `${pct}%`, sub: `${org.ticketsThisMonth.toLocaleString("es-ES")} / ${pl.limitTicketsMonth.toLocaleString("es-ES")}`, icon: mobIconSvg("plan"), pts: [24, 30, 38, 45, 52, pct] })}
+        </div>
+        <div class="surface stack-sm">
+          <div class="row-between"><h3>Eventos activos (${evs.length})</h3><button class="btn btn-ghost btn-sm" data-tab="org-analytics" type="button">Ver analítica completa</button></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Evento</th><th>Estado</th><th>Ocupación</th><th style="text-align:right">Bruto</th></tr></thead>
+              <tbody>
+                ${evs.map(ev => {
+                  const s = ev.ticketTypes.reduce((a, b) => a + b.sold, 0), q = ev.ticketTypes.reduce((a, b) => a + b.quota, 0);
+                  const occ = Math.round((s / Math.max(1, q)) * 100);
+                  const gr = ev.ticketTypes.reduce((a, b) => a + b.sold * b.price, 0);
+                  const dotCls = ev.status === "on_sale" ? "status-dot-ok" : (ev.status === "sold_out" ? "status-dot-warn" : (ev.status === "cancelled" ? "status-dot-danger" : ""));
+                  const stLabel = ev.status === "on_sale" ? "A la venta" : (ev.status === "sold_out" ? "Agotado" : (ev.status === "draft" ? "Borrador" : (ev.status === "finished" ? "Finalizado" : esc(ev.status))));
+                  return `<tr><td><div style="font-weight:600">${esc(ev.title)}</div><div class="xs mono muted">${esc(ev.date)}</div></td><td><span class="status-dot-pill ${dotCls}">${stLabel}</span></td><td style="min-width:140px"><div class="row-between xs mono"><span>${s}/${q}</span><span>${occ}%</span></div><div class="bar-track" style="margin-top:4px"><div class="bar-fill" style="width:${occ}%"></div></div></td><td class="mono small" style="text-align:right"><strong>${eur(gr)}</strong></td></tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else if (ui.tab === "org-analytics") {
+      const pl = getPlan(org.plan), ser = rangeSeries(org.financials.grossEur, ui.dateFrom, ui.dateTo);
+      const gC = Math.round(org.financials.grossEur * ser.f), gP = Math.round(org.financials.grossEur * ser.pf);
+      const tC = Math.round(org.ticketsThisMonth * ser.months), tP = Math.round(tC * 0.86);
+      const rC = Math.round(org.financials.royaltiesEarnedEur * ser.f), rP = Math.round(org.financials.royaltiesEarnedEur * ser.pf);
+      const evs = state.events.filter(e => e.orgId === org.id);
+      const gPct = gP ? `+${(((gC - gP) / gP) * 100).toFixed(1).replace(".", ",")}%` : "";
+      const tPct = tP ? `+${(((tC - tP) / tP) * 100).toFixed(1).replace(".", ",")}%` : "";
+      const rPct = rP ? `+${(((rC - rP) / rP) * 100).toFixed(1).replace(".", ",")}%` : "";
+      body = `
+        <div class="page-head">
+          <div><h1>Analítica y finanzas</h1><p class="small muted" style="margin-top:2px">Rendimiento por rango de fechas y desglose contable listo para exportar.</p></div>
+          <div class="row">
+            ${dateRangePickerHtml()}
+            <label class="row small" style="gap:6px"><input type="checkbox" id="anCmp" ${ui.compare ? "checked" : ""}/>Comparar ${tipHtml("Comparativa automática", "Compara las métricas seleccionadas frente al periodo inmediatamente anterior de la misma duración.", "right")}</label>
+            <button class="btn btn-sm file-btn" id="orgCsv" type="button">${fileIconSvg("csv")}<span>Exportar CSV</span></button>
+            <button class="btn btn-sm file-btn" id="orgJson" type="button">${fileIconSvg("json")}<span>JSON</span></button>
+          </div>
+        </div>
+        <div class="kpi-grid">
+          ${kpiCardHtml({ label: "Volumen bruto", val: eur(gC), trend: ui.compare ? gPct : "", positive: true, icon: mobIconSvg("analytics"), pts: ser.curr })}
+          ${kpiCardHtml({ label: "Entradas vendidas", val: tC.toLocaleString("es-ES"), trend: ui.compare ? tPct : "", positive: true, icon: mobIconSvg("tickets"), pts: [30, 38, 42, 54] })}
+          ${kpiCardHtml({ label: "Ingresos reventa", val: eur(rC), trend: ui.compare ? rPct : "", positive: true, icon: mobIconSvg("resale"), pts: [14, 18, 21, 29] })}
+          ${kpiCardHtml({ label: "Ticket medio", val: eur(tC ? gC / tC : 0), sub: "Importe medio/entrada", icon: mobIconSvg("plan"), pts: [22, 23, 24, 24] })}
+        </div>
+        <div class="surface stack" style="margin-bottom:24px">
+          <h3>Evolución de ingresos (${esc(ser.label)})</h3>
+          ${barChartSvg(ser.labels, ser.curr, ser.prev, ui.compare)}
+        </div>
+        <div class="surface stack-sm">
+          <h3>Desglose por evento</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Evento</th><th>Estado</th><th>Ocupación</th><th>Bruto</th><th>Comisión KROWD</th><th style="text-align:right">Neto</th></tr></thead>
+              <tbody>
+                ${evs.map(ev => {
+                  const s = ev.ticketTypes.reduce((a, b) => a + b.sold, 0), q = ev.ticketTypes.reduce((a, b) => a + b.quota, 0);
+                  const occ = Math.round((s / Math.max(1, q)) * 100);
+                  const gr = ev.ticketTypes.reduce((a, b) => a + b.sold * b.price, 0);
+                  const fee = +(gr * (pl.feePct / 100) + s * pl.feeFixedEur).toFixed(2);
+                  const dotCls = ev.status === "on_sale" ? "status-dot-ok" : (ev.status === "sold_out" ? "status-dot-warn" : "");
+                  const stLabel = ev.status === "on_sale" ? "Activo" : (ev.status === "sold_out" ? "Agotado" : (ev.status === "draft" ? "Borrador" : (ev.status === "finished" ? "Finalizado" : (ev.status === "cancelled" ? "Cancelado" : esc(ev.status)))));
+                  return `<tr><td><strong>${esc(ev.title)}</strong></td><td><span class="status-dot-pill ${dotCls}">${stLabel}</span></td><td style="min-width:130px"><div class="row-between xs mono"><span>${s}/${q}</span><span>${occ}%</span></div><div class="bar-track" style="margin-top:4px"><div class="bar-fill" style="width:${occ}%"></div></div></td><td class="mono small">${eur(gr)}</td><td class="mono small muted">${eur(fee)}</td><td class="mono small" style="text-align:right"><strong>${eur(gr - fee)}</strong></td></tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else if (ui.tab === "org-events") {
+      const evs = state.events.filter(e => e.orgId === org.id);
+      const map = state.seatMaps[org.venues[0].mapId];
+      body = `
+        <div class="page-head">
+          <h1>Eventos y plano</h1>
+          <div class="seg-tabs">
+            <button class="seg-btn ${ui.sub !== "map" ? "active" : ""}" data-sub="list" type="button">Eventos (${evs.length})</button>
+            <button class="seg-btn ${ui.sub === "map" ? "active" : ""}" data-sub="map" type="button">Plano del recinto</button>
+          </div>
+        </div>
+        ${ui.sub === "map" ? `
+          <div class="surface stack">
+            <h3>${esc(map.name)}</h3>
+            <div class="stage-bar">Escenario / Pista</div>
+            ${map.mode === "seated" ? map.zones.map(z => `
+              <div class="seat-zone">
+                <div class="row-between small"><strong>${esc(z.name)}</strong><span class="mono">${eur(z.price)}</span></div>
+                <div class="seat-grid" style="grid-template-columns:repeat(${z.cols}, minmax(0,1fr))">
+                  ${map.seats.filter(s => s.zoneId === z.id).map(s => `<button class="seat-btn ${s.status !== "available" ? s.status : ""}" data-edit-seat="${s.id}" type="button">${s.row}${s.num}</button>`).join("")}
+                </div>
+              </div>
+            `).join("") : `<div class="list-clean">${map.zones.map(z => `<div class="list-row"><strong>${esc(z.name)}</strong><span class="mono small">${z.capacity} plazas · ${eur(z.price)}</span></div>`).join("")}</div>`}
+          </div>
+        ` : `
+          <div class="split-main">
+            <div class="list-clean">
+              ${evs.map(ev => `<div class="list-row"><div><strong>${esc(ev.title)}</strong><div class="xs muted mono">${esc(ev.date)} · ${esc(ev.standard)}</div></div><div class="row">${statusTag(ev.status)}${ev.status === "on_sale" ? `<button class="btn btn-danger btn-sm" data-cancel-ev="${ev.id}" type="button">Cancelar</button>` : ""}</div></div>`).join("")}
+            </div>
+            <form class="surface stack" id="newEvForm">
+              <h3>Nuevo evento</h3>
+              <div class="field"><label for="neT">Título</label><input class="input" id="neT" required placeholder="Nombre del evento"/></div>
+              <div class="grid-2"><div class="field"><label for="neD">Fecha</label><input class="input mono" id="neD" type="date" value="2027-02-20"/></div><div class="field"><label for="neP">Precio (€)</label><input class="input mono" id="neP" type="number" value="22"/></div></div>
+              <button class="btn btn-primary" type="submit">Publicar</button>
+            </form>
+          </div>
+        `}
+      `;
+    } else if (ui.tab === "org-rules") {
+      const p = org.defaultPolicy, sim = calcSplit(ui.simNom, ui.simRes, org);
+      const mems = state.memberships.filter(m => m.orgId === org.id);
+      body = `
+        <div class="page-head"><h1>Reventa, simulador y abonos</h1></div>
+        <div class="split-main">
+          <div class="list-clean">
+            <label class="list-row"><span>Reventa oficial activa ${tipHtml("Reventa controlada", "Permite a tus fans revender dentro de KROWD respetando tus límites de precio y royalties automáticos.", "left")}</span><input type="checkbox" data-pol="resaleEnabled" ${p.resaleEnabled ? "checked" : ""}/></label>
+            <label class="list-row"><span>Regalo a contactos ${tipHtml("Transferencia sin coste", "Autoriza ceder una entrada gratis a un amigo verificado sin pasar por el mercado secundario.", "left")}</span><input type="checkbox" data-pol="giftEnabled" ${p.giftEnabled ? "checked" : ""}/></label>
+            <label class="list-row"><span>Comisión abusiva por tramos ${tipHtml("Freno anti-especulación", "Si alguien intenta revender por encima del precio nominal, la comisión escala de forma punitiva para que revender no salga rentable.", "left")}</span><input type="checkbox" data-pol="tieredPenalty" ${p.tieredPenalty ? "checked" : ""}/></label>
+            <label class="list-row"><span>Devolución voluntaria al organizer ${tipHtml("Retorno a taquilla", "Opción desactivada por defecto que permite al comprador devolver la entrada al organizador para reasignarla.", "left")}</span><input type="checkbox" data-pol="returnToOrgEnabled" ${p.returnToOrgEnabled ? "checked" : ""}/></label>
+          </div>
+          <div class="surface stack">
+            <h3>Simulador de reventa</h3>
+            <div class="grid-2">
+              <div class="field"><label for="sNom">Nominal (€)</label><input class="input mono" id="sNom" type="number" value="${ui.simNom}"/></div>
+              <div class="field"><label for="sRes">Reventa (€)</label><input class="input mono" id="sRes" type="number" value="${ui.simRes}"/></div>
+            </div>
+            <div class="list-clean small">
+              <div class="list-row"><span>Vendedor</span><strong class="mono">${eur(sim.seller)}</strong></div>
+              <div class="list-row"><span>${esc(org.name)}</span><strong class="mono">${eur(sim.oRoy)}</strong></div>
+              <div class="list-row"><span>KROWD</span><span class="mono">${eur(sim.pFee)}</span></div>
+            </div>
+          </div>
+        </div>
+        ${mems.length ? `<h3 style="margin:28px 0 8px">Abonos de socio (${mems.length})</h3><div class="list-clean">${mems.map(m => `<div class="list-row"><div><strong>${esc(getFan(m.ownerFanId).name)}</strong> <span class="xs muted mono">${esc(m.id)} · ${esc(m.status)}</span></div><div class="row">${m.status === "active" ? `<button class="btn btn-sm" data-mact="retain" data-mid="${m.id}" type="button">Retirar</button>` : `<button class="btn btn-primary btn-sm" data-mact="restore" data-mid="${m.id}" type="button">Devolver</button>`}<button class="btn btn-danger btn-sm" data-mact="burn" data-mid="${m.id}" type="button">Quemar</button></div></div>`).join("")}</div>` : ""}
+      `;
+    } else if (ui.tab === "org-team") {
+      body = `
+        <div class="page-head"><h1>Equipo y artistas</h1></div>
+        <div class="grid-2">
+          <div class="list-clean">${org.team.map(m => `<div class="list-row"><div><strong>${esc(m.name)}</strong><div class="xs muted">${esc(m.email)}</div></div><span class="tag">${esc(m.role)}</span></div>`).join("")}</div>
+          <div class="list-clean">${state.artists.map(a => `<div class="list-row"><div><strong>${esc(a.name)}</strong><div class="xs muted">${a.splits[0].externalPayout ? "Pago externo" : `${a.splits[0].primaryPct}% / ${a.splits[0].secondaryPct}%`}</div></div><span class="tag ${a.splits[0].accepted ? "tag-ok" : "tag-warn"}">${a.splits[0].accepted ? "Aceptado" : "Pendiente"}</span></div>`).join("")}</div>
+        </div>
+      `;
+    } else if (ui.tab === "org-comm") {
+      body = renderCommunityView("organizer");
+    } else {
+      body = `
+        <div class="page-head"><h1>Plan actual</h1></div>
+        <div class="grid-3">
+          ${state.platformConfig.plans.map(pl => `
+            <div class="surface stack">
+              <div class="row-between"><h3>${esc(pl.name)}</h3>${org.plan === pl.id ? `<span class="tag tag-accent">Activo</span>` : ""}</div>
+              <div class="mono" style="font-size:1.4rem;font-weight:700">${pl.monthlyEur} €/mes</div>
+              <div class="small muted">Fee: ${pl.feePct}% + ${eur(pl.feeFixedEur)}</div>
+              <button class="btn ${org.plan === pl.id ? "" : "btn-primary"} btn-sm" data-pplan="${pl.id}" ${org.plan === pl.id ? "disabled" : ""} type="button">${org.plan === pl.id ? "Actual" : "Seleccionar"}</button>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+    return renderWorkspace("Organizer", sel, nav, body);
+  }
+
+  function renderArtistApp() {
+    const art = getArtist();
+    const sel = `<select class="select" id="artSel" style="height:36px;font-size:0.86rem">${state.artists.map(a => `<option value="${a.id}" ${a.id === art.id ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select>`;
+    const nav = [
+      { id: "art-splits", label: "Eventos y reparto" },
+      { id: "art-feed", label: "Comunidad" },
+      { id: "art-comm", label: "Premios ($KWD)" }
+    ];
+    const body = ui.tab === "art-feed" ? renderCommunityView("artist") : ui.tab === "art-splits" ? `
+      <div class="page-head"><h1>${esc(art.name)}</h1><span class="tag">${art.followers.toLocaleString("es-ES")} seguidores</span></div>
+      <div class="list-clean">
+        ${art.splits.map((sp, i) => {
+          const ev = getEvent(sp.eventId);
+          return `<div class="list-row"><div><strong>${esc(ev.title)}</strong><div class="small muted">${sp.externalPayout ? "Pago fuera de KROWD" : `${sp.primaryPct}% primaria · ${sp.secondaryPct}% secundario`}</div></div>${sp.accepted ? `<span class="tag tag-ok">Aceptado</span>` : `<button class="btn btn-primary btn-sm" data-acc-sp="${i}" type="button">Aceptar reparto</button>`}</div>`;
+        }).join("")}
+      </div>
+    ` : `
+      <div class="page-head"><h1>Publicar recompensa ($KWD)</h1></div>
+      <form class="surface stack" id="artRewF" style="max-width:480px">
+        <div class="field"><label for="arT">Recompensa</label><input class="input" id="arT" required placeholder="Prueba de sonido para 2"/></div>
+        <div class="grid-2"><div class="field"><label for="arC">Coste $KWD</label><input class="input mono" id="arC" type="number" value="250"/></div><div class="field"><label for="arS">Stock</label><input class="input mono" id="arS" type="number" value="10"/></div></div>
+        <button class="btn btn-primary" type="submit">Publicar</button>
+      </form>
+    `;
+    return renderWorkspace("Artist", sel, nav, body);
+  }
+
+  function renderStaffApp() {
+    const ev = getEvent(ui.staffEventId) || state.events[0];
+    const tix = state.tickets.filter(t => t.eventId === ev.id);
+    return `
+      <header class="site-nav">
+        <div class="site-nav-inner">
+          <div class="brand">${wordmarkHtml()}<span class="tag" style="margin-left:8px">Staff</span></div>
+          <div class="row">
+            <button class="btn btn-sm ${ui.staffOffline ? "btn-primary" : ""}" id="offBtn" type="button">${ui.staffOffline ? "Offline activo" : "Online"}</button>
+            ${themeSwitchHtml()}
+            <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Salir</button>
+          </div>
+        </div>
+      </header>
+      <main class="main" style="max-width:720px">
+        <div class="page-head"><h1>Control de acceso</h1><span class="mono small">${tix.filter(t => t.checkedIn).length} / ${tix.length} dentro</span></div>
+        <div class="surface stack">
+          <select class="select" id="stEv">${state.events.filter(e => ["live", "on_sale", "sold_out"].includes(e.status)).map(e => `<option value="${e.id}" ${e.id === ev.id ? "selected" : ""}>${esc(e.title)}</option>`).join("")}</select>
+          <form class="row" id="scanF"><input class="input mono" id="scanIn" placeholder="ID entrada (ej. TKT-9042)" style="flex:1"/><button class="btn btn-primary" type="submit">Validar</button></form>
+          <div class="row">${tix.map(t => `<button class="btn btn-sm mono" data-qscan="${t.id}" type="button">${esc(t.id)} (${t.checkedIn ? "usada" : "ok"})</button>`).join("")}</div>
+          ${ui.staffLastScan ? `<div style="padding:12px;border-radius:var(--r-md);background:${ui.staffLastScan.ok ? "var(--ok-soft)" : "var(--danger-soft)"};color:${ui.staffLastScan.ok ? "var(--ok)" : "var(--danger)"}"><strong>${esc(ui.staffLastScan.t)}</strong><div class="small">${esc(ui.staffLastScan.d)}</div></div>` : ""}
+        </div>
+      </main>
+    `;
+  }
+
+  function renderAdminApp() {
+    const nav = [
+      { id: "adm-analytics", label: "Analítica y finanzas" },
+      { id: "adm-orgs", label: "Organizers" },
+      { id: "adm-comm", label: "Comunidad" },
+      { id: "adm-plans", label: "Planes y fees" },
+      { id: "adm-disputes", label: "Disputas", count: state.disputes.filter(d => d.status === "open").length }
+    ];
+    let body = "";
+    if (ui.tab === "adm-analytics") {
+      const gBase = state.organizers.reduce((a, o) => a + o.financials.grossEur, 0);
+      const fBase = state.organizers.reduce((a, o) => a + o.financials.feesPaidEur, 0);
+      const saasM = state.organizers.reduce((a, o) => a + getPlan(o.plan).monthlyEur, 0);
+      const tixM = state.organizers.reduce((a, o) => a + o.ticketsThisMonth, 0);
+      const ser = rangeSeries(fBase + saasM * 3, ui.dateFrom, ui.dateTo);
+      const gmv = Math.round(gBase * ser.f), gmvP = Math.round(gBase * ser.pf);
+      const rev = Math.round(fBase * ser.f) + Math.round(saasM * ser.months), revP = Math.round(rev * 0.83);
+      const cost = Math.round(gmv * 0.015 + tixM * ser.months * 0.25 + tixM * ser.months * 0.018 + 350 * ser.months);
+      const margin = rev - cost;
+      const gPct = gmvP ? `+${(((gmv - gmvP) / gmvP) * 100).toFixed(1).replace(".", ",")}%` : "";
+      const rPct = revP ? `+${(((rev - revP) / revP) * 100).toFixed(1).replace(".", ",")}%` : "";
+      body = `
+        <div class="page-head">
+          <div><h1>Analítica y finanzas</h1><p class="small muted" style="margin-top:2px">Visión consolidada de volumen, ingresos SaaS/comisiones y margen operativo.</p></div>
+          <div class="row">
+            ${dateRangePickerHtml()}
+            <label class="row small" style="gap:6px"><input type="checkbox" id="anCmp" ${ui.compare ? "checked" : ""}/>Comparar ${tipHtml("Comparativa automática", "Compara GMV e ingresos del rango activo contra el tramo previo de igual número de días.", "right")}</label>
+            <button class="btn btn-sm file-btn" id="admCsv" type="button">${fileIconSvg("csv")}<span>Exportar CSV</span></button>
+            <button class="btn btn-sm file-btn" id="admJson" type="button">${fileIconSvg("json")}<span>JSON</span></button>
+          </div>
+        </div>
+        <div class="kpi-grid">
+          ${kpiCardHtml({ label: "Volumen total (GMV)", val: eur(gmv), trend: ui.compare ? gPct : "", positive: true, icon: mobIconSvg("analytics"), pts: ser.curr })}
+          ${kpiCardHtml({ label: "Ingresos KROWD", val: eur(rev), trend: ui.compare ? rPct : "", positive: true, icon: mobIconSvg("plan"), pts: [22, 28, 31, 42] })}
+          ${kpiCardHtml({ label: "Costes variables", val: eur(cost), sub: "Pagos + infra", icon: mobIconSvg("rules"), pts: [12, 14, 15, 17] })}
+          ${kpiCardHtml({ label: "Margen operativo", val: eur(margin), trend: margin >= 0 ? "Positivo" : "Negativo", positive: margin >= 0, icon: mobIconSvg("tickets"), pts: [10, 14, 16, 25] })}
+        </div>
+        <div class="surface stack" style="margin-bottom:24px">
+          <h3>Ingresos KROWD (${esc(ser.label)})</h3>
+          ${barChartSvg(ser.labels, ser.curr, ser.prev, ui.compare)}
+        </div>
+        <div class="surface stack-sm">
+          <h3>Organizadores activos</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Organizador</th><th>Plan</th><th>Volumen (GMV)</th><th>Comisiones</th><th style="text-align:right">Garantía</th></tr></thead>
+              <tbody>
+                ${state.organizers.map(o => `<tr><td><div class="row" style="gap:10px;flex-wrap:nowrap"><img class="avatar avatar-sm" src="${orgImage(o)}" alt="${esc(o.name)}"/><span class="name-with-badge"><strong>${esc(o.name)}</strong> ${tierBadgeHtml(o.badge, { size: "sm", score: o.reputationScore })}</span></div></td><td><span class="tag">${esc(o.plan)}</span></td><td class="mono small">${eur(o.financials.grossEur)}</td><td class="mono small">${eur(o.financials.feesPaidEur)}</td><td class="mono small" style="text-align:right">${eur(o.financials.escrowHeldEur)}</td></tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else if (ui.tab === "adm-orgs") {
+      body = `
+        <div class="page-head"><h1>Organizers</h1><button class="btn ${state.platformConfig.contractsPaused ? "btn-primary" : "btn-danger"} btn-sm" id="pauseBtn" type="button">${state.platformConfig.contractsPaused ? "Reanudar contratos" : "Pausa emergencia"}</button></div>
+        <div class="list-clean">
+          ${state.organizers.map(o => `<div class="list-row"><div><strong class="name-with-badge">${esc(o.name)} ${tierBadgeHtml(o.badge, { size: "sm", score: o.reputationScore })}</strong><div class="xs muted">${esc(o.badge)} · ${o.reputationScore}/100 · Cobro inmediato ${o.escrowInstantPct}%</div></div><div class="row"><button class="btn btn-danger btn-sm" data-slash="${o.id}" type="button">Penalizar -15</button><button class="btn btn-sm" data-boost="${o.id}" type="button">+10</button></div></div>`).join("")}
+        </div>
+      `;
+    } else if (ui.tab === "adm-comm") {
+      body = renderCommunityView("admin");
+    } else if (ui.tab === "adm-plans") {
+      body = `
+        <div class="page-head"><h1>Planes y tarifas</h1></div>
+        <div class="grid-3">
+          ${state.platformConfig.plans.map((pl, i) => `
+            <div class="surface stack">
+              <h3>${esc(pl.name)}</h3>
+              <div class="field"><label>Cuota (€/mes)</label><input class="input mono" type="number" data-pi="${i}" data-pf="monthlyEur" value="${pl.monthlyEur}"/></div>
+              <div class="field"><label>Fee (%)</label><input class="input mono" type="number" step="0.1" data-pi="${i}" data-pf="feePct" value="${pl.feePct}"/></div>
+              <div class="field"><label>Fee fijo (€)</label><input class="input mono" type="number" step="0.05" data-pi="${i}" data-pf="feeFixedEur" value="${pl.feeFixedEur}"/></div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    } else {
+      body = `
+        <div class="page-head"><h1>Disputas y auditoría</h1></div>
+        <div class="list-clean">
+          ${state.disputes.map(d => `<div class="list-row"><div><strong>${esc(d.id)} · ${eur(d.amountEur)}</strong><div class="small muted">${esc(d.reason)}</div><div class="xs mono muted">${esc(d.proof)}</div></div>${d.status === "open" ? `<button class="btn btn-primary btn-sm" data-resd="${d.id}" type="button">Resolver</button>` : `<span class="tag tag-ok">Resuelta</span>`}</div>`).join("")}
+        </div>
+      `;
+    }
+    return renderWorkspace("KROWD Admin", `<div class="small" style="font-weight:600">Superadmin</div>`, nav, body);
+  }
+
+  // =========================================================================
+  // RENDER & EVENT WIRING
+  // =========================================================================
+  function updateGutterScroll() {
+    const doc = document.documentElement;
+    const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+    const ratio = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+    const fill = $("gutterFill");
+    if (fill) fill.style.transform = `scaleY(${Math.max(0.06, ratio).toFixed(3)})`;
+    const pct = $("gutterPct");
+    if (pct) pct.textContent = `${String(Math.round(ratio * 100)).padStart(2, "0")}%`;
+    const activePip = Math.min(3, Math.floor(ratio * 4));
+    document.querySelectorAll("[data-gpip]").forEach(el => {
+      el.classList.toggle("active", Number(el.dataset.gpip) === activePip);
+    });
+    const topBtn = $("gutterTopBtn");
+    if (topBtn) topBtn.classList.toggle("visible", window.scrollY > 240);
+  }
+
+  if (!window.__krowdGutterBound) {
+    window.__krowdGutterBound = true;
+    window.addEventListener("scroll", updateGutterScroll, { passive: true });
+    window.addEventListener("resize", updateGutterScroll, { passive: true });
+    const topBtn = $("gutterTopBtn");
+    if (topBtn) topBtn.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // Live Flickering Grid Background (whole-pixel snapped, theme-reactive, pointer glow, mobile-safe)
+  function initFlickeringGrid() {
+    if (window.__krowdFlickerInit) return;
+    const canvas = $("krowdFlickerCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d", { alpha: true });
+    if (!ctx) return;
+    window.__krowdFlickerInit = true;
+
+    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const CELL_CSS = 4;
+    const GAP_CSS = 7;
+    const PITCH_CSS = CELL_CSS + GAP_CSS;
+
+    let dpr = 1, cssW = 0, cssH = 0, cols = 0, rows = 0;
+    let cellPx = 4, pitchPx = 11;
+    let vals = new Float32Array(0);
+    let targets = new Float32Array(0);
+    let speeds = new Float32Array(0);
+    let accentMask = new Uint8Array(0); // 0 = ink/neutral, 1 = lilac, 2 = sky
+    let pointerX = -9999, pointerY = -9999, pointerActive = false;
+    let rafId = 0, lastTs = 0;
+
+    function hash(i) {
+      let x = (i ^ 0x9e3779b9) >>> 0;
+      x = Math.imul(x ^ (x >>> 16), 0x85ebca6b) >>> 0;
+      x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35) >>> 0;
+      return ((x ^ (x >>> 16)) >>> 0) / 4294967295;
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cssW = window.innerWidth;
+      cssH = window.innerHeight;
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      cellPx = Math.max(2, Math.round(CELL_CSS * dpr));
+      pitchPx = Math.max(4, Math.round(PITCH_CSS * dpr));
+      cols = Math.ceil(canvas.width / pitchPx) + 1;
+      rows = Math.ceil(canvas.height / pitchPx) + 1;
+      const n = cols * rows;
+      vals = new Float32Array(n);
+      targets = new Float32Array(n);
+      speeds = new Float32Array(n);
+      accentMask = new Uint8Array(n);
+      for (let i = 0; i < n; i++) {
+        const h1 = hash(i * 3 + 1), h2 = hash(i * 3 + 2), h3 = hash(i * 3 + 3);
+        vals[i] = h1 * 0.45;
+        targets[i] = h2 > 0.78 ? 0.55 + h1 * 0.45 : h1 * 0.25;
+        speeds[i] = 0.55 + h3 * 1.15;
+        accentMask[i] = h3 > 0.74 ? (h2 > 0.30 ? 1 : 2) : 0; // 70% Lilac, 30% Sky sparks
+      }
+      drawFrame(performance.now(), 0);
+    }
+
+    function drawFrame(ts, dt) {
+      const dark = document.documentElement.getAttribute("data-theme") === "dark";
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Brand-aligned RGB channels (Light Cloud vs Dark Night)
+      const baseRgb = dark ? "168,162,188" : "108,101,128";
+      const lilacRgb = dark ? "203,184,255" : "90,63,192";
+      const skyRgb = dark ? "184,212,255" : "47,95,179";
+
+      const t = ts * 0.001;
+      const isWide = cssW >= 1100;
+      const halfCenter = 590 * dpr;
+      const midX = canvas.width * 0.5;
+      const ptrX = pointerX * dpr;
+      const ptrY = pointerY * dpr;
+      const ptrRadius = 155 * dpr;
+      const ptrRadSq = ptrRadius * ptrRadius;
+      const maxAlpha = dark ? 0.36 : 0.34;
+      const restAlpha = dark ? 0.075 : 0.068;
+
+      for (let r = 0; r < rows; r++) {
+        const y = r * pitchPx;
+        for (let c = 0; c < cols; c++) {
+          const idx = r * cols + c;
+          const x = c * pitchPx;
+
+          // Update smooth per-cell flicker easing
+          if (dt > 0) {
+            const diff = targets[idx] - vals[idx];
+            vals[idx] += diff * Math.min(1, dt * speeds[idx] * 2.1);
+            if (Math.abs(diff) < 0.025 && Math.random() < dt * 0.85) {
+              const lit = Math.random() < 0.22;
+              targets[idx] = lit ? (0.55 + Math.random() * 0.45) : (Math.random() * 0.22);
+            }
+          }
+
+          // Slow drifting organic patches (wave)
+          const wave = 0.5 + 0.5 * Math.sin(c * 0.11 + t * 0.38) * Math.cos(r * 0.11 - t * 0.31);
+          let energy = vals[idx] * (0.45 + 0.55 * wave);
+
+          // Pointer proximity glow (desktop mouse only)
+          let nearPtr = 0;
+          if (pointerActive && !reducedMotion) {
+            const dx = x - ptrX;
+            const dy = y - ptrY;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < ptrRadSq) {
+              nearPtr = 1 - Math.sqrt(d2) / ptrRadius;
+              nearPtr = nearPtr * nearPtr;
+              energy = Math.min(1, energy + nearPtr * 0.85);
+            }
+          }
+
+          // Side-gutter weighting on wide desktop (ultra-transparent center); gentle texture on mobile
+          let maskWeight = isWide ? 0.045 : 0.24;
+          if (isWide) {
+            const distFromCenter = Math.abs(x - midX);
+            if (distFromCenter > halfCenter) {
+              maskWeight = Math.min(1, 0.42 + ((distFromCenter - halfCenter) / (150 * dpr)) * 0.58);
+            }
+          }
+          if (nearPtr > 0 && (!isWide || Math.abs(x - midX) > halfCenter * 0.88)) {
+            maskWeight = Math.min(1, maskWeight + nearPtr * 0.55);
+          }
+
+          const alpha = (restAlpha + energy * (maxAlpha - restAlpha)) * maskWeight;
+          if (alpha < 0.015) continue;
+
+          const useAccent = nearPtr > 0.12 || (energy > 0.42 && accentMask[idx] > 0);
+          const rgb = useAccent ? (accentMask[idx] === 2 && nearPtr <= 0.12 ? skyRgb : lilacRgb) : baseRgb;
+          ctx.fillStyle = `rgba(${rgb},${alpha.toFixed(3)})`;
+          ctx.fillRect(x, y, cellPx, cellPx);
+        }
+      }
+    }
+
+    function loop(ts) {
+      if (document.hidden) { rafId = 0; return; }
+      const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+      lastTs = ts;
+      if (!document.body.classList.contains("krowd-auth-mode")) drawFrame(ts, dt);
+      if (!reducedMotion) rafId = requestAnimationFrame(loop);
+    }
+
+    function start() {
+      if (reducedMotion || rafId || document.hidden) return;
+      lastTs = 0;
+      rafId = requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("resize", resize, { passive: true });
+    window.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      pointerX = e.clientX;
+      pointerY = e.clientY;
+      pointerActive = true;
+    }, { passive: true });
+    window.addEventListener("pointerleave", () => { pointerActive = false; }, { passive: true });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) { if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } }
+      else start();
+    });
+
+    resize();
+    start();
+  }
+  initFlickeringGrid();
+
+  function render() {
+    const isAuth = Boolean(state.sessionRole);
+    const isWs = isAuth && state.sessionRole !== "fan";
+    document.body.classList.toggle("krowd-auth-mode", isAuth);
+    document.body.classList.toggle("krowd-ws-mode", isWs);
+    let html = "";
+    if (!state.sessionRole) html = renderLanding();
+    else if (state.sessionRole === "fan") html = renderFanShell();
+    else if (state.sessionRole === "organizer") html = renderOrganizerApp();
+    else if (state.sessionRole === "artist") html = renderArtistApp();
+    else if (state.sessionRole === "staff") html = renderStaffApp();
+    else html = renderAdminApp();
+    $("root").innerHTML = html;
+    wire();
+    requestAnimationFrame(updateGutterScroll);
+  }
+
+  function wire() {
+    if ($("themeBtn")) $("themeBtn").onclick = toggleTheme;
+    if ($("openLoginBtn")) $("openLoginBtn").onclick = openLoginModal;
+    if ($("openLoginFooter")) $("openLoginFooter").onclick = openLoginModal;
+    if ($("heroEnterBtn")) $("heroEnterBtn").onclick = openLoginModal;
+    if ($("logoutBtn")) $("logoutBtn").onclick = () => { ui.userMenuOpen = false; logout(); };
+    document.querySelectorAll("[data-ws-logout], [data-prof-logout]").forEach(b => { b.onclick = () => { ui.userMenuOpen = false; logout(); }; });
+    document.querySelectorAll("[data-set-theme]").forEach(b => {
+      b.onclick = (e) => switchTheme(b.dataset.setTheme, e);
+    });
+    if ($("userMenuBtn")) $("userMenuBtn").onclick = (e) => { e.stopPropagation(); ui.userMenuOpen = !ui.userMenuOpen; render(); };
+    if ($("ddOpenProfile")) $("ddOpenProfile").onclick = () => { ui.userMenuOpen = false; ui.fanPublicId = null; ui.tab = "profile"; window.scrollTo(0, 0); render(); };
+    if ($("ddOpenTickets")) $("ddOpenTickets").onclick = () => { ui.userMenuOpen = false; ui.fanPublicId = null; ui.tab = "tickets"; window.scrollTo(0, 0); render(); };
+    if ($("ddOpenSettings")) $("ddOpenSettings").onclick = () => { ui.userMenuOpen = false; ui.fanPublicId = null; ui.tab = "settings"; window.scrollTo(0, 0); render(); };
+    if ($("openSettingsBtn")) $("openSettingsBtn").onclick = () => { ui.fanPublicId = null; ui.tab = "settings"; window.scrollTo(0, 0); render(); };
+    if ($("backFromSettings")) $("backFromSettings").onclick = () => { ui.tab = "profile"; window.scrollTo(0, 0); render(); };
+    if ($("settingsProfileForm")) $("settingsProfileForm").onsubmit = (e) => {
+      e.preventDefault();
+      const f = getFan();
+      f.name = ($("setName").value || f.name).trim();
+      f.handle = ($("setHandle").value || f.handle).trim();
+      f.email = ($("setEmail").value || f.email).trim();
+      f.city = ($("setCity").value || f.city).trim();
+      f.bio = ($("setBio").value || "").trim();
+      f.prefs = f.prefs || { showInRankings: true, allowOrgPresales: true, notifWaitlist: true, notifDrops: true, notifCommunity: true, lang: "es", phone: "+34 612 345 678", cardLast4: "4242", ibanMask: "ES91 **** **** 8841" };
+      f.prefs.phone = ($("setPhone").value || f.prefs.phone).trim();
+      save();
+      toast("Datos de perfil guardados.");
+      render();
+    };
+    if ($("setPrivacy")) $("setPrivacy").onchange = (e) => {
+      const f = getFan();
+      f.privacy = e.target.value;
+      save();
+      toast(`Privacidad actualizada: ${e.target.options[e.target.selectedIndex].text}.`);
+    };
+    if ($("setLang")) $("setLang").onchange = (e) => {
+      const f = getFan();
+      f.prefs = f.prefs || { showInRankings: true, allowOrgPresales: true, notifWaitlist: true, notifDrops: true, notifCommunity: true, lang: "es", phone: "+34 612 345 678", cardLast4: "4242", ibanMask: "ES91 **** **** 8841" };
+      f.prefs.lang = e.target.value;
+      save();
+      toast(`Idioma seleccionado: ${e.target.options[e.target.selectedIndex].text}.`);
+    };
+    document.querySelectorAll("[data-pref-toggle]").forEach(cb => {
+      cb.onchange = () => {
+        const f = getFan();
+        f.prefs = f.prefs || { showInRankings: true, allowOrgPresales: true, notifWaitlist: true, notifDrops: true, notifCommunity: true, lang: "es", phone: "+34 612 345 678", cardLast4: "4242", ibanMask: "ES91 **** **** 8841" };
+        f.prefs[cb.dataset.prefToggle] = cb.checked;
+        save();
+        toast("Preferencia actualizada.");
+      };
+    });
+    if ($("editCardBtn")) $("editCardBtn").onclick = () => {
+      const f = getFan();
+      f.prefs = f.prefs || { showInRankings: true, allowOrgPresales: true, notifWaitlist: true, notifDrops: true, notifCommunity: true, lang: "es", phone: "+34 612 345 678", cardLast4: "4242", ibanMask: "ES91 **** **** 8841" };
+      openModal(`
+        <form class="stack" id="cardForm">
+          <div class="row-between"><h2>Actualizar tarjeta</h2><button class="btn btn-ghost btn-sm" id="cCardM" type="button">Cerrar</button></div>
+          <div class="field"><label for="cDigits">Últimos 4 dígitos</label><input class="input mono" id="cDigits" maxlength="4" pattern="[0-9]{4}" required value="${esc(f.prefs.cardLast4)}"/></div>
+          <button class="btn btn-primary" type="submit">Guardar tarjeta</button>
+        </form>
+      `);
+      $("cCardM").onclick = closeModal;
+      $("cardForm").onsubmit = (ev) => { ev.preventDefault(); f.prefs.cardLast4 = $("cDigits").value; save(); closeModal(); toast("Tarjeta actualizada."); render(); };
+    };
+    if ($("editIbanBtn")) $("editIbanBtn").onclick = () => {
+      toast("La verificación bancaria para cobros de reventa está activa.");
+    };
+    if ($("deleteAccountBtn")) $("deleteAccountBtn").onclick = () => {
+      const f = getFan();
+      const activeTix = state.tickets.filter(t => t.ownerFanId === f.id && !t.checkedIn).length;
+      openModal(`
+        <div class="stack">
+          <div class="row-between"><h2 style="color:var(--danger)">Eliminar cuenta</h2><button class="btn btn-ghost btn-sm" id="cDelM" type="button">Cancelar</button></div>
+          <p class="small secondary">¿Seguro que quieres solicitar la eliminación de la cuenta de <strong>${esc(f.name)}</strong>?</p>
+          ${activeTix ? `<div style="padding:12px;border-radius:var(--r-md);background:var(--warn-soft);color:var(--warn)" class="small">Tienes <strong>${activeTix} entradas activas</strong>. Transfiérelas o véndelas antes de cerrar la cuenta de forma definitiva.</div>` : ""}
+          <div class="row-between">
+            <button class="btn btn-sm" id="cDelM2" type="button">Mantener cuenta</button>
+            <button class="btn btn-danger btn-sm" id="confirmDelAcc" type="button">Confirmar eliminación</button>
+          </div>
+        </div>
+      `);
+      $("cDelM").onclick = closeModal;
+      $("cDelM2").onclick = closeModal;
+      $("confirmDelAcc").onclick = () => { closeModal(); toast("Solicitud de eliminación registrada (modo demo)."); logout(); };
+    };
+    if (ui.userMenuOpen) {
+      const closeMenu = (e) => {
+        if (!$("userMenuWrap") || !$("userMenuWrap").contains(e.target)) {
+          ui.userMenuOpen = false;
+          document.removeEventListener("click", closeMenu);
+          render();
+        }
+      };
+      setTimeout(() => document.addEventListener("click", closeMenu), 0);
+    }
+    if ($("wsBrand")) $("wsBrand").onclick = logout;
+    if ($("goFanHome")) $("goFanHome").onclick = () => { ui.tab = "events"; ui.eventId = null; render(); };
+    if ($("resetBtn")) $("resetBtn").onclick = () => { localStorage.removeItem(STORAGE_KEY); state = loadState(); toast("Datos reiniciados."); render(); };
+
+    document.querySelectorAll("[data-pub]").forEach(b => {
+      b.onclick = () => { ui.pubPage = b.dataset.pub; ui.eventId = null; ui.orgPublicId = null; ui.fanPublicId = null; window.scrollTo(0, 0); render(); };
+    });
+    const footerDocs = {
+      about: { title: "Sobre KROWD", body: `<p class="small secondary">KROWD es una plataforma de ticketing y comunidad nacida en Barcelona para devolver el control de las entradas a recintos, artistas y fans.</p><p class="small secondary">Combinamos acceso digital verificable, reventa regulada y programas de fidelidad transparentes en una experiencia diseñada para el uso diario.</p>` },
+      team: { title: "Equipo", body: `<div class="list-clean"><div class="list-row"><div><strong>Producto y Diseño</strong><div class="xs muted">Barcelona · Experiencia Fan y Organizadores</div></div><span class="tag">Core</span></div><div class="list-row"><div><strong>Ingeniería e Infraestructura</strong><div class="xs muted">Remoto UE · Ticketing, pagos y verificación</div></div><span class="tag">Core</span></div><div class="list-row"><div><strong>Alianzas con Recintos</strong><div class="xs muted">Barcelona / Madrid · Salas, teatros y clubes</div></div><span class="tag">Growth</span></div></div>` },
+      careers: { title: "Empleo (Careers)", body: `<p class="small secondary">Buscamos personas con obsesión por el producto limpio y la música, cultura y deporte en directo.</p><div class="list-clean"><div class="list-row"><div><strong>Senior Full-Stack Engineer (TypeScript / Next.js)</strong><div class="xs muted">Híbrido Barcelona · Jornada completa</div></div><span class="tag tag-accent">Abierta</span></div><div class="list-row"><div><strong>Product Designer (Design Systems & Mobile)</strong><div class="xs muted">Remoto UE · Jornada completa</div></div><span class="tag tag-accent">Abierta</span></div><div class="list-row"><div><strong>Venue Partnerships Lead</strong><div class="xs muted">Barcelona / Madrid · Jornada completa</div></div><span class="tag tag-accent">Abierta</span></div></div>` },
+      contact: { title: "Contacto", body: `<form class="stack" id="fContactForm">${floatInputHtml({ id: "fcMail", label: "Tu correo electrónico", type: "email", required: true })}<div class="field"><label for="fcMsg">Mensaje</label><textarea class="textarea" id="fcMsg" required placeholder="Cuéntanos en qué podemos ayudarte..."></textarea></div><div class="row-between"><span class="xs muted">hola@krowd.app · Respuesta en &lt; 24 h</span><button class="btn btn-primary btn-sm" type="submit">Enviar</button></div></form>` },
+      faqs: { title: "Preguntas frecuentes (FAQs)", body: `<div class="list-clean"><div class="list-row"><div class="stack-sm"><strong>¿Cómo funciona el código QR en la puerta?</strong><span class="xs secondary">Tu entrada genera un QR que rota cada 15 segundos y funciona incluso sin cobertura móvil.</span></div></div><div class="list-row"><div class="stack-sm"><strong>¿Puedo revender o ceder mi entrada si no puedo ir?</strong><span class="xs secondary">Sí, desde Mis entradas puedes listarla en la reventa oficial respetando las reglas del organizador o regalarla a un contacto.</span></div></div><div class="list-row"><div class="stack-sm"><strong>¿Cuándo se solicita verificación de identidad (KYC)?</strong><span class="xs secondary">Solo de forma progresiva: correo al registrarte, teléfono al comprar y documento únicamente en entradas nominales o cobros de reventa.</span></div></div></div>` },
+      help: { title: "Centro de ayuda", body: `<p class="small secondary">Resolvemos incidencias con entradas, abonos SeatShare, cobros de reventa y acceso de organizadores.</p><div class="list-clean"><div class="list-row"><span>Soporte Fans</span><strong class="mono small">soporte@krowd.app</strong></div><div class="list-row"><span>Urgencias día de evento (Organizadores)</span><strong class="mono small">24/7 en panel Pro / Enterprise</strong></div></div>` },
+      status: { title: "Estado del servicio", body: `<div class="list-clean"><div class="list-row"><span>Checkout y emisión de pases</span><span class="status-dot-pill status-dot-ok">Operativo</span></div><div class="list-row"><span>Validación QR en puerta (Staff)</span><span class="status-dot-pill status-dot-ok">Operativo</span></div><div class="list-row"><span>Mercado de reventa y SeatShare</span><span class="status-dot-pill status-dot-ok">Operativo</span></div><div class="list-row"><span>Liquidaciones y pagos</span><span class="status-dot-pill status-dot-ok">Operativo</span></div></div>` },
+      privacy: { title: "Política de privacidad", body: `<p class="small secondary">KROWD trata tus datos personales conforme al Reglamento General de Protección de Datos (RGPD) y la LOPDGDD. Únicamente recogemos los datos necesarios para emitir tus entradas, prevenir el fraude y gestionar pagos.</p><p class="small secondary">Puedes ejercer tus derechos de acceso, rectificación, portabilidad y supresión en cualquier momento desde Configuración o escribiendo a privacidad@krowd.app.</p>` },
+      cookies: { title: "Política y preferencias de cookies", body: `<div class="list-clean"><div class="list-row"><div><strong class="small">Cookies técnicas esenciales</strong><div class="xs muted">Necesarias para sesión, seguridad y preferencia de tema.</div></div><span class="status-dot-pill status-dot-ok">Siempre activas</span></div><div class="list-row"><div><strong class="small">Analítica agregada</strong><div class="xs muted">Ayuda a mejorar tiempos de carga sin rastreo publicitario.</div></div><input type="checkbox" checked/></div></div>` },
+      terms: { title: "Términos y condiciones", body: `<p class="small secondary">El uso de KROWD implica la aceptación de las reglas de compra, reventa controlada y acceso fijadas por cada organizador verificado. Las entradas no son reembolsables salvo cancelación oficial del evento, en cuyo caso se ejecuta la devolución automática.</p>` },
+      legal: { title: "Aviso legal", body: `<p class="small secondary">Titular: KROWD Technologies S.L. (en constitución) · Domicilio social: Barcelona, España · Contacto legal: legal@krowd.app.</p>` }
+    };
+    document.querySelectorAll("[data-fdoc]").forEach(b => {
+      b.onclick = () => {
+        const doc = footerDocs[b.dataset.fdoc];
+        if (!doc) return;
+        openModal(`<div class="stack"><div class="row-between"><h2>${esc(doc.title)}</h2><button class="btn btn-ghost btn-sm" id="closeFdoc" type="button">Cerrar</button></div>${doc.body}</div>`);
+        $("closeFdoc").onclick = closeModal;
+        if ($("fContactForm")) $("fContactForm").onsubmit = (e) => { e.preventDefault(); closeModal(); toast("Mensaje enviado al equipo de KROWD."); };
+      };
+    });
+    document.querySelectorAll("[data-jump-cat]").forEach(b => {
+      b.onclick = () => { ui.pubPage = "events"; ui.category = b.dataset.jumpCat; ui.eventId = null; ui.orgPublicId = null; window.scrollTo(0, 0); render(); };
+    });
+    document.querySelectorAll("[data-resale-tab]").forEach(b => { b.onclick = () => { ui.resaleTab = b.dataset.resaleTab; render(); }; });
+    if ($("resaleSearch")) $("resaleSearch").oninput = (e) => { ui.resaleSearch = e.target.value; render(); $("resaleSearch")?.focus(); };
+    document.querySelectorAll("[data-rk-period]").forEach(b => { b.onclick = () => { ui.rkPeriod = b.dataset.rkPeriod; render(); }; });
+    document.querySelectorAll("[data-billing]").forEach(b => { b.onclick = () => { ui.billingCycle = b.dataset.billing; render(); }; });
+    const updateOrgCalcDom = () => {
+      const plans = state.platformConfig.plans;
+      const isAnnual = ui.billingCycle === "annual";
+      const calcTix = ui.orgCalcTickets;
+      const calcPx = ui.orgCalcPrice;
+      const calcVol = calcTix * calcPx;
+      const recPlan = calcTix <= 1000 ? plans[0] : (calcTix <= 15000 ? plans[1] : plans[2]);
+      const pPrice = recPlan.monthlyEur === 0 ? 0 : (isAnnual ? Math.round(recPlan.monthlyEur * 0.8) : recPlan.monthlyEur);
+      const krowdCost = Math.round(pPrice + calcVol * (recPlan.feePct / 100) + calcTix * recPlan.feeFixedEur);
+      const legacyCost = Math.round(calcVol * 0.10 + calcTix * 1.20);
+      const savedEur = Math.max(0, legacyCost - krowdCost);
+      if ($("calcRecBadge")) $("calcRecBadge").textContent = `Recomendado: ${recPlan.name}`;
+      if ($("calcTixVal")) $("calcTixVal").textContent = `${calcTix.toLocaleString("es-ES")} entradas`;
+      if ($("calcPxVal")) $("calcPxVal").textContent = `${calcPx} €`;
+      if ($("calcVolVal")) $("calcVolVal").textContent = `${calcVol.toLocaleString("es-ES")} €`;
+      if ($("calcPlanLabel")) $("calcPlanLabel").textContent = `Coste total KROWD (${recPlan.name})`;
+      if ($("calcCostVal")) $("calcCostVal").textContent = `${krowdCost.toLocaleString("es-ES")} €/mes`;
+      if ($("calcSaveVal")) $("calcSaveVal").textContent = `+${savedEur.toLocaleString("es-ES")} €/mes`;
+      if ($("orgCalcTix")) $("orgCalcTix").style.setProperty("--pct", `${(((calcTix - 200) / (20000 - 200)) * 100).toFixed(1)}%`);
+      if ($("orgCalcPrice")) $("orgCalcPrice").style.setProperty("--pct", `${(((calcPx - 10) / (80 - 10)) * 100).toFixed(1)}%`);
+    };
+    if ($("orgCalcTix")) $("orgCalcTix").oninput = (e) => { ui.orgCalcTickets = Number(e.target.value); updateOrgCalcDom(); };
+    if ($("orgCalcPrice")) $("orgCalcPrice").oninput = (e) => { ui.orgCalcPrice = Number(e.target.value); updateOrgCalcDom(); };
+    document.querySelectorAll("[data-pgc-group]").forEach(row => {
+      row.onclick = () => {
+        const id = row.dataset.pgcGroup;
+        ui.pgcCollapsed[id] = !ui.pgcCollapsed[id];
+        render();
+      };
+    });
+    if ($("pgcToggleAll")) $("pgcToggleAll").onclick = () => {
+      const ids = ["g-sales", "g-resale", "g-community", "g-finance"];
+      const allClosed = ids.every(id => ui.pgcCollapsed[id]);
+      ids.forEach(id => { ui.pgcCollapsed[id] = !allClosed; });
+      render();
+    };
+    document.querySelectorAll("[data-prof-tab]").forEach(b => { b.onclick = () => { ui.profTab = b.dataset.profTab; render(); }; });
+    if ($("newsletterForm")) $("newsletterForm").onsubmit = (e) => { e.preventDefault(); const v = ($("nlEmail")?.value || "").trim(); if (v) { $("nlEmail").value = ""; toast(`Suscrito ${v} a la lista de preventas KROWD.`); } };
+    document.querySelectorAll("[data-login-role]").forEach(b => { b.onclick = () => loginAs(b.dataset.loginRole); });
+    document.querySelectorAll("[data-land-enter-ev]").forEach(b => { b.onclick = () => { state.sessionRole = "fan"; ui.tab = "events"; ui.eventId = b.dataset.landEnterEv; save(); render(); }; });
+
+    // Interactive Horizontal Carousel (arrows + mouse drag)
+    const car = $("homeCarousel");
+    if (car) {
+      if ($("carPrev")) $("carPrev").onclick = () => car.scrollBy({ left: -350, behavior: "smooth" });
+      if ($("carNext")) $("carNext").onclick = () => car.scrollBy({ left: 350, behavior: "smooth" });
+      let isDown = false, startX = 0, scrollStart = 0;
+      car.addEventListener("mousedown", (e) => { isDown = true; car.classList.add("dragging"); startX = e.pageX - car.offsetLeft; scrollStart = car.scrollLeft; });
+      const stopDrag = () => { isDown = false; car.classList.remove("dragging"); };
+      car.addEventListener("mouseleave", stopDrag);
+      car.addEventListener("mouseup", stopDrag);
+      car.addEventListener("mousemove", (e) => { if (!isDown) return; e.preventDefault(); car.scrollLeft = scrollStart - (e.pageX - car.offsetLeft - startX) * 1.25; });
+    }
+
+    // Multi-Plane Parallax + Specular Sheen on Hero Ticket Stack
+    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const heroWow = $("heroWow");
+    const heroBg = $("heroParallaxBg");
+    const ticketCard = $("heroTicketCard");
+    if (!reducedMotion && heroWow && heroBg) {
+      heroWow.addEventListener("mousemove", (e) => {
+        const r = heroWow.getBoundingClientRect();
+        const nx = (e.clientX - r.left) / r.width - 0.5;
+        const ny = (e.clientY - r.top) / r.height - 0.5;
+        heroBg.style.transform = `translate3d(${(-nx * 18).toFixed(1)}px, ${(-ny * 14).toFixed(1)}px, 0) scale(1.03)`;
+      });
+      heroWow.addEventListener("mouseleave", () => { heroBg.style.transform = ""; });
+    }
+    if (!reducedMotion && ticketCard) {
+      ticketCard.addEventListener("mousemove", (e) => {
+        const r = ticketCard.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width;
+        const y = (e.clientY - r.top) / r.height;
+        ticketCard.style.setProperty("--mx", `${(x * 100).toFixed(1)}%`);
+        ticketCard.style.setProperty("--my", `${(y * 100).toFixed(1)}%`);
+        ticketCard.style.transform = `rotateY(${((x - 0.5) * 12).toFixed(2)}deg) rotateX(${(-(y - 0.5) * 10).toFixed(2)}deg) translateY(-4px)`;
+      });
+      ticketCard.addEventListener("mouseleave", () => { ticketCard.style.transform = ""; });
+    }
+
+    // Scroll-Reveal Choreography via IntersectionObserver
+    const reveals = document.querySelectorAll(".reveal-up");
+    if (reveals.length) {
+      if (reducedMotion || typeof IntersectionObserver === "undefined") {
+        reveals.forEach(el => el.classList.add("is-visible"));
+      } else {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach(en => {
+            if (en.isIntersecting) {
+              en.target.classList.add("is-visible");
+              io.unobserve(en.target);
+            }
+          });
+        }, { threshold: 0.08 });
+        reveals.forEach(el => io.observe(el));
+      }
+    }
+
+    document.querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => { ui.tab = b.dataset.tab; ui.sub = "list"; ui.eventId = null; ui.orgPublicId = null; ui.fanPublicId = null; ui.momentId = null; render(); }; });
+    document.querySelectorAll("[data-sub]").forEach(b => { b.onclick = () => { ui.sub = b.dataset.sub; render(); }; });
+    document.querySelectorAll("[data-cat]").forEach(b => { b.onclick = () => { ui.category = b.dataset.cat; render(); }; });
+    if ($("evSearch")) $("evSearch").oninput = (e) => { ui.search = e.target.value; render(); $("evSearch")?.focus(); };
+
+    document.querySelectorAll("[data-open-ev]").forEach(b => { b.onclick = () => { ui.eventId = b.dataset.openEv; ui.fanPublicId = null; ui.seatId = null; render(); }; });
+    document.querySelectorAll("[data-open-org]").forEach(b => { b.onclick = () => { ui.orgPublicId = b.dataset.openOrg; ui.fanPublicId = null; render(); }; });
+    document.querySelectorAll("[data-open-fan]").forEach(b => { b.onclick = () => { ui.fanPublicId = b.dataset.openFan; ui.pubFanTab = "posts"; window.scrollTo(0, 0); render(); }; });
+    document.querySelectorAll("[data-pub-fan-tab]").forEach(b => { b.onclick = () => { ui.pubFanTab = b.dataset.pubFanTab; render(); }; });
+    document.querySelectorAll("[data-follow-fan]").forEach(b => {
+      b.onclick = () => {
+        const me = getFan(), tid = b.dataset.followFan, target = getFan(tid);
+        if (me.followingFans.includes(tid)) { me.followingFans = me.followingFans.filter(x => x !== tid); toast(`Has dejado de seguir a ${target.name}.`); }
+        else { me.followingFans.push(tid); toast(`Ahora sigues a ${target.name}.`); }
+        save(); render();
+      };
+    });
+    document.querySelectorAll("[data-switch-fan]").forEach(b => {
+      b.onclick = () => {
+        state.sessionRole = "fan"; state.activeFanId = b.dataset.switchFan; ui.fanPublicId = null; ui.tab = "profile";
+        save(); toast(`Sesión cambiada a ${getFan().name}.`); render();
+      };
+    });
+    if ($("fanAccountSel")) $("fanAccountSel").onchange = (e) => { state.activeFanId = e.target.value; save(); toast(`Perfil activo: ${getFan().name}.`); render(); };
+    if ($("backFanProf")) $("backFanProf").onclick = () => { ui.fanPublicId = null; render(); };
+    document.querySelectorAll("[data-open-mom]").forEach(b => { b.onclick = () => { ui.momentId = b.dataset.openMom; render(); }; });
+    if ($("backEvs")) $("backEvs").onclick = () => { ui.eventId = null; render(); };
+    if ($("backOrgs")) $("backOrgs").onclick = () => { ui.orgPublicId = null; render(); };
+    if ($("backMkt")) $("backMkt").onclick = () => { ui.momentId = null; render(); };
+
+    document.querySelectorAll("input[name='ttP']").forEach(r => { r.onchange = () => { ui.ticketTypeId = r.value; ui.qty = 1; render(); }; });
+    if ($("qtyMinus")) $("qtyMinus").onclick = () => { if (ui.qty > 1) { ui.qty -= 1; render(); } };
+    if ($("qtyPlus")) $("qtyPlus").onclick = () => { ui.qty += 1; render(); };
+    document.querySelectorAll("[data-follow-art]").forEach(b => {
+      b.onclick = () => {
+        const f = getFan(), aid = b.dataset.followArt, a = getArtist(aid);
+        if (f.followingArtists.includes(aid)) { f.followingArtists = f.followingArtists.filter(x => x !== aid); a.followers -= 1; toast(`Has dejado de seguir a ${a.name}.`); }
+        else { f.followingArtists.push(aid); a.followers += 1; toast(`Ahora sigues a ${a.name}.`); }
+        save(); render();
+      };
+    });
+    document.querySelectorAll("[data-seat]").forEach(b => { b.onclick = () => { ui.seatId = ui.seatId === b.dataset.seat ? null : b.dataset.seat; render(); }; });
+
+    if ($("buyBtn")) $("buyBtn").onclick = () => {
+      const ev = getEvent(ui.eventId), tt = ev.ticketTypes.find(t => t.id === ui.ticketTypeId) || ev.ticketTypes[0];
+      const map = state.seatMaps[ev.mapId];
+      const isSeated = !!(map && map.mode === "seated");
+      const seat = isSeated ? map.seats.find(s => s.id === ui.seatId) : null;
+      if (isSeated && !seat) { toast("Selecciona un asiento en el plano."); return; }
+      const qty = isSeated ? 1 : Math.max(1, ui.qty || 1);
+      const unitP = seat ? seat.price : tt.price;
+      const totalP = unitP * qty;
+      const run = () => {
+        if (!state.sessionRole) { state.sessionRole = "fan"; }
+        let lastId = "";
+        for (let i = 0; i < qty; i++) {
+          lastId = `TKT-${Math.floor(1000 + Math.random() * 9000)}`;
+          state.tickets.unshift({ id: lastId, eventId: ev.id, ticketTypeId: tt.id, ownerFanId: getFan().id, pricePaid: unitP, nominalPrice: unitP, nominal: tt.nominal, seatLabel: seat ? `${seat.zoneName} ${seat.row}${seat.num}` : tt.name, status: "valid", checkedIn: false, listedForResale: false, resalePrice: null });
+        }
+        if (seat) { seat.status = "sold"; ui.seatId = null; }
+        tt.sold += qty; getOrg(ev.orgId).financials.grossEur += totalP;
+        ui.qty = 1;
+        save(); ui.eventId = null; ui.tab = "tickets"; toast(qty > 1 ? `Ya estás dentro. ${qty} entradas listas en tu móvil.` : `Ya estás dentro. Entrada ${lastId} lista.`); render();
+      };
+      const execBuy = () => withModalLoader("Emitiendo tu pase digital...", run, 680);
+      if (tt.nominal || totalP >= 250) requireKycL2("comprar esta entrada nominal", execBuy); else execBuy();
+    };
+    if ($("wlBtn")) $("wlBtn").onclick = () => { toast("Apuntado a la lista de espera exclusiva."); };
+
+    document.querySelectorAll("[data-buy-resale]").forEach(b => {
+      b.onclick = () => {
+        const t = state.tickets.find(x => x.id === b.dataset.buyResale);
+        const run = () => { if (!state.sessionRole) state.sessionRole = "fan"; t.ownerFanId = getFan().id; t.listedForResale = false; t.status = "valid"; save(); ui.tab = "tickets"; ui.eventId = null; toast(`Ya estás dentro. Entrada ${t.id} comprada.`); render(); };
+        if (t.nominal) requireKycL2("comprar entrada nominal en reventa", run); else run();
+      };
+    });
+    if ($("buyMomBtn")) $("buyMomBtn").onclick = () => {
+      const m = MOMENTS.find(x => x.id === ui.momentId);
+      getFan().moments.unshift({ id: m.id, title: m.title, artist: m.artist, edition: m.edition, floorEur: m.priceEur });
+      save(); toast("Momento añadido a tu perfil."); ui.momentId = null; render();
+    };
+
+    document.querySelectorAll("[data-open-qr]").forEach(b => { b.onclick = () => openDoorPassModal(b.dataset.openQr); });
+    document.querySelectorAll("[data-resale]").forEach(b => {
+      b.onclick = () => requireKycL2("revender tu entrada", () => {
+        const t = state.tickets.find(x => x.id === b.dataset.resale);
+        t.listedForResale = true; t.resalePrice = t.nominalPrice; t.status = "listed";
+        save(); toast(`Entrada ${t.id} listada a ${eur(t.nominalPrice)}.`); render();
+      });
+    });
+    document.querySelectorAll("[data-gift]").forEach(b => { b.onclick = () => { const t = state.tickets.find(x => x.id === b.dataset.gift); t.ownerFanId = "fan-2"; save(); toast(`Entrada ${t.id} regalada a Laia Puig.`); render(); }; });
+    document.querySelectorAll("[data-cede-m]").forEach(b => {
+      b.onclick = () => requireKycL2("ceder tu plaza", () => {
+        const m = state.memberships.find(x => x.id === b.dataset.cedeM);
+        m.cededForEvents.push({ eventId: b.dataset.cedeE, priceEur: m.maxCedeEur, compensationKwd: 120 });
+        getFan().kwdBalance += 120; save(); toast("Plaza cedida (+120 $KWD)."); render();
+      });
+    });
+    document.querySelectorAll("[data-bid]").forEach(b => {
+      b.onclick = () => requireKycL2("pujar en subasta", () => {
+        const a = state.auctions.find(x => x.id === b.dataset.bid);
+        const val = a.format === "english" ? a.currentBid + a.minIncrement : (a.currentBid ?? a.startPrice);
+        if (a.format === "english") a.currentBid = val;
+        a.bids.push({ fanId: getFan().id, amount: val, time: "Ahora" });
+        save(); toast(`Puja de ${val} ${a.currency} registrada.`); render();
+      });
+    });
+
+    document.querySelectorAll("[data-kudos]").forEach(b => { b.onclick = () => { const p = state.feedPosts.find(x => x.id === b.dataset.kudos); p.kudosByMe = !p.kudosByMe; p.kudos += p.kudosByMe ? 1 : -1; save(); render(); }; });
+    document.querySelectorAll("[data-comm-filter]").forEach(b => { b.onclick = () => { ui.commFilter = b.dataset.commFilter; render(); }; });
+    document.querySelectorAll("[data-del-post]").forEach(b => { b.onclick = () => { state.feedPosts = state.feedPosts.filter(x => x.id !== b.dataset.delPost); save(); toast("Publicación eliminada."); render(); }; });
+    document.querySelectorAll("[data-comment-form]").forEach(form => {
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        const txt = (form.querySelector("input[name='ctext']")?.value || "").trim();
+        if (!txt) return;
+        const p = state.feedPosts.find(x => x.id === form.dataset.commentForm);
+        if (!p) return;
+        const r = state.sessionRole || "fan";
+        const author = r === "organizer" ? getOrg().name : (r === "artist" ? getArtist().name : (r === "admin" ? "Equipo KROWD" : getFan().name));
+        p.comments.push({ author, text: txt });
+        save();
+        render();
+      };
+    });
+    document.querySelectorAll("[data-feed-ev]").forEach(b => { b.onclick = () => { ui.tab = "events"; ui.fanPublicId = null; ui.eventId = b.dataset.feedEv; window.scrollTo(0, 0); render(); }; });
+    if ($("newPostBtn")) $("newPostBtn").onclick = openNewPostModal;
+    if ($("upKycBtn")) $("upKycBtn").onclick = () => requireKycL2("subir a L2", () => {});
+    if ($("lockKwd")) $("lockKwd").onclick = () => {
+      const f = getFan();
+      if (f.kwdBalance >= 100) {
+        const before = getFanTierInfo(f).badge;
+        f.kwdBalance -= 100; f.kwdLocked += 100;
+        const after = getFanTierInfo(f);
+        save();
+        toast(after.badge !== before ? `Has subido a nivel ${after.name} (${after.badge}).` : `+100 pts bloqueados (${f.kwdLocked} total).`);
+        render();
+      }
+    };
+    if ($("unlockKwd")) $("unlockKwd").onclick = () => {
+      const f = getFan();
+      if (f.kwdLocked >= 100) {
+        const before = getFanTierInfo(f).badge;
+        f.kwdLocked -= 100; f.kwdBalance += 100;
+        const after = getFanTierInfo(f);
+        save();
+        toast(after.badge !== before ? `Nivel actualizado a ${after.name} (${after.badge}).` : `100 pts liberados a tu saldo.`);
+        render();
+      }
+    };
+    document.querySelectorAll("[data-redeem]").forEach(b => { b.onclick = () => { const r = state.rewards.find(x => x.id === b.dataset.redeem), f = getFan(); if (f.kwdBalance >= r.costKwd && r.stock > 0) { f.kwdBalance -= r.costKwd; r.stock -= 1; save(); toast(`Canjeado: ${r.title}`); render(); } }; });
+    document.querySelectorAll("[data-follow-org]").forEach(b => { b.onclick = () => { const f = getFan(), oid = b.dataset.followOrg, o = getOrg(oid); if (f.followingOrgs.includes(oid)) { f.followingOrgs = f.followingOrgs.filter(x => x !== oid); o.followers -= 1; } else { f.followingOrgs.push(oid); o.followers += 1; } save(); render(); }; });
+
+    // Organizer / Artist / Staff / Admin
+    if ($("orgSel")) $("orgSel").onchange = (e) => { state.activeOrgId = e.target.value; save(); render(); };
+    if ($("artSel")) $("artSel").onchange = (e) => { state.activeArtistId = e.target.value; save(); render(); };
+    if ($("goNewEv")) $("goNewEv").onclick = () => { ui.tab = "org-events"; render(); };
+    // TipKit interactive tooltips (tap/click toggle for touch & keyboard)
+    document.querySelectorAll("[data-tip-btn]").forEach(btn => {
+      btn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const wrap = btn.closest(".k-tip-wrap");
+        const wasOpen = wrap.classList.contains("open");
+        document.querySelectorAll(".k-tip-wrap.open").forEach(w => w.classList.remove("open"));
+        if (!wasOpen) wrap.classList.add("open");
+      };
+    });
+    if (!window.__krowdTipDocBound) {
+      window.__krowdTipDocBound = true;
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest(".k-tip-wrap")) {
+          document.querySelectorAll(".k-tip-wrap.open").forEach(w => w.classList.remove("open"));
+        }
+      });
+    }
+
+    // Interactive Calendar Date Range Picker (Analytics & Finance)
+    if ($("drpTrigger")) {
+      $("drpTrigger").onclick = (e) => {
+        e.stopPropagation();
+        ui.drpOpen = !ui.drpOpen;
+        if (ui.drpOpen) {
+          ui.drpDraftFrom = null;
+          ui.drpDraftTo = null;
+          ui.drpMonth = ui.dateTo.slice(0, 7);
+        }
+        render();
+      };
+    }
+    if (ui.drpOpen) {
+      const pop = document.querySelector(".drp-popover");
+      if (pop) pop.onclick = (e) => e.stopPropagation();
+      document.querySelectorAll("[data-drp-preset]").forEach(b => {
+        b.onclick = (e) => {
+          e.stopPropagation();
+          const [f, t] = b.dataset.drpPreset.split("|");
+          ui.dateFrom = f; ui.dateTo = t;
+          ui.drpDraftFrom = null; ui.drpDraftTo = null;
+          ui.drpOpen = false;
+          render();
+        };
+      });
+      document.querySelectorAll("[data-drp-nav]").forEach(b => {
+        b.onclick = (e) => {
+          e.stopPropagation();
+          const [y, m] = ui.drpMonth.split("-").map(Number);
+          const dt = new Date(y, m - 1 + Number(b.dataset.drpNav), 1);
+          ui.drpMonth = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
+          render();
+        };
+      });
+      document.querySelectorAll("[data-drp-day]").forEach(b => {
+        b.onclick = (e) => {
+          e.stopPropagation();
+          const iso = b.dataset.drpDay;
+          if (!ui.drpDraftFrom || (ui.drpDraftFrom && ui.drpDraftTo)) {
+            ui.drpDraftFrom = iso;
+            ui.drpDraftTo = null;
+          } else {
+            if (iso < ui.drpDraftFrom) {
+              ui.drpDraftTo = ui.drpDraftFrom;
+              ui.drpDraftFrom = iso;
+            } else {
+              ui.drpDraftTo = iso;
+            }
+          }
+          render();
+        };
+      });
+      if ($("drpCancel")) $("drpCancel").onclick = (e) => { e.stopPropagation(); ui.drpOpen = false; ui.drpDraftFrom = null; ui.drpDraftTo = null; render(); };
+      if ($("drpApply")) $("drpApply").onclick = (e) => {
+        e.stopPropagation();
+        if (ui.drpDraftFrom) {
+          ui.dateFrom = ui.drpDraftFrom;
+          ui.dateTo = ui.drpDraftTo || ui.drpDraftFrom;
+        }
+        ui.drpDraftFrom = null; ui.drpDraftTo = null; ui.drpOpen = false;
+        render();
+      };
+    }
+    if (!window.__krowdDrpDocBound) {
+      window.__krowdDrpDocBound = true;
+      document.addEventListener("click", (e) => {
+        if (ui.drpOpen && !e.target.closest("#drpWrap")) {
+          ui.drpOpen = false;
+          render();
+        }
+      });
+    }
+
+    if ($("anCmp")) $("anCmp").onchange = (e) => { ui.compare = e.target.checked; render(); };
+    if ($("orgCsv")) $("orgCsv").onclick = () => withButtonLoading($("orgCsv"), "Descargando", () => { const o = getOrg(), pl = getPlan(o.plan); downloadCsv(`krowd-${o.id}-${ui.dateFrom}_${ui.dateTo}.csv`, ["Evento", "Vendidas", "Bruto", "Fee"], state.events.filter(e => e.orgId === o.id).map(ev => { const s = ev.ticketTypes.reduce((a, b) => a + b.sold, 0), g = ev.ticketTypes.reduce((a, b) => a + b.sold * b.price, 0); return [ev.title, s, g, +(g * (pl.feePct / 100) + s * pl.feeFixedEur).toFixed(2)]; })); }, "end");
+    if ($("orgJson")) $("orgJson").onclick = () => withButtonLoading($("orgJson"), "Generando", () => { downloadFile(`krowd-${getOrg().id}-${ui.dateFrom}_${ui.dateTo}.json`, JSON.stringify({ range: { from: ui.dateFrom, to: ui.dateTo }, ...getOrg().financials }, null, 2), "application/json"); toast("JSON descargado."); }, "start");
+    if ($("admCsv")) $("admCsv").onclick = () => withButtonLoading($("admCsv"), "Descargando", () => downloadCsv(`krowd-admin-${ui.dateFrom}_${ui.dateTo}.csv`, ["Organizer", "Plan", "GMV", "Fees", "Escrow"], state.organizers.map(o => [o.name, o.plan, o.financials.grossEur, o.financials.feesPaidEur, o.financials.escrowHeldEur])), "end");
+    if ($("admJson")) $("admJson").onclick = () => withButtonLoading($("admJson"), "Generando", () => { downloadFile(`krowd-admin.json`, JSON.stringify(state.organizers.map(o => ({ name: o.name, financials: o.financials })), null, 2), "application/json"); toast("JSON descargado."); }, "start");
+
+    if ($("newEvForm")) $("newEvForm").onsubmit = (e) => { e.preventDefault(); const o = getOrg(), v = o.venues[0]; state.events.unshift({ id: `evt-${Date.now()}`, title: $("neT").value, category: "Música", orgId: o.id, venueId: v.id, mapId: v.mapId, artistIds: ["art-1"], date: $("neD").value, time: "21:00", status: "on_sale", description: "Evento publicado.", standard: "ERC-1155", policy: { ...o.defaultPolicy }, ticketTypes: [{ id: `tt-${Date.now()}`, name: "General", price: Number($("neP").value), nominal: false, quota: 300, sold: 0 }] }); save(); toast("Evento publicado."); render(); };
+    document.querySelectorAll("[data-cancel-ev]").forEach(b => { b.onclick = () => { getEvent(b.dataset.cancelEv).status = "cancelled"; save(); toast("Evento cancelado. Reembolso automático disparado."); render(); }; });
+    document.querySelectorAll("[data-edit-seat]").forEach(b => { b.onclick = () => { const s = state.seatMaps[getOrg().venues[0].mapId].seats.find(x => x.id === b.dataset.editSeat); const ord = ["available", "subscriber", "sold"]; s.status = ord[(ord.indexOf(s.status) + 1) % ord.length]; save(); render(); }; });
+    document.querySelectorAll("[data-pol]").forEach(cb => { cb.onchange = () => { getOrg().defaultPolicy[cb.dataset.pol] = cb.checked; save(); render(); }; });
+    if ($("sNom")) $("sNom").oninput = (e) => { ui.simNom = Number(e.target.value || 1); render(); };
+    if ($("sRes")) $("sRes").oninput = (e) => { ui.simRes = Number(e.target.value || 1); render(); };
+    document.querySelectorAll("[data-mact]").forEach(b => { b.onclick = () => { const m = state.memberships.find(x => x.id === b.dataset.mid); m.status = b.dataset.mact === "retain" ? "retained" : (b.dataset.mact === "restore" ? "active" : "burned"); save(); render(); }; });
+    document.querySelectorAll("[data-pplan]").forEach(b => { b.onclick = () => { getOrg().plan = b.dataset.pplan; save(); toast("Plan actualizado."); render(); }; });
+
+    document.querySelectorAll("[data-acc-sp]").forEach(b => { b.onclick = () => { const sp = getArtist().splits[Number(b.dataset.accSp)]; sp.accepted = true; const ev = getEvent(sp.eventId); if (ev && ev.status === "draft") ev.status = "on_sale"; save(); toast("Reparto aceptado."); render(); }; });
+    if ($("artRewF")) $("artRewF").onsubmit = (e) => { e.preventDefault(); state.rewards.unshift({ id: `r-${Date.now()}`, providerName: getArtist().name, title: $("arT").value, costKwd: Number($("arC").value), stock: Number($("arS").value), minTier: "Explorer" }); save(); toast("Recompensa publicada."); render(); };
+
+    if ($("offBtn")) $("offBtn").onclick = () => { ui.staffOffline = !ui.staffOffline; render(); };
+    if ($("stEv")) $("stEv").onchange = (e) => { ui.staffEventId = e.target.value; ui.staffLastScan = null; render(); };
+    const doScan = (tid) => {
+      const t = state.tickets.find(x => x.id.toUpperCase() === tid.toUpperCase() && x.eventId === ui.staffEventId);
+      if (!t) ui.staffLastScan = { ok: false, t: "No válida", d: tid };
+      else if (t.checkedIn) ui.staffLastScan = { ok: false, t: "Ya escaneada", d: t.id };
+      else { t.checkedIn = true; const f = getFan(t.ownerFanId); f.eventsAttended += 1; f.kwdBalance += 100; save(); ui.staffLastScan = { ok: true, t: `Acceso OK: ${f.name}`, d: `${t.seatLabel} · +100 $KWD` }; }
+      render();
+    };
+    if ($("scanF")) $("scanF").onsubmit = (e) => { e.preventDefault(); doScan(($("scanIn").value || "").trim()); };
+    document.querySelectorAll("[data-qscan]").forEach(b => { b.onclick = () => doScan(b.dataset.qscan); });
+
+    if ($("pauseBtn")) $("pauseBtn").onclick = () => { state.platformConfig.contractsPaused = !state.platformConfig.contractsPaused; save(); render(); };
+    document.querySelectorAll("[data-slash]").forEach(b => { b.onclick = () => { const o = getOrg(b.dataset.slash); o.reputationScore = Math.max(0, o.reputationScore - 15); o.badge = o.reputationScore >= 90 ? "Gold" : (o.reputationScore >= 80 ? "Silver" : "Bronze"); o.escrowInstantPct = o.badge === "Gold" ? 100 : (o.badge === "Silver" ? 50 : 30); save(); render(); }; });
+    document.querySelectorAll("[data-boost]").forEach(b => { b.onclick = () => { const o = getOrg(b.dataset.boost); o.reputationScore = Math.min(100, o.reputationScore + 10); o.badge = o.reputationScore >= 90 ? "Gold" : "Silver"; o.escrowInstantPct = o.badge === "Gold" ? 100 : 50; save(); render(); }; });
+    document.querySelectorAll("[data-pi]").forEach(inp => { inp.onchange = () => { state.platformConfig.plans[Number(inp.dataset.pi)][inp.dataset.pf] = Number(inp.value); save(); toast("Tarifa guardada."); }; });
+    document.querySelectorAll("[data-resd]").forEach(b => { b.onclick = () => { state.disputes.find(x => x.id === b.dataset.resd).status = "resolved"; save(); render(); }; });
+  }
+
+  render();
+})();

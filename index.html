@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="KROWD." />
+  <title>KROWD.</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="shortcut icon" href="./favicon.svg" />
+  <meta name="theme-color" content="#15131C" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=35" />
+</head>
+<body>
+  <!-- KROWD Brand v3.0 Architectural Depth & Live Flickering Grid -->
+  <div class="krowd-stage-bg" aria-hidden="true">
+    <canvas class="krowd-flicker-canvas" id="krowdFlickerCanvas"></canvas>
+    <div class="krowd-orb krowd-orb-lilac" id="stageOrbL"></div>
+    <div class="krowd-orb krowd-orb-sky" id="stageOrbR"></div>
+    <div class="krowd-orb krowd-orb-bottom" id="stageOrbB"></div>
+    <div class="krowd-frame-rails">
+      <span class="krowd-crosshair krowd-ch-tl"></span>
+      <span class="krowd-crosshair krowd-ch-tr"></span>
+    </div>
+  </div>
+
+  <aside class="krowd-gutter krowd-gutter-left" aria-hidden="true">
+    <div class="krowd-gutter-tag"><span class="krowd-live-dot"></span><span>KROWD · LIVE · BCN</span></div>
+    <div class="krowd-scroll-track"><div class="krowd-scroll-fill" id="gutterFill"></div></div>
+    <span class="krowd-gutter-pct mono" id="gutterPct">00%</span>
+  </aside>
+
+  <aside class="krowd-gutter krowd-gutter-right" aria-label="Navegación lateral">
+    <div class="krowd-gutter-tag"><span>ADMIT ONE · FAIR RESALE</span></div>
+    <div class="krowd-gutter-pips" aria-hidden="true">
+      <span class="krowd-pip active" data-gpip="0"></span>
+      <span class="krowd-pip" data-gpip="1"></span>
+      <span class="krowd-pip" data-gpip="2"></span>
+      <span class="krowd-pip" data-gpip="3"></span>
+    </div>
+    <button class="krowd-top-btn" id="gutterTopBtn" type="button" aria-label="Volver arriba" title="Volver arriba">↑</button>
+  </aside>
+
+  <div id="root">
+    <noscript>Activa JavaScript para abrir KROWD.</noscript>
+  </div>
+  <div id="modalRoot"></div>
+  <div class="toast-wrap" id="toastRoot" aria-live="polite"></div>
+
+  <script src="./data.js?v=35"></script>
+  <script src="./app.js?v=35"></script>
+</body>
+</html>

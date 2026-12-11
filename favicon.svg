@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="KROWD.">
+  <rect width="64" height="64" rx="15" fill="#15131C"/>
+  <!-- Bold geometric K in Chalk (#F3F1F8) -->
+  <path d="M16 15h8.2v14.8L36.8 15h10.1L33.2 30.8 47.6 49h-10.3L26.8 35.4 24.2 38.3V49H16V15z" fill="#F3F1F8"/>
+  <!-- Signature KROWD dot in Lilac 300 (#CBB8FF) -->
+  <circle cx="51.5" cy="44.8" r="4.6" fill="#CBB8FF"/>
+</svg>
