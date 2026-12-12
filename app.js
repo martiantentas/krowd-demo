@@ -60,6 +60,7 @@
     dateFrom: "2026-11-12",
     dateTo: "2026-12-11",
     drpOpen: false,
+    drpJustOpened: false,
     drpMonth: "2026-12",
     drpDraftFrom: null,
     drpDraftTo: null,
@@ -425,16 +426,16 @@
       ui.qrCountdown = 15;
       ui.qrCycleStart = Date.now();
       ui.qrTick += 1;
-      if (state.sessionRole === "fan" && ui.tab === "tickets") render();
-      else {
-        document.querySelectorAll("[data-qr-cd]").forEach(el => { el.textContent = "15s"; });
-        document.querySelectorAll("[data-qr-bar]").forEach(el => {
-          el.style.animation = "none";
-          void el.offsetWidth;
-          el.style.animation = "qrDrain 15s linear infinite";
-          el.style.animationDelay = "0ms";
-        });
-      }
+      document.querySelectorAll("[data-qr-cd]").forEach(el => { el.textContent = "15s"; });
+      document.querySelectorAll("[data-qr-matrix]").forEach(el => {
+        el.innerHTML = qrMatrix(el.dataset.qrMatrix, ui.qrTick).cells;
+      });
+      document.querySelectorAll("[data-qr-bar]").forEach(el => {
+        el.style.animation = "none";
+        void el.offsetWidth;
+        el.style.animation = "qrDrain 15s linear infinite";
+        el.style.animationDelay = "0ms";
+      });
     } else {
       document.querySelectorAll("[data-qr-cd]").forEach(el => { el.textContent = `${ui.qrCountdown}s`; });
     }
@@ -608,7 +609,7 @@
           <span class="drp-days-pill">${days} d</span>
         </button>
         ${ui.drpOpen ? `
-          <div class="drp-popover" role="dialog" aria-label="Selector de rango de fechas">
+          <div class="drp-popover ${ui.drpJustOpened ? "drp-anim" : ""}" role="dialog" aria-label="Selector de rango de fechas">
             <div class="drp-body">
               <div class="drp-presets">
                 ${presets.map(p => `<button class="drp-preset-btn ${ui.dateFrom === p.from && ui.dateTo === p.to && !ui.drpDraftFrom ? "active" : ""}" data-drp-preset="${p.from}|${p.to}" type="button">${p.label}</button>`).join("")}
@@ -2224,7 +2225,7 @@
           <div class="mono xs" style="margin-top:6px;font-weight:600">${esc(t.seatLabel)} · #${esc(t.id)}</div>
         </div>
         <div style="display:flex;justify-content:center;padding:12px 0">
-          <div class="qr-grid" style="width:210px;height:210px;padding:12px;border-radius:16px;box-shadow:var(--shadow-md)">${qr.cells}</div>
+          <div class="qr-grid" data-qr-matrix="${esc(t.id)}" style="width:210px;height:210px;padding:12px;border-radius:16px;box-shadow:var(--shadow-md)">${qr.cells}</div>
         </div>
         <div class="stack-sm">
           ${qrBarHtml(6)}
@@ -2323,7 +2324,7 @@
                       <div class="xs muted">Toca el QR para ampliar en puerta</div>
                     </div>
                     <button class="qr-btn-trigger" data-open-qr="${t.id}" type="button" aria-label="Ampliar código QR">
-                      <div class="qr-grid" style="width:94px;height:94px;padding:5px">${qr.cells}</div>
+                      <div class="qr-grid" data-qr-matrix="${esc(t.id)}" style="width:94px;height:94px;padding:5px">${qr.cells}</div>
                     </button>
                   </div>
                   <div class="row-between" style="padding-top:10px;border-top:1px solid var(--border)">
@@ -3752,11 +3753,16 @@
   }
   initFlickeringGrid();
 
+  let lastRouteKey = "";
   function render() {
+    const routeKey = [state.sessionRole || "pub", ui.pubPage, ui.tab, ui.eventId || "", ui.orgPublicId || "", ui.fanPublicId || ""].join("|");
+    const isRouteChange = routeKey !== lastRouteKey;
+    lastRouteKey = routeKey;
     const isAuth = Boolean(state.sessionRole);
     const isWs = isAuth && state.sessionRole !== "fan";
     document.body.classList.toggle("krowd-auth-mode", isAuth);
     document.body.classList.toggle("krowd-ws-mode", isWs);
+    document.body.classList.toggle("krowd-no-enter", !isRouteChange);
     let html = "";
     if (!state.sessionRole) html = renderLanding();
     else if (state.sessionRole === "fan") html = renderFanShell();
@@ -4181,6 +4187,7 @@
       $("drpTrigger").onclick = (e) => {
         e.stopPropagation();
         ui.drpOpen = !ui.drpOpen;
+        ui.drpJustOpened = ui.drpOpen;
         if (ui.drpOpen) {
           ui.drpDraftFrom = null;
           ui.drpDraftTo = null;
@@ -4198,13 +4205,14 @@
           const [f, t] = b.dataset.drpPreset.split("|");
           ui.dateFrom = f; ui.dateTo = t;
           ui.drpDraftFrom = null; ui.drpDraftTo = null;
-          ui.drpOpen = false;
+          ui.drpOpen = false; ui.drpJustOpened = false;
           render();
         };
       });
       document.querySelectorAll("[data-drp-nav]").forEach(b => {
         b.onclick = (e) => {
           e.stopPropagation();
+          ui.drpJustOpened = false;
           const [y, m] = ui.drpMonth.split("-").map(Number);
           const dt = new Date(y, m - 1 + Number(b.dataset.drpNav), 1);
           ui.drpMonth = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
@@ -4214,6 +4222,7 @@
       document.querySelectorAll("[data-drp-day]").forEach(b => {
         b.onclick = (e) => {
           e.stopPropagation();
+          ui.drpJustOpened = false;
           const iso = b.dataset.drpDay;
           if (!ui.drpDraftFrom || (ui.drpDraftFrom && ui.drpDraftTo)) {
             ui.drpDraftFrom = iso;

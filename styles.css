@@ -169,7 +169,17 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 
 .view-enter {
-  animation: viewEnter 260ms var(--ease-out) both;
+  animation: viewEnter 220ms var(--ease-out) both;
+}
+
+body.krowd-no-enter .view-enter {
+  animation: none !important;
+}
+
+body.krowd-no-enter .reveal-up {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
 }
 
 /* Official Type-Only KROWD. Wordmark */
@@ -2684,6 +2694,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   border: 1px solid var(--border-strong);
   box-shadow: 0 20px 44px rgba(21, 19, 28, 0.16), 0 4px 12px rgba(21, 19, 28, 0.06);
   overflow: hidden;
+}
+
+.drp-popover.drp-anim {
   animation: fadeUp 0.16s var(--ease-out) both;
 }
 
