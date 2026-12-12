@@ -75,6 +75,10 @@
     anAdmPlan: "all",
     anArtEvId: "all",
     anEditMode: false,
+    anDirty: false,
+    anSnapshot: null,
+    anSnapshotScope: null,
+    openDd: null,
     anActiveView: { organizer: "v-general", admin: "v-general", artist: "v-general" },
     anWidgets: { gauge: true, spline: true, channels: true, heatmap: true, topList: true, table: true },
     qrTick: 0,
@@ -184,17 +188,49 @@
 
   function closeModal() { $("modalRoot").innerHTML = ""; }
 
-  function loginAs(roleId) {
+  function kDropdownHtml({ id, value, options, full = false, ariaLabel = "Seleccionar" }) {
+    const isOpen = ui.openDd === id;
+    const active = options.find(o => String(o.value) === String(value)) || options[0] || { label: "", meta: "" };
+    const chevSvg = `<svg class="k-dd-chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+    return `
+      <div class="k-dd ${isOpen ? "open" : ""} ${full ? "k-dd-full" : ""}" data-kdd-wrap="${esc(id)}">
+        <button class="k-dd-trigger" data-kdd-toggle="${esc(id)}" type="button" aria-haspopup="listbox" aria-expanded="${isOpen ? "true" : "false"}" aria-label="${esc(ariaLabel)}">
+          <span class="k-dd-trigger-label">${esc(active.label)}</span>
+          ${chevSvg}
+        </button>
+        ${isOpen ? `
+          <div class="k-dd-menu" role="listbox">
+            ${options.map(o => `
+              <button class="k-dd-opt ${String(o.value) === String(value) ? "selected" : ""}" data-kdd-id="${esc(id)}" data-kdd-val="${esc(o.value)}" role="option" type="button">
+                <span>${esc(o.label)}</span>
+                ${o.meta ? `<span class="k-dd-meta">${esc(o.meta)}</span>` : ""}
+              </button>
+            `).join("")}
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }
+
+  function loginAs(roleId, accountId) {
     const r = ROLE_CARDS.find(x => x.id === roleId);
     if (!r) return;
     state.sessionRole = roleId;
-    if (roleId === "fan") state.activeFanId = "fan-1";
+    if (roleId === "fan") state.activeFanId = accountId || "fan-1";
+    if (roleId === "organizer") state.activeOrgId = accountId || "org-1";
+    if (roleId === "artist") state.activeArtistId = accountId || "art-1";
+    if (roleId === "staff" && accountId) ui.staffEventId = accountId;
     ui.tab = r.defaultTab;
     ui.sub = "list";
     ui.eventId = null;
     ui.orgPublicId = null;
+    ui.artistPublicId = null;
     ui.fanPublicId = null;
     ui.momentId = null;
+    ui.anEditMode = false;
+    ui.anDirty = false;
+    ui.anSnapshot = null;
+    ui.openDd = null;
     save();
     closeModal();
     render();
@@ -204,103 +240,86 @@
     state.sessionRole = null;
     ui.eventId = null;
     ui.orgPublicId = null;
+    ui.artistPublicId = null;
+    ui.fanPublicId = null;
     ui.momentId = null;
+    ui.anEditMode = false;
+    ui.anDirty = false;
+    ui.anSnapshot = null;
+    ui.openDd = null;
     save();
     render();
   }
 
   function openLoginModal() {
-    openModal(`
-      <div class="stack">
-        <div class="row-between">
-          <h2>Entrar a KROWD</h2>
-          <button class="btn btn-ghost btn-sm" id="closeLoginM" type="button">Cerrar</button>
+    let selRole = "fan";
+    const accountsByRole = {
+      fan: ["fan-1", "fan-2", "fan-3", "fan-6", "fan-5"].map(id => {
+        const f = getFan(id), ti = getFanTierInfo(f);
+        return { value: f.id, label: f.name, meta: `${ti.name} · ${ti.badge}${f.privacy === "followers" ? " · Privado" : ""}` };
+      }),
+      organizer: state.organizers.map(o => ({ value: o.id, label: o.name, meta: `Plan ${getPlan(o.plan).name} · ${o.badge}` })),
+      artist: state.artists.slice(0, 4).map(a => ({ value: a.id, label: a.name, meta: a.genre })),
+      staff: [
+        { value: "evt-7", label: "Acceso Tribuna · CB Gràcia", meta: "Pavelló Nord" },
+        { value: "evt-1", label: "Puerta Principal · Sala Apolo", meta: "Mushka" }
+      ],
+      admin: [{ value: "admin-1", label: "Equipo KROWD", meta: "Superadmin" }]
+    };
+    let selAcc = accountsByRole.fan[0].value;
+    let ddOpen = false;
+    const renderLoginBody = () => {
+      const opts = accountsByRole[selRole] || [];
+      if (!opts.some(o => o.value === selAcc)) selAcc = opts[0]?.value || "";
+      const activeOpt = opts.find(o => o.value === selAcc) || opts[0];
+      const activeRoleObj = ROLE_CARDS.find(r => r.id === selRole);
+      const chevSvg = `<svg class="k-dd-chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+      openModal(`
+        <div class="stack">
+          <div class="row-between">
+            <div>
+              <h2>Iniciar sesión en KROWD</h2>
+              <p class="xs muted" style="margin-top:2px">Elige el tipo de perfil y la cuenta con la que quieres entrar.</p>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="closeLoginM" type="button">Cerrar</button>
+          </div>
+          <div class="row" style="gap:6px">
+            ${ROLE_CARDS.map(r => `<button class="btn btn-sm ${selRole === r.id ? "btn-primary" : ""}" data-lrole-tab="${r.id}" type="button">${esc(r.name)}</button>`).join("")}
+          </div>
+          <div class="xs secondary">${esc(activeRoleObj?.desc || "")}</div>
+          <div class="field">
+            <label>Cuenta de acceso</label>
+            <div class="k-dd k-dd-full ${ddOpen ? "open" : ""}">
+              <button class="k-dd-trigger" id="loginAccTrigger" type="button" aria-expanded="${ddOpen ? "true" : "false"}">
+                <span class="k-dd-trigger-label">${esc(activeOpt?.label || "")}</span>
+                <span class="row" style="gap:8px;flex-wrap:nowrap"><span class="k-dd-meta">${esc(activeOpt?.meta || "")}</span>${chevSvg}</span>
+              </button>
+              ${ddOpen ? `
+                <div class="k-dd-menu" role="listbox">
+                  ${opts.map(o => `
+                    <button class="k-dd-opt ${o.value === selAcc ? "selected" : ""}" data-lacc-val="${esc(o.value)}" type="button">
+                      <span>${esc(o.label)}</span>
+                      <span class="k-dd-meta">${esc(o.meta)}</span>
+                    </button>
+                  `).join("")}
+                </div>
+              ` : ""}
+            </div>
+          </div>
+          <button class="btn btn-primary" id="confirmLoginBtn" type="button">Entrar como ${esc(activeOpt?.label || activeRoleObj?.name || "")}</button>
         </div>
-        <div class="stack-sm">
-          ${ROLE_CARDS.map(r => `
-            <button class="role-entry" data-login-role="${r.id}" type="button">
-              <div>
-                <div style="font-weight:600">${esc(r.name)} <span class="muted small" style="font-weight:400">(${esc(r.who)})</span></div>
-                <div class="xs muted" style="margin-top:2px">${esc(r.desc)}</div>
-              </div>
-              <span class="small" style="color:var(--accent);font-weight:600">Entrar</span>
-            </button>
-          `).join("")}
-        </div>
-      </div>
-    `);
-    $("closeLoginM").onclick = closeModal;
-    document.querySelectorAll("[data-pub]").forEach(b => {
-      b.onclick = () => { ui.pubPage = b.dataset.pub; ui.eventId = null; ui.orgPublicId = null; ui.fanPublicId = null; window.scrollTo(0, 0); render(); };
-    });
-    const footerDocs = {
-      about: { title: "Sobre KROWD", body: `<p class="small secondary">KROWD es una plataforma de ticketing y comunidad nacida en Barcelona para devolver el control de las entradas a recintos, artistas y fans.</p><p class="small secondary">Combinamos acceso digital verificable, reventa regulada y programas de fidelidad transparentes en una experiencia diseñada para el uso diario.</p>` },
-      team: { title: "Equipo", body: `<div class="list-clean"><div class="list-row"><div><strong>Producto y Diseño</strong><div class="xs muted">Barcelona · Experiencia Fan y Organizadores</div></div><span class="tag">Core</span></div><div class="list-row"><div><strong>Ingeniería e Infraestructura</strong><div class="xs muted">Remoto UE · Ticketing, pagos y verificación</div></div><span class="tag">Core</span></div><div class="list-row"><div><strong>Alianzas con Recintos</strong><div class="xs muted">Barcelona / Madrid · Salas, teatros y clubes</div></div><span class="tag">Growth</span></div></div>` },
-      careers: { title: "Empleo (Careers)", body: `<p class="small secondary">Buscamos personas con obsesión por el producto limpio y la música, cultura y deporte en directo.</p><div class="list-clean"><div class="list-row"><div><strong>Senior Full-Stack Engineer (TypeScript / Next.js)</strong><div class="xs muted">Híbrido Barcelona · Jornada completa</div></div><span class="tag tag-accent">Abierta</span></div><div class="list-row"><div><strong>Product Designer (Design Systems & Mobile)</strong><div class="xs muted">Remoto UE · Jornada completa</div></div><span class="tag tag-accent">Abierta</span></div><div class="list-row"><div><strong>Venue Partnerships Lead</strong><div class="xs muted">Barcelona / Madrid · Jornada completa</div></div><span class="tag tag-accent">Abierta</span></div></div>` },
-      contact: { title: "Contacto", body: `<form class="stack" id="fContactForm">${floatInputHtml({ id: "fcMail", label: "Tu correo electrónico", type: "email", required: true })}<div class="field"><label for="fcMsg">Mensaje</label><textarea class="textarea" id="fcMsg" required placeholder="Cuéntanos en qué podemos ayudarte..."></textarea></div><div class="row-between"><span class="xs muted">hola@krowd.app · Respuesta en &lt; 24 h</span><button class="btn btn-primary btn-sm" type="submit">Enviar</button></div></form>` },
-      faqs: { title: "Preguntas frecuentes (FAQs)", body: `<div class="list-clean"><div class="list-row"><div class="stack-sm"><strong>¿Cómo funciona el código QR en la puerta?</strong><span class="xs secondary">Tu entrada genera un QR que rota cada 15 segundos y funciona incluso sin cobertura móvil.</span></div></div><div class="list-row"><div class="stack-sm"><strong>¿Puedo revender o ceder mi entrada si no puedo ir?</strong><span class="xs secondary">Sí, desde Mis entradas puedes listarla en la reventa oficial respetando las reglas del organizador o regalarla a un contacto.</span></div></div><div class="list-row"><div class="stack-sm"><strong>¿Cuándo se solicita verificación de identidad (KYC)?</strong><span class="xs secondary">Solo de forma progresiva: correo al registrarte, teléfono al comprar y documento únicamente en entradas nominales o cobros de reventa.</span></div></div></div>` },
-      help: { title: "Centro de ayuda", body: `<p class="small secondary">Resolvemos incidencias con entradas, abonos SeatShare, cobros de reventa y acceso de organizadores.</p><div class="list-clean"><div class="list-row"><span>Soporte Fans</span><strong class="mono small">soporte@krowd.app</strong></div><div class="list-row"><span>Urgencias día de evento (Organizadores)</span><strong class="mono small">24/7 en panel Pro / Enterprise</strong></div></div>` },
-      status: { title: "Estado del servicio", body: `<div class="list-clean"><div class="list-row"><span>Checkout y emisión de pases</span><span class="status-dot-pill status-dot-ok">Operativo</span></div><div class="list-row"><span>Validación QR en puerta (Staff)</span><span class="status-dot-pill status-dot-ok">Operativo</span></div><div class="list-row"><span>Mercado de reventa y SeatShare</span><span class="status-dot-pill status-dot-ok">Operativo</span></div><div class="list-row"><span>Liquidaciones y pagos</span><span class="status-dot-pill status-dot-ok">Operativo</span></div></div>` },
-      privacy: { title: "Política de privacidad", body: `<p class="small secondary">KROWD trata tus datos personales conforme al Reglamento General de Protección de Datos (RGPD) y la LOPDGDD. Únicamente recogemos los datos necesarios para emitir tus entradas, prevenir el fraude y gestionar pagos.</p><p class="small secondary">Puedes ejercer tus derechos de acceso, rectificación, portabilidad y supresión en cualquier momento desde Configuración o escribiendo a privacidad@krowd.app.</p>` },
-      cookies: { title: "Política y preferencias de cookies", body: `<div class="list-clean"><div class="list-row"><div><strong class="small">Cookies técnicas esenciales</strong><div class="xs muted">Necesarias para sesión, seguridad y preferencia de tema.</div></div><span class="status-dot-pill status-dot-ok">Siempre activas</span></div><div class="list-row"><div><strong class="small">Analítica agregada</strong><div class="xs muted">Ayuda a mejorar tiempos de carga sin rastreo publicitario.</div></div><input type="checkbox" checked/></div></div>` },
-      terms: { title: "Términos y condiciones", body: `<p class="small secondary">El uso de KROWD implica la aceptación de las reglas de compra, reventa controlada y acceso fijadas por cada organizador verificado. Las entradas no son reembolsables salvo cancelación oficial del evento, en cuyo caso se ejecuta la devolución automática.</p>` },
-      legal: { title: "Aviso legal", body: `<p class="small secondary">Titular: KROWD Technologies S.L. (en constitución) · Domicilio social: Barcelona, España · Contacto legal: legal@krowd.app.</p>` }
+      `);
+      $("closeLoginM").onclick = closeModal;
+      document.querySelectorAll("[data-lrole-tab]").forEach(b => {
+        b.onclick = () => { selRole = b.dataset.lroleTab; selAcc = (accountsByRole[selRole][0] || {}).value || ""; ddOpen = false; renderLoginBody(); };
+      });
+      $("loginAccTrigger").onclick = (e) => { e.stopPropagation(); ddOpen = !ddOpen; renderLoginBody(); };
+      document.querySelectorAll("[data-lacc-val]").forEach(b => {
+        b.onclick = () => { selAcc = b.dataset.laccVal; ddOpen = false; renderLoginBody(); };
+      });
+      $("confirmLoginBtn").onclick = () => loginAs(selRole, selAcc);
     };
-    document.querySelectorAll("[data-fdoc]").forEach(b => {
-      b.onclick = () => {
-        const doc = footerDocs[b.dataset.fdoc];
-        if (!doc) return;
-        openModal(`<div class="stack"><div class="row-between"><h2>${esc(doc.title)}</h2><button class="btn btn-ghost btn-sm" id="closeFdoc" type="button">Cerrar</button></div>${doc.body}</div>`);
-        $("closeFdoc").onclick = closeModal;
-        if ($("fContactForm")) $("fContactForm").onsubmit = (e) => { e.preventDefault(); closeModal(); toast("Mensaje enviado al equipo de KROWD."); };
-      };
-    });
-    document.querySelectorAll("[data-jump-cat]").forEach(b => {
-      b.onclick = () => { ui.pubPage = "events"; ui.category = b.dataset.jumpCat; ui.eventId = null; ui.orgPublicId = null; window.scrollTo(0, 0); render(); };
-    });
-    document.querySelectorAll("[data-resale-tab]").forEach(b => { b.onclick = () => { ui.resaleTab = b.dataset.resaleTab; render(); }; });
-    if ($("resaleSearch")) $("resaleSearch").oninput = (e) => { ui.resaleSearch = e.target.value; render(); $("resaleSearch")?.focus(); };
-    document.querySelectorAll("[data-rk-period]").forEach(b => { b.onclick = () => { ui.rkPeriod = b.dataset.rkPeriod; render(); }; });
-    document.querySelectorAll("[data-billing]").forEach(b => { b.onclick = () => { ui.billingCycle = b.dataset.billing; render(); }; });
-    const updateOrgCalcDom = () => {
-      const plans = state.platformConfig.plans;
-      const isAnnual = ui.billingCycle === "annual";
-      const calcTix = ui.orgCalcTickets;
-      const calcPx = ui.orgCalcPrice;
-      const calcVol = calcTix * calcPx;
-      const recPlan = calcTix <= 1000 ? plans[0] : (calcTix <= 15000 ? plans[1] : plans[2]);
-      const pPrice = recPlan.monthlyEur === 0 ? 0 : (isAnnual ? Math.round(recPlan.monthlyEur * 0.8) : recPlan.monthlyEur);
-      const krowdCost = Math.round(pPrice + calcVol * (recPlan.feePct / 100) + calcTix * recPlan.feeFixedEur);
-      const legacyCost = Math.round(calcVol * 0.10 + calcTix * 1.20);
-      const savedEur = Math.max(0, legacyCost - krowdCost);
-      if ($("calcRecBadge")) $("calcRecBadge").textContent = `Recomendado: ${recPlan.name}`;
-      if ($("calcTixVal")) $("calcTixVal").textContent = `${calcTix.toLocaleString("es-ES")} entradas`;
-      if ($("calcPxVal")) $("calcPxVal").textContent = `${calcPx} €`;
-      if ($("calcVolVal")) $("calcVolVal").textContent = `${calcVol.toLocaleString("es-ES")} €`;
-      if ($("calcPlanLabel")) $("calcPlanLabel").textContent = `Coste total KROWD (${recPlan.name})`;
-      if ($("calcCostVal")) $("calcCostVal").textContent = `${krowdCost.toLocaleString("es-ES")} €/mes`;
-      if ($("calcSaveVal")) $("calcSaveVal").textContent = `+${savedEur.toLocaleString("es-ES")} €/mes`;
-      if ($("orgCalcTix")) $("orgCalcTix").style.setProperty("--pct", `${(((calcTix - 200) / (20000 - 200)) * 100).toFixed(1)}%`);
-      if ($("orgCalcPrice")) $("orgCalcPrice").style.setProperty("--pct", `${(((calcPx - 10) / (80 - 10)) * 100).toFixed(1)}%`);
-    };
-    if ($("orgCalcTix")) $("orgCalcTix").oninput = (e) => { ui.orgCalcTickets = Number(e.target.value); updateOrgCalcDom(); };
-    if ($("orgCalcPrice")) $("orgCalcPrice").oninput = (e) => { ui.orgCalcPrice = Number(e.target.value); updateOrgCalcDom(); };
-    document.querySelectorAll("[data-pgc-group]").forEach(row => {
-      row.onclick = () => {
-        const id = row.dataset.pgcGroup;
-        ui.pgcCollapsed[id] = !ui.pgcCollapsed[id];
-        render();
-      };
-    });
-    if ($("pgcToggleAll")) $("pgcToggleAll").onclick = () => {
-      const ids = ["g-sales", "g-resale", "g-community", "g-finance"];
-      const allClosed = ids.every(id => ui.pgcCollapsed[id]);
-      ids.forEach(id => { ui.pgcCollapsed[id] = !allClosed; });
-      render();
-    };
-    document.querySelectorAll("[data-prof-tab]").forEach(b => { b.onclick = () => { ui.profTab = b.dataset.profTab; render(); }; });
-    if ($("newsletterForm")) $("newsletterForm").onsubmit = (e) => { e.preventDefault(); const v = ($("nlEmail")?.value || "").trim(); if (v) { $("nlEmail").value = ""; toast(`Suscrito ${v} a la lista de preventas KROWD.`); } };
-    document.querySelectorAll("[data-login-role]").forEach(b => { b.onclick = () => loginAs(b.dataset.loginRole); });
+    renderLoginBody();
   }
 
   function posterClass(cat) {
@@ -2647,7 +2666,6 @@
           <div class="stack-sm" style="align-items:flex-end">
             <div class="row">
               ${!isMe ? `<button class="btn ${isFollowing ? "" : "btn-primary"} btn-sm" data-follow-fan="${u.id}" type="button">${isFollowing ? "Siguiendo" : "Seguir"}</button>` : `<span class="tag tag-ok">Tu perfil</span>`}
-              ${!isMe ? `<button class="btn btn-ghost btn-sm" data-switch-fan="${u.id}" type="button">Probar como ${esc(u.name.split(" ")[0])}</button>` : ""}
             </div>
             <div class="prof-stats-compact" aria-label="Resumen de actividad">
               <span class="prof-stat-chip"><strong>${u.eventsAttended}</strong> asistencias</span>
@@ -3132,12 +3150,6 @@
             <p class="secondary" style="max-width:56ch">${esc(f.bio || "")}</p>
             ${(f.tags && f.tags.length) ? `<div class="row" style="gap:8px">${f.tags.map((tg, idx) => `<span class="tag ${idx % 2 === 1 ? "tag-sky" : ""}">${esc(tg)}</span>`).join("")}</div>` : ""}
             <div class="row" style="gap:10px;padding-top:4px">
-              <select class="select" id="fanAccountSel" aria-label="Cambiar perfil de prueba" style="width:auto;height:36px;font-size:0.84rem">
-                ${demoFans.map(df => {
-                  const di = getFanTierInfo(df);
-                  return `<option value="${df.id}" ${df.id === f.id ? "selected" : ""}>Ver como: ${esc(df.name)} (${esc(di.badge)})</option>`;
-                }).join("")}
-              </select>
               <button class="btn btn-sm" id="openSettingsBtn" type="button" aria-label="Configuración">${gearSvg}<span>Configuración</span></button>
             </div>
           </div>
@@ -3546,7 +3558,15 @@
       return `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3 4"/><text x="${padL - 8}" y="${Number(y) + 3}" text-anchor="end" fill="var(--ink-muted)" font-size="10" font-family="JetBrains Mono,monospace">${txt}</text>`;
     }).join("");
     const xLabels = labels.map((lb, i) => `<text x="${pC[i].x}" y="${h - 8}" text-anchor="middle" fill="var(--ink-muted)" font-size="10" font-family="JetBrains Mono,monospace">${esc(lb)}</text>`).join("");
-    const tipW = 104, tipX = Math.max(padL, Math.min(w - padR - tipW, peakPt.x - tipW / 2)), tipY = Math.max(4, peakPt.y - 38);
+    const colW = labels.length > 1 ? plotW / (labels.length - 1) : plotW;
+    const hitBands = pC.map((pt, i) => {
+      const pv = pP[i] ? pP[i].v : 0;
+      const diff = pv ? `${pt.v >= pv ? "+" : ""}${Math.round(((pt.v - pv) / pv) * 100)}%` : "";
+      const tipTxt = `${labels[i]} · Actual: ${pt.v.toLocaleString("es-ES")} ${unit}${showPrev && pv ? ` · Anterior: ${pv.toLocaleString("es-ES")} ${unit} (${diff})` : ""}`;
+      const hx = Math.max(padL, pt.x - colW / 2);
+      const hw = Math.min(w - padR - hx, colW);
+      return `<rect class="an-spline-hit" x="${hx.toFixed(1)}" y="${padT}" width="${Math.max(12, hw).toFixed(1)}" height="${plotH}" data-an-tip="${esc(tipTxt)}" data-spline-idx="${i}"/>`;
+    }).join("");
     return `
       <div class="an-spline-wrap">
         <svg class="an-spline-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Curva de evolución">
@@ -3560,11 +3580,8 @@
           ${areaC ? `<path d="${areaC}" fill="url(#kSplineGrad)"/>` : ""}
           ${showPrev ? `<path d="${smoothPath(pP)}" fill="none" stroke="var(--secondary-deep)" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round"/>` : ""}
           <path d="${dC}" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round"/>
-          ${pC.map((pt, i) => `<circle class="an-spline-dot" cx="${pt.x}" cy="${pt.y}" r="${i === peakIdx ? 5 : 3.2}" fill="${i === peakIdx ? "var(--accent)" : "var(--bg-surface)"}" stroke="var(--accent)" stroke-width="2"><title>${esc(labels[i])}: ${pt.v.toLocaleString("es-ES")} ${unit}</title></circle>`).join("")}
-          <g transform="translate(${tipX.toFixed(1)}, ${tipY.toFixed(1)})">
-            <rect width="${tipW}" height="28" rx="8" fill="#15131C"/>
-            <text x="${tipW / 2}" y="18" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700" font-family="JetBrains Mono,monospace">${peakPt.v.toLocaleString("es-ES")} ${unit}</text>
-          </g>
+          ${pC.map((pt, i) => `<circle class="an-spline-dot" data-spline-dot="${i}" cx="${pt.x}" cy="${pt.y}" r="${i === peakIdx ? 5 : 3.5}" fill="${i === peakIdx ? "var(--accent)" : "var(--bg-surface)"}" stroke="var(--accent)" stroke-width="2"/>`).join("")}
+          ${hitBands}
           ${xLabels}
         </svg>
       </div>
@@ -3589,7 +3606,8 @@
           ${days.map((d, ci) => {
             const lvl = Math.max(1, Math.min(4, ((matrix[ri][ci] + seedOffset + ci) % 4) + 1));
             const est = lvl * 28 + ri * 7 + ci * 4;
-            return `<div class="an-hm-cell an-hm-lvl-${lvl}" title="${d} ${sl}: ${est} operaciones"></div>`;
+            const conv = (2.4 + lvl * 1.1).toFixed(1).replace(".", ",");
+            return `<div class="an-hm-cell an-hm-lvl-${lvl}" data-an-tip="${d} ${sl} · ${est} entradas · Conv. ${conv}%"></div>`;
           }).join("")}
         `).join("")}
       </div>
@@ -3705,7 +3723,8 @@
           const cat = AN_PANEL_CATALOG.find(c => c.id === pid);
           view.items.push({ id: pid, span: cat ? cat.defaultSpan : 6, fields: {} });
         }
-        save(); render(); openPanelLibraryModal(scope, policy);
+        if (ui.anEditMode) ui.anDirty = true; else save();
+        render(); openPanelLibraryModal(scope, policy);
       };
     });
   }
@@ -3736,8 +3755,61 @@
     $("closeFldM").onclick = closeModal;
     $("doneFldM").onclick = closeModal;
     document.querySelectorAll("[data-fld-toggle]").forEach(cb => {
-      cb.onchange = () => { item.fields[cb.dataset.fldToggle] = cb.checked; save(); render(); openPanelFieldsModal(scope, policy, pid); };
+      cb.onchange = () => { item.fields[cb.dataset.fldToggle] = cb.checked; if (ui.anEditMode) ui.anDirty = true; else save(); render(); openPanelFieldsModal(scope, policy, pid); };
     });
+  }
+
+  function openUnsavedAlertModal(onContinue) {
+    const sc = ui.anSnapshotScope || (state.sessionRole === "admin" ? "admin" : (state.sessionRole === "artist" ? "artist" : "organizer"));
+    const pol = getAnalyticsPolicy(sc, sc === "organizer" ? getOrg() : null);
+    $("modalRoot").innerHTML = `
+      <div class="k-apple-backdrop" id="appleAlertBg" role="alertdialog" aria-modal="true" aria-labelledby="appleAlertTitle">
+        <div class="k-apple-alert">
+          <div class="k-apple-head">
+            <div class="k-apple-title" id="appleAlertTitle">¿Guardar cambios en la vista?</div>
+            <div class="k-apple-desc">Has modificado el orden, tamaño o métricas de los paneles. Si sales ahora sin guardar, se perderán estos cambios.</div>
+          </div>
+          <div class="k-apple-btns">
+            <button class="k-apple-btn k-apple-btn-primary" id="appleAlertSave" type="button">Guardar</button>
+            <button class="k-apple-btn k-apple-btn-danger" id="appleAlertDiscard" type="button">Descartar</button>
+            <button class="k-apple-btn k-apple-btn-neutral" id="appleAlertCancel" type="button">Cancelar</button>
+          </div>
+        </div>
+      </div>
+    `;
+    $("appleAlertSave").onclick = () => {
+      ui.anDirty = false;
+      ui.anEditMode = false;
+      ui.anSnapshot = null;
+      save();
+      closeModal();
+      toast("Vista guardada correctamente.");
+      if (onContinue) onContinue();
+    };
+    $("appleAlertDiscard").onclick = () => {
+      if (ui.anSnapshot && state.anViews && state.anViews[sc]) {
+        const snap = JSON.parse(ui.anSnapshot);
+        const idx = state.anViews[sc].findIndex(v => v.id === snap.id);
+        if (idx >= 0) state.anViews[sc][idx] = snap;
+      }
+      ui.anDirty = false;
+      ui.anEditMode = false;
+      ui.anSnapshot = null;
+      closeModal();
+      toast("Cambios descartados.");
+      if (onContinue) onContinue();
+    };
+    $("appleAlertCancel").onclick = closeModal;
+    $("appleAlertBg").onclick = (e) => { if (e.target.id === "appleAlertBg") closeModal(); };
+  }
+
+  function guardUnsavedAnalytics(nextFn) {
+    if (ui.anEditMode && ui.anDirty) {
+      openUnsavedAlertModal(nextFn);
+      return;
+    }
+    if (ui.anEditMode) { ui.anEditMode = false; ui.anSnapshot = null; }
+    nextFn();
   }
 
   function renderAnViewsHeader(scope, policy) {
@@ -3763,7 +3835,7 @@
             <button class="btn btn-ghost btn-sm" id="renAnViewBtn" data-an-scope="${scope}" type="button">Renombrar</button>
             ${views.length > 1 ? `<button class="btn btn-ghost btn-sm" id="delAnViewBtn" data-an-scope="${scope}" type="button" style="color:var(--danger)">Borrar vista</button>` : ""}
           ` : ""}
-          <button class="btn btn-sm ${ui.anEditMode ? "btn-primary" : ""}" id="toggleAnEditBtn" type="button">${ui.anEditMode ? "✓ Listo" : "Editar paneles"}</button>
+          <button class="btn btn-sm ${ui.anEditMode ? "btn-primary" : ""}" id="toggleAnEditBtn" data-an-scope="${scope}" type="button">${ui.anEditMode ? (ui.anDirty ? "✓ Guardar cambios" : "✓ Listo") : "Editar paneles"}</button>
         </div>
       </div>
     `;
@@ -3813,7 +3885,15 @@
 
   function renderOrganizerApp() {
     const org = getOrg();
-    const sel = `<select class="select" id="orgSel" style="height:36px;font-size:0.86rem">${state.organizers.map(o => `<option value="${o.id}" ${o.id === org.id ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select>`;
+    const sel = `
+      <div class="ws-identity-card">
+        <img class="avatar avatar-sm" src="${orgImage(org)}" alt="${esc(org.name)}"/>
+        <div style="min-width:0">
+          <div class="small name-with-badge" style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(org.name)} ${tierBadgeHtml(org.badge, { size: "sm" })}</div>
+          <div class="xs muted">Plan ${esc(getPlan(org.plan).name)}</div>
+        </div>
+      </div>
+    `;
     const nav = [
       { id: "org-overview", label: "Resumen" },
       { id: "org-analytics", label: "Analítica y finanzas" },
@@ -4030,16 +4110,29 @@
         ${renderAnViewsHeader("organizer", policy)}
         <div class="an-toolbar">
           <div class="an-toolbar-group">
-            <select class="an-select" id="anOrgEvSel" aria-label="Filtrar por evento">
-              <option value="all" ${ui.anOrgEvId === "all" ? "selected" : ""}>Todos los eventos (${allEvs.length})</option>
-              ${allEvs.map(ev => `<option value="${ev.id}" ${ui.anOrgEvId === ev.id ? "selected" : ""}>${esc(ev.title)}</option>`).join("")}
-            </select>
-            <select class="an-select" id="anOrgChSel" aria-label="Filtrar por canal">
-              <option value="all" ${ui.anOrgChannel === "all" ? "selected" : ""}>Todos los canales</option>
-              <option value="primary" ${ui.anOrgChannel === "primary" ? "selected" : ""}>Venta primaria</option>
-              <option value="resale" ${ui.anOrgChannel === "resale" ? "selected" : ""}>Reventa oficial</option>
-              <option value="seatshare" ${ui.anOrgChannel === "seatshare" ? "selected" : ""}>SeatShare / Abonos</option>
-            </select>
+            ${kDropdownHtml({
+              id: "anOrgEvSel",
+              value: ui.anOrgEvId,
+              ariaLabel: "Filtrar por evento",
+              options: [
+                { value: "all", label: "Todos los eventos", meta: `${allEvs.length} ev.` },
+                ...allEvs.map(ev => {
+                  const s = ev.ticketTypes.reduce((a, b) => a + b.sold, 0), q = Math.max(1, ev.ticketTypes.reduce((a, b) => a + b.quota, 0));
+                  return { value: ev.id, label: ev.title, meta: `${Math.round((s / q) * 100)}%` };
+                })
+              ]
+            })}
+            ${kDropdownHtml({
+              id: "anOrgChSel",
+              value: ui.anOrgChannel,
+              ariaLabel: "Filtrar por canal",
+              options: [
+                { value: "all", label: "Todos los canales", meta: "100%" },
+                { value: "primary", label: "Venta primaria", meta: "68%" },
+                { value: "resale", label: "Reventa oficial", meta: "21%" },
+                { value: "seatshare", label: "SeatShare / Abonos", meta: "11%" }
+              ]
+            })}
           </div>
           <div class="an-toolbar-group">
             ${dateRangePickerHtml()}
@@ -4151,7 +4244,17 @@
 
   function renderArtistApp() {
     const art = getArtist();
-    const sel = `<select class="select" id="artSel" style="height:36px;font-size:0.86rem">${state.artists.map(a => `<option value="${a.id}" ${a.id === art.id ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select>`;
+    const sel = `
+      <div class="ws-identity-card">
+        ${art.id === "art-1"
+          ? `<img class="avatar avatar-sm" src="./assets/event-music-1.jpg" alt="${esc(art.name)}"/>`
+          : `<span class="avatar avatar-sm avatar-initials" style="background:#CBB8FF;color:#17151F">${esc(art.name.split(" ").slice(0, 2).map(w => w[0]).join("").toUpperCase())}</span>`}
+        <div style="min-width:0">
+          <div class="small name-with-badge" style="font-weight:700">${esc(art.name)} ${tierBadgeHtml(art.badge || "Gold", { size: "sm" })}</div>
+          <div class="xs muted">${esc(art.genre)}</div>
+        </div>
+      </div>
+    `;
     const nav = [
       { id: "art-splits", label: "Eventos y reparto" },
       { id: "art-analytics", label: "Analítica e ingresos" },
@@ -4169,58 +4272,87 @@
       const myEarn = Math.round(grossAll * ((sp0.primaryPct || 60) / 100));
       const myRoy = Math.round(grossAll * 0.045);
       const ser = rangeSeries(Math.max(900, myEarn + myRoy), ui.dateFrom, ui.dateTo);
-      const w = ui.anWidgets;
       const topFans = [...state.fans].sort((a, b) => b.eventsAttended - a.eventsAttended).slice(0, 4);
-      body = `
-        <div class="page-head">
-          <div><h1>Analítica e ingresos</h1><p class="small muted" style="margin-top:2px">Reparto de entradas, royalties de reventa y comunidad activa de ${esc(art.name)}.</p></div>
-          <div class="row">
-            <button class="btn btn-sm" id="openWdgBtn" data-an-scope="artist" type="button">+ Añadir panel</button>
-            <button class="btn btn-sm file-btn" id="artCsv" type="button">${fileIconSvg("csv")}<span>CSV</span></button>
-          </div>
-        </div>
-        <div class="an-toolbar">
-          <div class="an-toolbar-group">
-            <select class="an-select" id="anArtEvSel" aria-label="Filtrar por evento">
-              <option value="all" ${ui.anArtEvId === "all" ? "selected" : ""}>Todos mis eventos (${artEvs.length})</option>
-              ${artEvs.map(ev => `<option value="${ev.id}" ${ui.anArtEvId === ev.id ? "selected" : ""}>${esc(ev.title)}</option>`).join("")}
-            </select>
-          </div>
-          <div class="an-toolbar-group">
-            ${dateRangePickerHtml()}
-            <label class="row small" style="gap:6px"><input type="checkbox" id="anCmp" ${ui.compare ? "checked" : ""}/>Comparar</label>
-          </div>
-        </div>
-        ${w.gauge !== false ? `
-          <section class="an-hero-gauge">
-            <div class="an-hero-side">
-              <span class="an-hero-kicker">Tus ingresos estimados (Split ${sp0.primaryPct || 60}%)</span>
-              <div class="an-hero-big">${eur(Math.round(myEarn * ser.f))}</div>
-              <span class="an-hero-pill pos">↑ +22,4% vs gira anterior</span>
-              <div class="xs" style="color:#B3AEC2">${art.followers.toLocaleString("es-ES")} seguidores verificados</div>
-            </div>
-            ${anRadialGaugeSvg(91, "Asistencia real", "0%", "100%")}
-            <div class="an-hero-side right">
-              <span class="an-hero-kicker">Royalties de reventa</span>
-              <div class="an-hero-big">${eur(Math.round(myRoy * ser.f))}</div>
-              <span class="an-hero-pill">Split secundario ${sp0.secondaryPct || 5}%</span>
-              <div class="xs" style="color:#B3AEC2">Cobro directo sin intermediarios</div>
-            </div>
-          </section>
-        ` : ""}
-        <div class="an-bento-grid">
-          ${w.spline !== false ? `
-            <div class="an-card an-span-7">
+      const policy = getAnalyticsPolicy("artist", null);
+      const activeView = getActiveAnView("artist", policy);
+      const editing = ui.anEditMode;
+      const renderArtPanel = (item) => {
+        const fl = item.fields || {};
+        if (item.id === "gauge") {
+          return `
+            <section class="an-hero-gauge">
+              ${fl.leftKpi !== false ? `
+                <div class="an-hero-side">
+                  <span class="an-hero-kicker">Tus ingresos estimados (Split ${sp0.primaryPct || 60}%)</span>
+                  <div class="an-hero-big">${eur(Math.round(myEarn * ser.f))}</div>
+                  ${fl.trendPill !== false ? `<span class="an-hero-pill pos">↑ +22,4% vs gira anterior</span>` : ""}
+                  <div class="xs" style="color:#B3AEC2">${art.followers.toLocaleString("es-ES")} seguidores verificados</div>
+                </div>
+              ` : `<div></div>`}
+              ${anRadialGaugeSvg(91, "Asistencia real", "0%", "100%")}
+              ${fl.rightKpi !== false ? `
+                <div class="an-hero-side right">
+                  <span class="an-hero-kicker">Royalties de reventa</span>
+                  <div class="an-hero-big">${eur(Math.round(myRoy * ser.f))}</div>
+                  ${fl.trendPill !== false ? `<span class="an-hero-pill">Split secundario ${sp0.secondaryPct || 5}%</span>` : ""}
+                  <div class="xs" style="color:#B3AEC2">Cobro directo sin intermediarios</div>
+                </div>
+              ` : `<div></div>`}
+            </section>
+          `;
+        }
+        if (item.id === "kpis") {
+          const cards = [
+            fl.gross !== false ? kpiCardHtml({ label: "Ingresos primaria", val: eur(Math.round(myEarn * ser.f)), trend: "+22,4%", positive: true, icon: mobIconSvg("analytics"), pts: ser.curr }) : "",
+            fl.resale !== false ? kpiCardHtml({ label: "Royalties reventa", val: eur(Math.round(myRoy * ser.f)), trend: "+14,1%", positive: true, icon: mobIconSvg("resale"), pts: [14, 18, 22, 29] }) : "",
+            fl.retention !== false ? kpiCardHtml({ label: "Seguidores", val: art.followers.toLocaleString("es-ES"), trend: "+8,6%", positive: true, icon: mobIconSvg("community"), pts: [60, 68, 75, 84] }) : "",
+            fl.tickets !== false ? kpiCardHtml({ label: "Eventos en cartera", val: String(evs.length), sub: "Activos y pasados", icon: mobIconSvg("tickets"), pts: [1, 2, 3, evs.length] }) : ""
+          ].filter(Boolean);
+          return `<div class="kpi-grid" style="margin:0">${cards.join("")}</div>`;
+        }
+        if (item.id === "spline") {
+          return `
+            <div class="an-card" style="height:100%">
               <div class="row-between"><h3>Evolución de tus liquidaciones</h3><span class="xs muted">${esc(ser.label)}</span></div>
               ${anDualSplineSvg(ser.labels, ser.curr, ser.prev, ui.compare, "€")}
             </div>
-          ` : ""}
-          ${w.topList !== false ? `
-            <div class="an-card an-span-5">
+          `;
+        }
+        if (item.id === "heatmap") {
+          return `<div class="an-card" style="height:100%"><div class="row-between"><div><h3>Picos de compra de tus fans</h3><div class="xs muted">Franjas de mayor actividad</div></div><span class="tag tag-sky">Vie–Sáb 20h</span></div>${anHeatmapHtml(3)}</div>`;
+        }
+        if (item.id === "channels") {
+          return `
+            <div class="an-card" style="height:100%">
+              <div class="row-between"><h3>Origen de tus ingresos</h3><span class="mono xs muted">Split automático</span></div>
+              <div class="an-seg-bar">
+                <div class="an-seg-piece an-seg-c1" style="width:78%" data-an-tip="Venta primaria: 78% (${eur(Math.round(myEarn * ser.f))})"></div>
+                <div class="an-seg-piece an-seg-c2" style="width:16%" data-an-tip="Royalties reventa: 16% (${eur(Math.round(myRoy * ser.f))})"></div>
+                <div class="an-seg-piece an-seg-c3" style="width:6%" data-an-tip="Momentos coleccionables: 6%"></div>
+              </div>
+              <div class="row xs muted" style="gap:16px">
+                <span class="row" style="gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:var(--accent)"></span>Primaria <strong>78%</strong></span>
+                <span class="row" style="gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:var(--secondary-deep)"></span>Reventa <strong>16%</strong></span>
+                <span class="row" style="gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:#15803D"></span>Momentos <strong>6%</strong></span>
+              </div>
+            </div>
+          `;
+        }
+        if (item.id === "funnel") {
+          return renderAnFunnelCard([
+            { label: "Seguidores notificados", val: art.followers, pct: 100 },
+            { label: "Visitas a preventa", val: Math.round(art.followers * 0.42), pct: 42 },
+            { label: "Entradas compradas", val: Math.round(art.followers * 0.16), pct: 16 },
+            { label: "Asistencia validada", val: Math.round(art.followers * 0.145), pct: 15 }
+          ], fl.showWaitlist !== false);
+        }
+        if (item.id === "topList") {
+          return `
+            <div class="an-card" style="height:100%">
               <div class="row-between"><h3>Top superfans de ${esc(art.name)}</h3><span class="xs muted">Recurrencia</span></div>
               <div>
                 ${topFans.map((tf, i) => `
-                  <div class="an-ring-row">
+                  <div class="an-ring-row" data-an-tip="${esc(tf.name)} · ${tf.eventsAttended} directos · Índice ${92 - i * 9}%">
                     <div class="row" style="gap:10px;flex-wrap:nowrap">
                       ${fanAvatarHtml(tf, "avatar-sm")}
                       <div><div class="small name-with-badge" style="font-weight:600">${esc(tf.name)} ${tierBadgeHtml(fanTierBadge(tf), { size: "sm" })}</div><div class="xs muted">${tf.eventsAttended} directos · ${esc(getFanTierInfo(tf).name)}</div></div>
@@ -4230,7 +4362,57 @@
                 `).join("")}
               </div>
             </div>
-          ` : ""}
+          `;
+        }
+        return `
+          <div class="an-card" style="height:100%">
+            <h3>Liquidaciones por evento (${evs.length})</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Evento</th><th>Fecha</th><th>Split primaria</th><th style="text-align:right">Tu parte estimada</th></tr></thead>
+                <tbody>
+                  ${evs.map(ev => {
+                    const gr = ev.ticketTypes.reduce((a, b) => a + b.sold * b.price, 0);
+                    return `<tr><td><strong>${esc(ev.title)}</strong></td><td class="mono xs muted">${esc(ev.date)}</td><td class="mono small">${sp0.primaryPct || 60}%</td><td class="mono small" style="text-align:right"><strong>${eur(Math.round(gr * ((sp0.primaryPct || 60) / 100)))}</strong></td></tr>`;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      };
+      body = `
+        <div class="page-head">
+          <div><h1>Analítica e ingresos</h1><p class="small muted" style="margin-top:2px">Reparto de entradas, royalties de reventa y comunidad activa de ${esc(art.name)}.</p></div>
+          <div class="row">
+            <button class="btn btn-sm" id="openWdgBtn" data-an-scope="artist" type="button">+ Añadir panel</button>
+            <button class="btn btn-sm file-btn" id="artCsv" type="button">${fileIconSvg("csv")}<span>CSV</span></button>
+          </div>
+        </div>
+        ${renderAnViewsHeader("artist", policy)}
+        <div class="an-toolbar">
+          <div class="an-toolbar-group">
+            ${kDropdownHtml({
+              id: "anArtEvSel",
+              value: ui.anArtEvId,
+              ariaLabel: "Filtrar por evento",
+              options: [
+                { value: "all", label: "Todos mis eventos", meta: `${artEvs.length} ev.` },
+                ...artEvs.map(ev => ({ value: ev.id, label: ev.title, meta: ev.date }))
+              ]
+            })}
+          </div>
+          <div class="an-toolbar-group">
+            ${dateRangePickerHtml()}
+            <label class="row small" style="gap:6px"><input type="checkbox" id="anCmp" ${ui.compare ? "checked" : ""}/>Comparar</label>
+          </div>
+        </div>
+        <div class="an-bento-grid ${editing ? "is-editing" : ""}" data-an-grid="artist">
+          ${activeView.items.map((item, idx) => wrapAnPanel(item, idx, activeView.items.length, editing, "artist", renderArtPanel(item))).join("")}
+          <button class="an-add-widget-card an-span-12" id="addWdgSlotBtn" data-an-scope="artist" type="button">
+            <span class="an-add-plus">+</span>
+            <span class="small" style="font-weight:600">Añadir o quitar paneles en «${esc(activeView.name)}» (${activeView.items.length}/${AN_PANEL_CATALOG.length})</span>
+          </button>
         </div>
       `;
     } else if (ui.tab === "art-splits") {
@@ -4445,16 +4627,26 @@
         ${renderAnViewsHeader("admin", policy)}
         <div class="an-toolbar">
           <div class="an-toolbar-group">
-            <select class="an-select" id="anAdmOrgSel" aria-label="Filtrar por organizador">
-              <option value="all" ${ui.anAdmOrgId === "all" ? "selected" : ""}>Todos los organizadores (${state.organizers.length})</option>
-              ${state.organizers.map(o => `<option value="${o.id}" ${ui.anAdmOrgId === o.id ? "selected" : ""}>${esc(o.name)}</option>`).join("")}
-            </select>
-            <select class="an-select" id="anAdmPlanSel" aria-label="Filtrar por plan">
-              <option value="all" ${ui.anAdmPlan === "all" ? "selected" : ""}>Todos los planes</option>
-              <option value="free" ${ui.anAdmPlan === "free" ? "selected" : ""}>Plan Free</option>
-              <option value="pro" ${ui.anAdmPlan === "pro" ? "selected" : ""}>Plan Pro</option>
-              <option value="enterprise" ${ui.anAdmPlan === "enterprise" ? "selected" : ""}>Plan Enterprise</option>
-            </select>
+            ${kDropdownHtml({
+              id: "anAdmOrgSel",
+              value: ui.anAdmOrgId,
+              ariaLabel: "Filtrar por organizador",
+              options: [
+                { value: "all", label: "Todos los organizadores", meta: `${state.organizers.length} orgs` },
+                ...state.organizers.map(o => ({ value: o.id, label: o.name, meta: `Plan ${getPlan(o.plan).name}` }))
+              ]
+            })}
+            ${kDropdownHtml({
+              id: "anAdmPlanSel",
+              value: ui.anAdmPlan,
+              ariaLabel: "Filtrar por plan",
+              options: [
+                { value: "all", label: "Todos los planes", meta: `${state.organizers.length}` },
+                { value: "free", label: "Plan Free", meta: "0 €/mes" },
+                { value: "pro", label: "Plan Pro", meta: "99 €/mes" },
+                { value: "enterprise", label: "Plan Enterprise", meta: "490 €/mes" }
+              ]
+            })}
           </div>
           <div class="an-toolbar-group">
             ${dateRangePickerHtml()}
@@ -4725,8 +4917,8 @@
     if ($("openLoginBtn")) $("openLoginBtn").onclick = openLoginModal;
     if ($("openLoginFooter")) $("openLoginFooter").onclick = openLoginModal;
     if ($("heroEnterBtn")) $("heroEnterBtn").onclick = openLoginModal;
-    if ($("logoutBtn")) $("logoutBtn").onclick = () => { ui.userMenuOpen = false; logout(); };
-    document.querySelectorAll("[data-ws-logout], [data-prof-logout]").forEach(b => { b.onclick = () => { ui.userMenuOpen = false; logout(); }; });
+    if ($("logoutBtn")) $("logoutBtn").onclick = () => guardUnsavedAnalytics(() => { ui.userMenuOpen = false; logout(); });
+    document.querySelectorAll("[data-ws-logout], [data-prof-logout]").forEach(b => { b.onclick = () => guardUnsavedAnalytics(() => { ui.userMenuOpen = false; logout(); }); });
     document.querySelectorAll("[data-set-theme]").forEach(b => {
       b.onclick = (e) => switchTheme(b.dataset.setTheme, e);
     });
@@ -4950,7 +5142,7 @@
       }
     }
 
-    document.querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => { ui.tab = b.dataset.tab; ui.sub = "list"; ui.eventId = null; ui.orgPublicId = null; ui.artistPublicId = null; ui.fanPublicId = null; ui.momentId = null; ui.notifOpen = false; render(); }; });
+    document.querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => guardUnsavedAnalytics(() => { ui.tab = b.dataset.tab; ui.sub = "list"; ui.eventId = null; ui.orgPublicId = null; ui.artistPublicId = null; ui.fanPublicId = null; ui.momentId = null; ui.notifOpen = false; ui.openDd = null; render(); }); });
     document.querySelectorAll("[data-sub]").forEach(b => { b.onclick = () => { ui.sub = b.dataset.sub; render(); }; });
     document.querySelectorAll("[data-cat]").forEach(b => { b.onclick = () => { ui.category = b.dataset.cat; render(); }; });
     if ($("evSearch")) $("evSearch").oninput = (e) => { ui.search = e.target.value; render(); $("evSearch")?.focus(); };
@@ -5532,12 +5724,91 @@
     if ($("anAdmOrgSel")) $("anAdmOrgSel").onchange = (e) => { ui.anAdmOrgId = e.target.value; render(); };
     if ($("anAdmPlanSel")) $("anAdmPlanSel").onchange = (e) => { ui.anAdmPlan = e.target.value; render(); };
     if ($("anArtEvSel")) $("anArtEvSel").onchange = (e) => { ui.anArtEvId = e.target.value; render(); };
+    // Custom Pill Dropdowns (kDropdownHtml)
+    document.querySelectorAll("[data-kdd-toggle]").forEach(btn => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.kddToggle;
+        ui.openDd = ui.openDd === id ? null : id;
+        render();
+      };
+    });
+    document.querySelectorAll("[data-kdd-val]").forEach(btn => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.kddId, val = btn.dataset.kddVal;
+        if (id === "anOrgEvSel") ui.anOrgEvId = val;
+        else if (id === "anOrgChSel") ui.anOrgChannel = val;
+        else if (id === "anAdmOrgSel") ui.anAdmOrgId = val;
+        else if (id === "anAdmPlanSel") ui.anAdmPlan = val;
+        else if (id === "anArtEvSel") ui.anArtEvId = val;
+        ui.openDd = null;
+        render();
+      };
+    });
+    if (!window.__krowdDdDocBound) {
+      window.__krowdDdDocBound = true;
+      document.addEventListener("click", (e) => {
+        if (ui.openDd && !e.target.closest("[data-kdd-wrap]")) { ui.openDd = null; render(); }
+      });
+    }
+
+    // Live interactive hover tooltip for all Analytics charts & widgets
+    let floatTip = document.getElementById("anFloatTip");
+    if (!floatTip) {
+      floatTip = document.createElement("div");
+      floatTip.id = "anFloatTip";
+      floatTip.className = "an-float-tip";
+      document.body.appendChild(floatTip);
+    }
+    document.querySelectorAll("[data-an-tip]").forEach(el => {
+      el.onmouseenter = (e) => {
+        floatTip.textContent = el.dataset.anTip;
+        floatTip.classList.add("visible");
+        floatTip.style.left = `${e.clientX}px`;
+        floatTip.style.top = `${e.clientY}px`;
+        if (el.dataset.splineIdx !== undefined) {
+          const svg = el.closest("svg");
+          const dot = svg && svg.querySelector(`[data-spline-dot="${el.dataset.splineIdx}"]`);
+          if (dot) dot.setAttribute("r", "6");
+        }
+      };
+      el.onmousemove = (e) => {
+        floatTip.style.left = `${e.clientX}px`;
+        floatTip.style.top = `${e.clientY}px`;
+      };
+      el.onmouseleave = () => {
+        floatTip.classList.remove("visible");
+        if (el.dataset.splineIdx !== undefined) {
+          const svg = el.closest("svg");
+          const dot = svg && svg.querySelector(`[data-spline-dot="${el.dataset.splineIdx}"]`);
+          if (dot) dot.setAttribute("r", "3.5");
+        }
+      };
+    });
+
     const anScopePolicy = (sc) => getAnalyticsPolicy(sc, sc === "organizer" ? getOrg() : null);
     if ($("openWdgBtn")) $("openWdgBtn").onclick = () => { const sc = $("openWdgBtn").dataset.anScope || "organizer"; openPanelLibraryModal(sc, anScopePolicy(sc)); };
     if ($("addWdgSlotBtn")) $("addWdgSlotBtn").onclick = () => { const sc = $("addWdgSlotBtn").dataset.anScope || "organizer"; openPanelLibraryModal(sc, anScopePolicy(sc)); };
-    if ($("toggleAnEditBtn")) $("toggleAnEditBtn").onclick = () => { ui.anEditMode = !ui.anEditMode; render(); };
+    if ($("toggleAnEditBtn")) $("toggleAnEditBtn").onclick = () => {
+      const sc = $("toggleAnEditBtn").dataset.anScope || "organizer";
+      const pol = anScopePolicy(sc);
+      if (!ui.anEditMode) {
+        ui.anEditMode = true;
+        ui.anDirty = false;
+        ui.anSnapshotScope = sc;
+        ui.anSnapshot = JSON.stringify(getActiveAnView(sc, pol));
+        render();
+      } else {
+        ui.anEditMode = false;
+        if (ui.anDirty) { save(); toast("Cambios de la vista guardados."); }
+        ui.anDirty = false;
+        ui.anSnapshot = null;
+        render();
+      }
+    };
     document.querySelectorAll("[data-an-view]").forEach(b => {
-      b.onclick = () => { ui.anActiveView[b.dataset.anScope] = b.dataset.anView; render(); };
+      b.onclick = () => guardUnsavedAnalytics(() => { ui.anActiveView[b.dataset.anScope] = b.dataset.anView; render(); });
     });
     if ($("newAnViewBtn")) $("newAnViewBtn").onclick = () => {
       const sc = $("newAnViewBtn").dataset.anScope || "organizer";
@@ -5564,7 +5835,10 @@
         views.push(nv);
         ui.anActiveView[sc] = nv.id;
         ui.anEditMode = true;
-        save(); closeModal(); toast(`Vista «${name}» guardada.`); render();
+        ui.anDirty = false;
+        ui.anSnapshotScope = sc;
+        ui.anSnapshot = JSON.stringify(nv);
+        save(); closeModal(); toast(`Vista «${name}» creada.`); render();
       };
     };
     if ($("renAnViewBtn")) $("renAnViewBtn").onclick = () => {
@@ -5578,7 +5852,7 @@
         </form>
       `);
       $("closeRvM").onclick = closeModal;
-      $("renViewF").onsubmit = (e) => { e.preventDefault(); v.name = ($("rvName").value || v.name).trim(); save(); closeModal(); render(); };
+      $("renViewF").onsubmit = (e) => { e.preventDefault(); v.name = ($("rvName").value || v.name).trim(); ui.anDirty = true; closeModal(); render(); };
     };
     if ($("delAnViewBtn")) $("delAnViewBtn").onclick = () => {
       const sc = $("delAnViewBtn").dataset.anScope || "organizer";
@@ -5587,13 +5861,14 @@
       const activeId = ui.anActiveView[sc];
       state.anViews[sc] = views.filter(v => v.id !== activeId);
       ui.anActiveView[sc] = state.anViews[sc][0].id;
+      ui.anEditMode = false; ui.anDirty = false; ui.anSnapshot = null;
       save(); toast("Vista eliminada."); render();
     };
     document.querySelectorAll("[data-wdg-span]").forEach(b => {
       b.onclick = () => {
         const sc = b.dataset.anScope, v = getActiveAnView(sc, anScopePolicy(sc));
         const it = v.items.find(x => x.id === b.dataset.wdgId);
-        if (it) { it.span = Number(b.dataset.wdgSpan); save(); render(); }
+        if (it) { it.span = Number(b.dataset.wdgSpan); ui.anDirty = true; render(); }
       };
     });
     document.querySelectorAll("[data-wdg-move]").forEach(b => {
@@ -5604,7 +5879,7 @@
         if (i >= 0 && j >= 0 && j < v.items.length) {
           const [moved] = v.items.splice(i, 1);
           v.items.splice(j, 0, moved);
-          save(); render();
+          ui.anDirty = true; render();
         }
       };
     });
@@ -5612,7 +5887,7 @@
       b.onclick = () => {
         const sc = b.dataset.anScope, v = getActiveAnView(sc, anScopePolicy(sc));
         v.items = v.items.filter(x => x.id !== b.dataset.wdgDel);
-        save(); toast("Panel quitado de esta vista."); render();
+        ui.anDirty = true; toast("Panel quitado (recuerda guardar)."); render();
       };
     });
     document.querySelectorAll("[data-wdg-fields]").forEach(b => {
@@ -5635,7 +5910,7 @@
         if (fromIdx >= 0 && toIdx >= 0) {
           const [moved] = v.items.splice(fromIdx, 1);
           v.items.splice(toIdx, 0, moved);
-          save(); render();
+          ui.anDirty = true; render();
         }
       };
     });
