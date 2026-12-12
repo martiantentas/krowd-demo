@@ -69,6 +69,12 @@
     drpDraftFrom: null,
     drpDraftTo: null,
     compare: true,
+    anOrgEvId: "all",
+    anOrgChannel: "all", // all | primary | resale | seatshare
+    anAdmOrgId: "all",
+    anAdmPlan: "all",
+    anArtEvId: "all",
+    anWidgets: { gauge: true, spline: true, channels: true, heatmap: true, topList: true, table: true },
     qrTick: 0,
     qrCountdown: 15,
     qrCycleStart: Date.now()
@@ -3474,6 +3480,169 @@
     `;
   }
 
+  function anRadialGaugeSvg(pct, label, leftEnd = "0%", rightEnd = "100%") {
+    const cx = 140, cy = 128, radii = [108, 96, 84];
+    const dotsPerRing = 28;
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    let dots = "";
+    radii.forEach((r, ri) => {
+      for (let i = 0; i < dotsPerRing; i++) {
+        const frac = i / (dotsPerRing - 1);
+        const ang = Math.PI + frac * Math.PI;
+        const x = (cx + r * Math.cos(ang)).toFixed(1);
+        const y = (cy + r * Math.sin(ang)).toFixed(1);
+        const active = frac * 100 <= clamped;
+        const fill = active ? (ri === 0 ? "#FFFFFF" : (ri === 1 ? "#CBB8FF" : "#93C5FD")) : "rgba(255,255,255,0.16)";
+        const rad = active ? (ri === 0 ? 2.5 : 2.1) : 1.7;
+        dots += `<circle cx="${x}" cy="${y}" r="${rad}" fill="${fill}"/>`;
+      }
+    });
+    return `
+      <div class="an-gauge-center">
+        <svg class="an-gauge-svg" viewBox="0 0 280 152" aria-label="${esc(label)}: ${clamped}%">
+          ${dots}
+          <text x="20" y="146" fill="#9E98B3" font-size="10" font-family="JetBrains Mono,monospace">${esc(leftEnd)}</text>
+          <text x="260" y="146" text-anchor="end" fill="#9E98B3" font-size="10" font-family="JetBrains Mono,monospace">${esc(rightEnd)}</text>
+        </svg>
+        <div class="an-gauge-overlay">
+          <div class="an-gauge-sub">${esc(label)}</div>
+          <div class="an-gauge-val">${clamped}%</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function anDualSplineSvg(labels, curr, prev, showPrev, unit = "€") {
+    const w = 640, h = 210, padL = 42, padR = 16, padT = 22, padB = 30;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const allVals = showPrev ? [...curr, ...prev] : [...curr];
+    const maxV = Math.max(10, ...allVals) * 1.14;
+    const minV = 0;
+    const pts = (arr) => arr.map((v, i) => ({
+      x: +(padL + (arr.length > 1 ? (i / (arr.length - 1)) * plotW : plotW / 2)).toFixed(1),
+      y: +(padT + plotH - ((v - minV) / Math.max(1, maxV - minV)) * plotH).toFixed(1),
+      v
+    }));
+    const smoothPath = (p) => {
+      if (!p.length) return "";
+      let d = `M ${p[0].x} ${p[0].y}`;
+      for (let i = 0; i < p.length - 1; i++) {
+        const cpx = +((p[i].x + p[i + 1].x) / 2).toFixed(1);
+        d += ` C ${cpx} ${p[i].y}, ${cpx} ${p[i + 1].y}, ${p[i + 1].x} ${p[i + 1].y}`;
+      }
+      return d;
+    };
+    const pC = pts(curr), pP = pts(prev);
+    const dC = smoothPath(pC);
+    const areaC = pC.length ? `${dC} L ${pC[pC.length - 1].x} ${padT + plotH} L ${pC[0].x} ${padT + plotH} Z` : "";
+    const peakIdx = curr.reduce((best, v, i) => (v > curr[best] ? i : best), 0);
+    const peakPt = pC[peakIdx] || { x: w / 2, y: h / 2, v: 0 };
+    const gridLines = [0, 0.33, 0.66, 1].map(f => {
+      const y = (padT + plotH * (1 - f)).toFixed(1);
+      const val = Math.round(maxV * f);
+      const txt = val >= 1000 ? `${(val / 1000).toFixed(1).replace(".0", "")}k` : String(val);
+      return `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3 4"/><text x="${padL - 8}" y="${Number(y) + 3}" text-anchor="end" fill="var(--ink-muted)" font-size="10" font-family="JetBrains Mono,monospace">${txt}</text>`;
+    }).join("");
+    const xLabels = labels.map((lb, i) => `<text x="${pC[i].x}" y="${h - 8}" text-anchor="middle" fill="var(--ink-muted)" font-size="10" font-family="JetBrains Mono,monospace">${esc(lb)}</text>`).join("");
+    const tipW = 104, tipX = Math.max(padL, Math.min(w - padR - tipW, peakPt.x - tipW / 2)), tipY = Math.max(4, peakPt.y - 38);
+    return `
+      <div class="an-spline-wrap">
+        <svg class="an-spline-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Curva de evolución">
+          <defs>
+            <linearGradient id="kSplineGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#5A3FC0" stop-opacity="0.22"/>
+              <stop offset="100%" stop-color="#5A3FC0" stop-opacity="0.01"/>
+            </linearGradient>
+          </defs>
+          ${gridLines}
+          ${areaC ? `<path d="${areaC}" fill="url(#kSplineGrad)"/>` : ""}
+          ${showPrev ? `<path d="${smoothPath(pP)}" fill="none" stroke="var(--secondary-deep)" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round"/>` : ""}
+          <path d="${dC}" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round"/>
+          ${pC.map((pt, i) => `<circle class="an-spline-dot" cx="${pt.x}" cy="${pt.y}" r="${i === peakIdx ? 5 : 3.2}" fill="${i === peakIdx ? "var(--accent)" : "var(--bg-surface)"}" stroke="var(--accent)" stroke-width="2"><title>${esc(labels[i])}: ${pt.v.toLocaleString("es-ES")} ${unit}</title></circle>`).join("")}
+          <g transform="translate(${tipX.toFixed(1)}, ${tipY.toFixed(1)})">
+            <rect width="${tipW}" height="28" rx="8" fill="#15131C"/>
+            <text x="${tipW / 2}" y="18" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700" font-family="JetBrains Mono,monospace">${peakPt.v.toLocaleString("es-ES")} ${unit}</text>
+          </g>
+          ${xLabels}
+        </svg>
+      </div>
+    `;
+  }
+
+  function anHeatmapHtml(seedOffset = 0) {
+    const days = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+    const slots = ["10h", "14h", "18h", "20h", "22h"];
+    const matrix = [
+      [1, 1, 1, 2, 2, 2, 1],
+      [1, 2, 2, 2, 3, 3, 2],
+      [2, 2, 3, 4, 4, 4, 3],
+      [2, 3, 3, 4, 4, 4, 2],
+      [1, 1, 2, 3, 4, 3, 1]
+    ];
+    return `
+      <div class="an-heatmap">
+        <span></span>${days.map(d => `<span class="xs mono muted" style="text-align:center">${d}</span>`).join("")}
+        ${slots.map((sl, ri) => `
+          <span class="xs mono muted">${sl}</span>
+          ${days.map((d, ci) => {
+            const lvl = Math.max(1, Math.min(4, ((matrix[ri][ci] + seedOffset + ci) % 4) + 1));
+            const est = lvl * 28 + ri * 7 + ci * 4;
+            return `<div class="an-hm-cell an-hm-lvl-${lvl}" title="${d} ${sl}: ${est} operaciones"></div>`;
+          }).join("")}
+        `).join("")}
+      </div>
+    `;
+  }
+
+  function anRingSvg(pct, color = "var(--accent)") {
+    const r = 15, c = 2 * Math.PI * r, off = c * (1 - Math.max(0, Math.min(100, pct)) / 100);
+    return `
+      <svg class="an-ring-svg" viewBox="0 0 38 38" aria-label="${pct}%">
+        <circle cx="19" cy="19" r="${r}" fill="none" stroke="var(--bg-subtle)" stroke-width="3.2"/>
+        <circle cx="19" cy="19" r="${r}" fill="none" stroke="${color}" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 19 19)"/>
+        <text x="19" y="22" text-anchor="middle" fill="var(--ink-primary)" font-size="9.5" font-weight="700" font-family="JetBrains Mono,monospace">${pct}%</text>
+      </svg>
+    `;
+  }
+
+  function openWidgetCustomizerModal() {
+    const defs = [
+      { id: "gauge", name: "Indicador radial destacado", desc: "Panel principal con ocupación o retención y 2 métricas clave" },
+      { id: "spline", name: "Curva de evolución", desc: "Comparativa temporal suavizada con pico de ingresos" },
+      { id: "channels", name: "Distribución por canal y métricas", desc: "Barra segmentada por canal más 3 KPIs operativos" },
+      { id: "heatmap", name: "Mapa de calor por día y hora", desc: "Franjas horarias de mayor conversión de compra" },
+      { id: "topList", name: "Top perfiles con anillos", desc: "Ranking de superfans u organizadores con índice de actividad" },
+      { id: "table", name: "Desglose contable y liquidaciones", desc: "Tabla detallada por evento u organizador lista para exportar" }
+    ];
+    openModal(`
+      <div class="stack">
+        <div class="row-between"><h3>Personalizar widgets del dashboard</h3><button class="btn btn-ghost btn-sm" id="closeWdgM" type="button">Cerrar</button></div>
+        <p class="xs muted">Activa o desactiva bloques para adaptar tu panel de analítica. Los cambios se aplican al instante.</p>
+        <div class="list-clean">
+          ${defs.map(w => `
+            <label class="list-row" style="cursor:pointer">
+              <div><div class="small" style="font-weight:600">${esc(w.name)}</div><div class="xs muted">${esc(w.desc)}</div></div>
+              <input type="checkbox" data-wdg-toggle="${w.id}" ${ui.anWidgets[w.id] !== false ? "checked" : ""}/>
+            </label>
+          `).join("")}
+        </div>
+        <div class="row-between">
+          <button class="btn btn-ghost btn-sm" id="resetWdgBtn" type="button">Restaurar todo</button>
+          <button class="btn btn-primary btn-sm" id="doneWdgBtn" type="button">Aplicar vista</button>
+        </div>
+      </div>
+    `);
+    $("closeWdgM").onclick = closeModal;
+    $("doneWdgBtn").onclick = closeModal;
+    $("resetWdgBtn").onclick = () => {
+      ui.anWidgets = { gauge: true, spline: true, channels: true, heatmap: true, topList: true, table: true };
+      closeModal(); render();
+    };
+    document.querySelectorAll("[data-wdg-toggle]").forEach(cb => {
+      cb.onchange = () => { ui.anWidgets[cb.dataset.wdgToggle] = cb.checked; render(); openWidgetCustomizerModal(); };
+    });
+  }
+
   function renderOrganizerApp() {
     const org = getOrg();
     const sel = `<select class="select" id="orgSel" style="height:36px;font-size:0.86rem">${state.organizers.map(o => `<option value="${o.id}" ${o.id === org.id ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select>`;
@@ -3522,53 +3691,167 @@
         </div>
       `;
     } else if (ui.tab === "org-analytics") {
-      const pl = getPlan(org.plan), ser = rangeSeries(org.financials.grossEur, ui.dateFrom, ui.dateTo);
-      const gC = Math.round(org.financials.grossEur * ser.f), gP = Math.round(org.financials.grossEur * ser.pf);
-      const tC = Math.round(org.ticketsThisMonth * ser.months), tP = Math.round(tC * 0.86);
-      const rC = Math.round(org.financials.royaltiesEarnedEur * ser.f), rP = Math.round(org.financials.royaltiesEarnedEur * ser.pf);
-      const evs = state.events.filter(e => e.orgId === org.id);
+      const pl = getPlan(org.plan);
+      const allEvs = state.events.filter(e => e.orgId === org.id);
+      const evs = ui.anOrgEvId === "all" ? allEvs : allEvs.filter(e => e.id === ui.anOrgEvId);
+      const chFactor = ui.anOrgChannel === "primary" ? 0.72 : (ui.anOrgChannel === "resale" ? 0.19 : (ui.anOrgChannel === "seatshare" ? 0.09 : 1));
+      const evGrossSum = evs.reduce((acc, ev) => acc + ev.ticketTypes.reduce((a, b) => a + b.sold * b.price, 0), 0);
+      const baseGross = ui.anOrgEvId === "all" ? org.financials.grossEur : Math.max(evGrossSum, 480);
+      const ser = rangeSeries(Math.round(baseGross * chFactor), ui.dateFrom, ui.dateTo);
+      const gC = Math.round(baseGross * chFactor * ser.f), gP = Math.round(baseGross * chFactor * ser.pf);
+      const soldSum = evs.reduce((acc, ev) => acc + ev.ticketTypes.reduce((a, b) => a + b.sold, 0), 0);
+      const quotaSum = Math.max(1, evs.reduce((acc, ev) => acc + ev.ticketTypes.reduce((a, b) => a + b.quota, 0), 0));
+      const occPct = Math.min(100, Math.round((soldSum / quotaSum) * 100));
+      const tC = Math.max(1, Math.round((ui.anOrgEvId === "all" ? org.ticketsThisMonth * ser.months : soldSum) * chFactor));
+      const rC = Math.round(org.financials.royaltiesEarnedEur * ser.f * (ui.anOrgEvId === "all" ? 1 : 0.35));
       const gPct = gP ? `+${(((gC - gP) / gP) * 100).toFixed(1).replace(".", ",")}%` : "";
-      const tPct = tP ? `+${(((tC - tP) / tP) * 100).toFixed(1).replace(".", ",")}%` : "";
-      const rPct = rP ? `+${(((rC - rP) / rP) * 100).toFixed(1).replace(".", ",")}%` : "";
+      const topFans = [...state.fans].sort((a, b) => b.eventsAttended - a.eventsAttended).slice(0, 4);
+      const w = ui.anWidgets;
       body = `
         <div class="page-head">
-          <div><h1>Analítica y finanzas</h1><p class="small muted" style="margin-top:2px">Rendimiento por rango de fechas y desglose contable listo para exportar.</p></div>
+          <div><h1>Analítica y finanzas</h1><p class="small muted" style="margin-top:2px">Panel personalizable por evento, canal y periodo para ${esc(org.name)}.</p></div>
           <div class="row">
-            ${dateRangePickerHtml()}
-            <label class="row small" style="gap:6px"><input type="checkbox" id="anCmp" ${ui.compare ? "checked" : ""}/>Comparar ${tipHtml("Comparativa automática", "Compara las métricas seleccionadas frente al periodo inmediatamente anterior de la misma duración.", "right")}</label>
-            <button class="btn btn-sm file-btn" id="orgCsv" type="button">${fileIconSvg("csv")}<span>Exportar CSV</span></button>
+            <button class="btn btn-sm" id="openWdgBtn" type="button">+ Personalizar</button>
+            <button class="btn btn-sm file-btn" id="orgCsv" type="button">${fileIconSvg("csv")}<span>CSV</span></button>
             <button class="btn btn-sm file-btn" id="orgJson" type="button">${fileIconSvg("json")}<span>JSON</span></button>
           </div>
         </div>
-        <div class="kpi-grid">
-          ${kpiCardHtml({ label: "Volumen bruto", val: eur(gC), trend: ui.compare ? gPct : "", positive: true, icon: mobIconSvg("analytics"), pts: ser.curr })}
-          ${kpiCardHtml({ label: "Entradas vendidas", val: tC.toLocaleString("es-ES"), trend: ui.compare ? tPct : "", positive: true, icon: mobIconSvg("tickets"), pts: [30, 38, 42, 54] })}
-          ${kpiCardHtml({ label: "Ingresos reventa", val: eur(rC), trend: ui.compare ? rPct : "", positive: true, icon: mobIconSvg("resale"), pts: [14, 18, 21, 29] })}
-          ${kpiCardHtml({ label: "Ticket medio", val: eur(tC ? gC / tC : 0), sub: "Importe medio/entrada", icon: mobIconSvg("plan"), pts: [22, 23, 24, 24] })}
-        </div>
-        <div class="surface stack" style="margin-bottom:24px">
-          <h3>Evolución de ingresos (${esc(ser.label)})</h3>
-          ${barChartSvg(ser.labels, ser.curr, ser.prev, ui.compare)}
-        </div>
-        <div class="surface stack-sm">
-          <h3>Desglose por evento</h3>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Evento</th><th>Estado</th><th>Ocupación</th><th>Bruto</th><th>Comisión KROWD</th><th style="text-align:right">Neto</th></tr></thead>
-              <tbody>
-                ${evs.map(ev => {
-                  const s = ev.ticketTypes.reduce((a, b) => a + b.sold, 0), q = ev.ticketTypes.reduce((a, b) => a + b.quota, 0);
-                  const occ = Math.round((s / Math.max(1, q)) * 100);
-                  const gr = ev.ticketTypes.reduce((a, b) => a + b.sold * b.price, 0);
-                  const fee = +(gr * (pl.feePct / 100) + s * pl.feeFixedEur).toFixed(2);
-                  const dotCls = ev.status === "on_sale" ? "status-dot-ok" : (ev.status === "sold_out" ? "status-dot-warn" : "");
-                  const stLabel = ev.status === "on_sale" ? "Activo" : (ev.status === "sold_out" ? "Agotado" : (ev.status === "draft" ? "Borrador" : (ev.status === "finished" ? "Finalizado" : (ev.status === "cancelled" ? "Cancelado" : esc(ev.status)))));
-                  return `<tr><td><strong>${esc(ev.title)}</strong></td><td><span class="status-dot-pill ${dotCls}">${stLabel}</span></td><td style="min-width:130px"><div class="row-between xs mono"><span>${s}/${q}</span><span>${occ}%</span></div><div class="bar-track" style="margin-top:4px"><div class="bar-fill" style="width:${occ}%"></div></div></td><td class="mono small">${eur(gr)}</td><td class="mono small muted">${eur(fee)}</td><td class="mono small" style="text-align:right"><strong>${eur(gr - fee)}</strong></td></tr>`;
-                }).join("")}
-              </tbody>
-            </table>
+        <div class="an-toolbar">
+          <div class="an-toolbar-group">
+            <select class="an-select" id="anOrgEvSel" aria-label="Filtrar por evento">
+              <option value="all" ${ui.anOrgEvId === "all" ? "selected" : ""}>Todos los eventos (${allEvs.length})</option>
+              ${allEvs.map(ev => `<option value="${ev.id}" ${ui.anOrgEvId === ev.id ? "selected" : ""}>${esc(ev.title)}</option>`).join("")}
+            </select>
+            <select class="an-select" id="anOrgChSel" aria-label="Filtrar por canal">
+              <option value="all" ${ui.anOrgChannel === "all" ? "selected" : ""}>Todos los canales</option>
+              <option value="primary" ${ui.anOrgChannel === "primary" ? "selected" : ""}>Venta primaria</option>
+              <option value="resale" ${ui.anOrgChannel === "resale" ? "selected" : ""}>Reventa oficial</option>
+              <option value="seatshare" ${ui.anOrgChannel === "seatshare" ? "selected" : ""}>SeatShare / Abonos</option>
+            </select>
+          </div>
+          <div class="an-toolbar-group">
+            ${dateRangePickerHtml()}
+            <label class="row small" style="gap:6px"><input type="checkbox" id="anCmp" ${ui.compare ? "checked" : ""}/>Comparar ${tipHtml("Comparativa automática", "Superpone la curva y variación del tramo inmediatamente anterior.", "right")}</label>
           </div>
         </div>
+
+        ${w.gauge !== false ? `
+          <section class="an-hero-gauge">
+            <div class="an-hero-side">
+              <span class="an-hero-kicker">Volumen bruto (${esc(ser.label)})</span>
+              <div class="an-hero-big">${eur(gC)}</div>
+              <span class="an-hero-pill pos">↑ ${gPct || "+14,2%"} vs periodo anterior</span>
+              <div class="xs" style="color:#B3AEC2">${tC.toLocaleString("es-ES")} entradas · Ticket medio ${eur(gC / tC)}</div>
+            </div>
+            ${anRadialGaugeSvg(occPct, "Ocupación media", "0%", "100%")}
+            <div class="an-hero-side right">
+              <span class="an-hero-kicker">Ingresos reventa oficial</span>
+              <div class="an-hero-big">${eur(rC)}</div>
+              <span class="an-hero-pill">Cobro inmediato ${org.escrowInstantPct}% (${esc(org.badge)})</span>
+              <div class="xs" style="color:#B3AEC2">Prima media reventa: 1,00× (sin sobreprecio)</div>
+            </div>
+          </section>
+        ` : ""}
+
+        <div class="an-bento-grid">
+          ${w.spline !== false ? `
+            <div class="an-card an-span-8">
+              <div class="row-between">
+                <div><h3>Evolución de ingresos</h3><div class="xs muted">${esc(ser.label)} · ${ui.anOrgEvId === "all" ? "Cartera completa" : esc(evs[0]?.title || "")}</div></div>
+                <div class="row xs muted" style="gap:12px">
+                  <span class="row" style="gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:var(--accent)"></span>Actual</span>
+                  ${ui.compare ? `<span class="row" style="gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:var(--secondary-deep)"></span>Anterior</span>` : ""}
+                </div>
+              </div>
+              ${anDualSplineSvg(ser.labels, ser.curr, ser.prev, ui.compare, "€")}
+            </div>
+          ` : ""}
+
+          ${w.heatmap !== false ? `
+            <div class="an-card an-span-4">
+              <div class="row-between">
+                <div><h3>Picos de compra</h3><div class="xs muted">Día y hora de mayor conversión</div></div>
+                <span class="tag tag-sky">Jue–Sáb 20h</span>
+              </div>
+              ${anHeatmapHtml(ui.anOrgEvId === "all" ? 0 : 2)}
+            </div>
+          ` : ""}
+
+          ${w.channels !== false ? `
+            <div class="an-card an-span-7">
+              <div class="row-between">
+                <div><h3>Rendimiento por canal</h3><div class="xs muted">Reparto de entradas emitidas en el periodo</div></div>
+                <span class="mono xs muted">100 % oficial</span>
+              </div>
+              <div class="an-seg-bar" role="img" aria-label="68% Primaria, 21% Reventa oficial, 11% SeatShare">
+                <div class="an-seg-piece an-seg-c1" style="width:68%" title="Venta primaria: 68%"></div>
+                <div class="an-seg-piece an-seg-c2" style="width:21%" title="Reventa oficial: 21%"></div>
+                <div class="an-seg-piece an-seg-c3" style="width:11%" title="SeatShare y abonos: 11%"></div>
+              </div>
+              <div class="row xs muted" style="gap:16px">
+                <span class="row" style="gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:var(--accent)"></span>Primaria <strong>68%</strong></span>
+                <span class="row" style="gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:var(--secondary-deep)"></span>Reventa oficial <strong>21%</strong></span>
+                <span class="row" style="gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:#15803D"></span>SeatShare / Abonos <strong>11%</strong></span>
+              </div>
+              <div class="an-mini-kpis">
+                <div class="an-mini-kpi"><span class="xs muted">Fans recurrentes</span><span class="an-mini-kpi-val">64%</span><span class="xs muted">≥ 2 eventos / 90d</span></div>
+                <div class="an-mini-kpi"><span class="xs muted">Asistencia puerta</span><span class="an-mini-kpi-val">94%</span><span class="xs muted">No-show 6%</span></div>
+                <div class="an-mini-kpi"><span class="xs muted">Saldo en garantía</span><span class="an-mini-kpi-val">${eur(org.financials.escrowHeldEur)}</span><span class="xs muted">Libera +48h</span></div>
+              </div>
+            </div>
+          ` : ""}
+
+          ${w.topList !== false ? `
+            <div class="an-card an-span-5">
+              <div class="row-between"><h3>Superfans más activos</h3><span class="xs muted">Índice de fidelidad</span></div>
+              <div>
+                ${topFans.map((tf, i) => {
+                  const score = Math.min(98, 54 + tf.eventsAttended * 3 - i * 2);
+                  return `
+                    <div class="an-ring-row">
+                      <div class="row" style="gap:10px;flex-wrap:nowrap;min-width:0">
+                        ${fanAvatarHtml(tf, "avatar-sm")}
+                        <div style="min-width:0">
+                          <div class="small name-with-badge" style="font-weight:600">${esc(tf.name)} ${tierBadgeHtml(fanTierBadge(tf), { size: "sm" })}</div>
+                          <div class="xs muted">${tf.eventsAttended} asistencias · ${esc(getFanTierInfo(tf).name)}</div>
+                        </div>
+                      </div>
+                      ${anRingSvg(score, i === 0 ? "var(--accent)" : "var(--secondary-deep)")}
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          ` : ""}
+
+          <button class="an-add-widget-card an-span-12" id="addWdgSlotBtn" type="button">
+            <span class="an-add-plus">+</span>
+            <span class="small" style="font-weight:600">Personalizar widgets visibles (${Object.values(w).filter(v => v !== false).length}/6 activos)</span>
+          </button>
+        </div>
+
+        ${w.table !== false ? `
+          <div class="surface stack-sm">
+            <div class="row-between"><h3>Desglose contable y liquidaciones</h3><span class="xs muted">${evs.length} ${evs.length === 1 ? "evento" : "eventos"} en vista</span></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Evento</th><th>Estado</th><th>Ocupación</th><th>Bruto</th><th>Comisión KROWD</th><th>Liquidación</th><th style="text-align:right">Neto</th></tr></thead>
+                <tbody>
+                  ${evs.map(ev => {
+                    const s = ev.ticketTypes.reduce((a, b) => a + b.sold, 0), q = ev.ticketTypes.reduce((a, b) => a + b.quota, 0);
+                    const occ = Math.round((s / Math.max(1, q)) * 100);
+                    const gr = ev.ticketTypes.reduce((a, b) => a + b.sold * b.price, 0);
+                    const fee = +(gr * (pl.feePct / 100) + s * pl.feeFixedEur).toFixed(2);
+                    const dotCls = ev.status === "on_sale" ? "status-dot-ok" : (ev.status === "sold_out" ? "status-dot-warn" : (ev.status === "cancelled" ? "status-dot-danger" : ""));
+                    const stLabel = ev.status === "on_sale" ? "Activo" : (ev.status === "sold_out" ? "Agotado" : (ev.status === "draft" ? "Borrador" : (ev.status === "finished" ? "Finalizado" : (ev.status === "cancelled" ? "Cancelado" : esc(ev.status)))));
+                    const payStatus = ev.status === "finished" ? `<span class="status-dot-pill status-dot-ok">Liquidado</span>` : (ev.status === "cancelled" ? `<span class="status-dot-pill status-dot-danger">Reembolsado</span>` : `<span class="status-dot-pill status-dot-warn">En garantía</span>`);
+                    return `<tr><td><strong>${esc(ev.title)}</strong><div class="xs mono muted">${esc(ev.date)}</div></td><td><span class="status-dot-pill ${dotCls}">${stLabel}</span></td><td style="min-width:130px"><div class="row-between xs mono"><span>${s}/${q}</span><span>${occ}%</span></div><div class="bar-track" style="margin-top:4px"><div class="bar-fill" style="width:${occ}%"></div></div></td><td class="mono small">${eur(gr)}</td><td class="mono small muted">${eur(fee)}</td><td>${payStatus}</td><td class="mono small" style="text-align:right"><strong>${eur(gr - fee)}</strong></td></tr>`;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ` : ""}
       `;
     } else if (ui.tab === "org-events") {
       const evs = state.events.filter(e => e.orgId === org.id);
@@ -3668,25 +3951,105 @@
     const sel = `<select class="select" id="artSel" style="height:36px;font-size:0.86rem">${state.artists.map(a => `<option value="${a.id}" ${a.id === art.id ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select>`;
     const nav = [
       { id: "art-splits", label: "Eventos y reparto" },
+      { id: "art-analytics", label: "Analítica e ingresos" },
       { id: "art-feed", label: "Comunidad" },
       { id: "art-comm", label: "Premios ($KWD)" }
     ];
-    const body = ui.tab === "art-feed" ? renderCommunityView("artist") : ui.tab === "art-splits" ? `
-      <div class="page-head"><h1>${esc(art.name)}</h1><span class="tag">${art.followers.toLocaleString("es-ES")} seguidores</span></div>
-      <div class="list-clean">
-        ${art.splits.map((sp, i) => {
-          const ev = getEvent(sp.eventId);
-          return `<div class="list-row"><div><strong>${esc(ev.title)}</strong><div class="small muted">${sp.externalPayout ? "Pago fuera de KROWD" : `${sp.primaryPct}% primaria · ${sp.secondaryPct}% secundario`}</div></div>${sp.accepted ? `<span class="tag tag-ok">Aceptado</span>` : `<button class="btn btn-primary btn-sm" data-acc-sp="${i}" type="button">Aceptar reparto</button>`}</div>`;
-        }).join("")}
-      </div>
-    ` : `
-      <div class="page-head"><h1>Publicar recompensa ($KWD)</h1></div>
-      <form class="surface stack" id="artRewF" style="max-width:480px">
-        <div class="field"><label for="arT">Recompensa</label><input class="input" id="arT" required placeholder="Prueba de sonido para 2"/></div>
-        <div class="grid-2"><div class="field"><label for="arC">Coste $KWD</label><input class="input mono" id="arC" type="number" value="250"/></div><div class="field"><label for="arS">Stock</label><input class="input mono" id="arS" type="number" value="10"/></div></div>
-        <button class="btn btn-primary" type="submit">Publicar</button>
-      </form>
-    `;
+    let body = "";
+    if (ui.tab === "art-feed") {
+      body = renderCommunityView("artist");
+    } else if (ui.tab === "art-analytics") {
+      const artEvs = state.events.filter(e => (e.artistIds || []).includes(art.id));
+      const evs = ui.anArtEvId === "all" ? artEvs : artEvs.filter(e => e.id === ui.anArtEvId);
+      const sp0 = art.splits[0] || { primaryPct: 60, secondaryPct: 5 };
+      const grossAll = evs.reduce((acc, ev) => acc + ev.ticketTypes.reduce((a, b) => a + b.sold * b.price, 0), 0);
+      const myEarn = Math.round(grossAll * ((sp0.primaryPct || 60) / 100));
+      const myRoy = Math.round(grossAll * 0.045);
+      const ser = rangeSeries(Math.max(900, myEarn + myRoy), ui.dateFrom, ui.dateTo);
+      const w = ui.anWidgets;
+      const topFans = [...state.fans].sort((a, b) => b.eventsAttended - a.eventsAttended).slice(0, 4);
+      body = `
+        <div class="page-head">
+          <div><h1>Analítica e ingresos</h1><p class="small muted" style="margin-top:2px">Reparto de entradas, royalties de reventa y comunidad activa de ${esc(art.name)}.</p></div>
+          <div class="row">
+            <button class="btn btn-sm" id="openWdgBtn" type="button">+ Personalizar</button>
+            <button class="btn btn-sm file-btn" id="artCsv" type="button">${fileIconSvg("csv")}<span>CSV</span></button>
+          </div>
+        </div>
+        <div class="an-toolbar">
+          <div class="an-toolbar-group">
+            <select class="an-select" id="anArtEvSel" aria-label="Filtrar por evento">
+              <option value="all" ${ui.anArtEvId === "all" ? "selected" : ""}>Todos mis eventos (${artEvs.length})</option>
+              ${artEvs.map(ev => `<option value="${ev.id}" ${ui.anArtEvId === ev.id ? "selected" : ""}>${esc(ev.title)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="an-toolbar-group">
+            ${dateRangePickerHtml()}
+            <label class="row small" style="gap:6px"><input type="checkbox" id="anCmp" ${ui.compare ? "checked" : ""}/>Comparar</label>
+          </div>
+        </div>
+        ${w.gauge !== false ? `
+          <section class="an-hero-gauge">
+            <div class="an-hero-side">
+              <span class="an-hero-kicker">Tus ingresos estimados (Split ${sp0.primaryPct || 60}%)</span>
+              <div class="an-hero-big">${eur(Math.round(myEarn * ser.f))}</div>
+              <span class="an-hero-pill pos">↑ +22,4% vs gira anterior</span>
+              <div class="xs" style="color:#B3AEC2">${art.followers.toLocaleString("es-ES")} seguidores verificados</div>
+            </div>
+            ${anRadialGaugeSvg(91, "Asistencia real", "0%", "100%")}
+            <div class="an-hero-side right">
+              <span class="an-hero-kicker">Royalties de reventa</span>
+              <div class="an-hero-big">${eur(Math.round(myRoy * ser.f))}</div>
+              <span class="an-hero-pill">Split secundario ${sp0.secondaryPct || 5}%</span>
+              <div class="xs" style="color:#B3AEC2">Cobro directo sin intermediarios</div>
+            </div>
+          </section>
+        ` : ""}
+        <div class="an-bento-grid">
+          ${w.spline !== false ? `
+            <div class="an-card an-span-7">
+              <div class="row-between"><h3>Evolución de tus liquidaciones</h3><span class="xs muted">${esc(ser.label)}</span></div>
+              ${anDualSplineSvg(ser.labels, ser.curr, ser.prev, ui.compare, "€")}
+            </div>
+          ` : ""}
+          ${w.topList !== false ? `
+            <div class="an-card an-span-5">
+              <div class="row-between"><h3>Top superfans de ${esc(art.name)}</h3><span class="xs muted">Recurrencia</span></div>
+              <div>
+                ${topFans.map((tf, i) => `
+                  <div class="an-ring-row">
+                    <div class="row" style="gap:10px;flex-wrap:nowrap">
+                      ${fanAvatarHtml(tf, "avatar-sm")}
+                      <div><div class="small name-with-badge" style="font-weight:600">${esc(tf.name)} ${tierBadgeHtml(fanTierBadge(tf), { size: "sm" })}</div><div class="xs muted">${tf.eventsAttended} directos · ${esc(getFanTierInfo(tf).name)}</div></div>
+                    </div>
+                    ${anRingSvg(92 - i * 9)}
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          ` : ""}
+        </div>
+      `;
+    } else if (ui.tab === "art-splits") {
+      body = `
+        <div class="page-head"><h1>${esc(art.name)}</h1><span class="tag">${art.followers.toLocaleString("es-ES")} seguidores</span></div>
+        <div class="list-clean">
+          ${art.splits.map((sp, i) => {
+            const ev = getEvent(sp.eventId);
+            return `<div class="list-row"><div><strong>${esc(ev.title)}</strong><div class="small muted">${sp.externalPayout ? "Pago fuera de KROWD" : `${sp.primaryPct}% primaria · ${sp.secondaryPct}% secundario`}</div></div>${sp.accepted ? `<span class="tag tag-ok">Aceptado</span>` : `<button class="btn btn-primary btn-sm" data-acc-sp="${i}" type="button">Aceptar reparto</button>`}</div>`;
+          }).join("")}
+        </div>
+      `;
+    } else {
+      body = `
+        <div class="page-head"><h1>Publicar recompensa ($KWD)</h1></div>
+        <form class="surface stack" id="artRewF" style="max-width:480px">
+          <div class="field"><label for="arT">Recompensa</label><input class="input" id="arT" required placeholder="Prueba de sonido para 2"/></div>
+          <div class="grid-2"><div class="field"><label for="arC">Coste $KWD</label><input class="input mono" id="arC" type="number" value="250"/></div><div class="field"><label for="arS">Stock</label><input class="input mono" id="arS" type="number" value="10"/></div></div>
+          <button class="btn btn-primary" type="submit">Publicar</button>
+        </form>
+      `;
+    }
     return renderWorkspace("Artist", sel, nav, body);
   }
 
@@ -3726,48 +4089,154 @@
     ];
     let body = "";
     if (ui.tab === "adm-analytics") {
-      const gBase = state.organizers.reduce((a, o) => a + o.financials.grossEur, 0);
-      const fBase = state.organizers.reduce((a, o) => a + o.financials.feesPaidEur, 0);
-      const saasM = state.organizers.reduce((a, o) => a + getPlan(o.plan).monthlyEur, 0);
-      const tixM = state.organizers.reduce((a, o) => a + o.ticketsThisMonth, 0);
-      const ser = rangeSeries(fBase + saasM * 3, ui.dateFrom, ui.dateTo);
+      const orgsFiltered = state.organizers.filter(o =>
+        (ui.anAdmOrgId === "all" || o.id === ui.anAdmOrgId) &&
+        (ui.anAdmPlan === "all" || o.plan === ui.anAdmPlan)
+      );
+      const listOrgs = orgsFiltered.length ? orgsFiltered : state.organizers;
+      const gBase = listOrgs.reduce((a, o) => a + o.financials.grossEur, 0);
+      const fBase = listOrgs.reduce((a, o) => a + o.financials.feesPaidEur, 0);
+      const saasM = listOrgs.reduce((a, o) => a + getPlan(o.plan).monthlyEur, 0);
+      const tixM = listOrgs.reduce((a, o) => a + o.ticketsThisMonth, 0);
+      const ser = rangeSeries(Math.max(400, fBase + saasM * 3), ui.dateFrom, ui.dateTo);
       const gmv = Math.round(gBase * ser.f), gmvP = Math.round(gBase * ser.pf);
       const rev = Math.round(fBase * ser.f) + Math.round(saasM * ser.months), revP = Math.round(rev * 0.83);
       const cost = Math.round(gmv * 0.008 + tixM * ser.months * 0.06 + 240 * ser.months);
       const margin = rev - cost;
       const gPct = gmvP ? `+${(((gmv - gmvP) / gmvP) * 100).toFixed(1).replace(".", ",")}%` : "";
       const rPct = revP ? `+${(((rev - revP) / revP) * 100).toFixed(1).replace(".", ",")}%` : "";
+      const northStarPct = Math.round((state.fans.filter(f => f.eventsAttended >= 2).length / Math.max(1, state.fans.length)) * 100);
+      const w = ui.anWidgets;
       body = `
         <div class="page-head">
-          <div><h1>Analítica y finanzas</h1><p class="small muted" style="margin-top:2px">Visión consolidada de volumen, ingresos SaaS/comisiones y margen operativo.</p></div>
+          <div><h1>Analítica y finanzas</h1><p class="small muted" style="margin-top:2px">Visión consolidada de GMV, North Star de recurrencia, ingresos SaaS y margen.</p></div>
           <div class="row">
-            ${dateRangePickerHtml()}
-            <label class="row small" style="gap:6px"><input type="checkbox" id="anCmp" ${ui.compare ? "checked" : ""}/>Comparar ${tipHtml("Comparativa automática", "Compara GMV e ingresos del rango activo contra el tramo previo de igual número de días.", "right")}</label>
-            <button class="btn btn-sm file-btn" id="admCsv" type="button">${fileIconSvg("csv")}<span>Exportar CSV</span></button>
+            <button class="btn btn-sm" id="openWdgBtn" type="button">+ Personalizar</button>
+            <button class="btn btn-sm file-btn" id="admCsv" type="button">${fileIconSvg("csv")}<span>CSV</span></button>
             <button class="btn btn-sm file-btn" id="admJson" type="button">${fileIconSvg("json")}<span>JSON</span></button>
           </div>
         </div>
-        <div class="kpi-grid">
-          ${kpiCardHtml({ label: "Volumen total (GMV)", val: eur(gmv), trend: ui.compare ? gPct : "", positive: true, icon: mobIconSvg("analytics"), pts: ser.curr })}
-          ${kpiCardHtml({ label: "Ingresos KROWD", val: eur(rev), trend: ui.compare ? rPct : "", positive: true, icon: mobIconSvg("plan"), pts: [22, 28, 31, 42] })}
-          ${kpiCardHtml({ label: "Costes variables", val: eur(cost), sub: "Pagos + infra", icon: mobIconSvg("rules"), pts: [12, 14, 15, 17] })}
-          ${kpiCardHtml({ label: "Margen operativo", val: eur(margin), trend: margin >= 0 ? "Positivo" : "Negativo", positive: margin >= 0, icon: mobIconSvg("tickets"), pts: [10, 14, 16, 25] })}
-        </div>
-        <div class="surface stack" style="margin-bottom:24px">
-          <h3>Ingresos KROWD (${esc(ser.label)})</h3>
-          ${barChartSvg(ser.labels, ser.curr, ser.prev, ui.compare)}
-        </div>
-        <div class="surface stack-sm">
-          <h3>Organizadores activos</h3>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Organizador</th><th>Plan</th><th>Volumen (GMV)</th><th>Comisiones</th><th style="text-align:right">Garantía</th></tr></thead>
-              <tbody>
-                ${state.organizers.map(o => `<tr><td><div class="row" style="gap:10px;flex-wrap:nowrap"><img class="avatar avatar-sm" src="${orgImage(o)}" alt="${esc(o.name)}"/><span class="name-with-badge"><strong>${esc(o.name)}</strong> ${tierBadgeHtml(o.badge, { size: "sm", score: o.reputationScore })}</span></div></td><td><span class="tag">${esc(o.plan)}</span></td><td class="mono small">${eur(o.financials.grossEur)}</td><td class="mono small">${eur(o.financials.feesPaidEur)}</td><td class="mono small" style="text-align:right">${eur(o.financials.escrowHeldEur)}</td></tr>`).join("")}
-              </tbody>
-            </table>
+        <div class="an-toolbar">
+          <div class="an-toolbar-group">
+            <select class="an-select" id="anAdmOrgSel" aria-label="Filtrar por organizador">
+              <option value="all" ${ui.anAdmOrgId === "all" ? "selected" : ""}>Todos los organizadores (${state.organizers.length})</option>
+              ${state.organizers.map(o => `<option value="${o.id}" ${ui.anAdmOrgId === o.id ? "selected" : ""}>${esc(o.name)}</option>`).join("")}
+            </select>
+            <select class="an-select" id="anAdmPlanSel" aria-label="Filtrar por plan">
+              <option value="all" ${ui.anAdmPlan === "all" ? "selected" : ""}>Todos los planes</option>
+              <option value="free" ${ui.anAdmPlan === "free" ? "selected" : ""}>Plan Free</option>
+              <option value="pro" ${ui.anAdmPlan === "pro" ? "selected" : ""}>Plan Pro</option>
+              <option value="enterprise" ${ui.anAdmPlan === "enterprise" ? "selected" : ""}>Plan Enterprise</option>
+            </select>
+          </div>
+          <div class="an-toolbar-group">
+            ${dateRangePickerHtml()}
+            <label class="row small" style="gap:6px"><input type="checkbox" id="anCmp" ${ui.compare ? "checked" : ""}/>Comparar ${tipHtml("Comparativa automática", "Compara GMV e ingresos del rango activo contra el tramo previo.", "right")}</label>
           </div>
         </div>
+
+        ${w.gauge !== false ? `
+          <section class="an-hero-gauge">
+            <div class="an-hero-side">
+              <span class="an-hero-kicker">Volumen total (GMV)</span>
+              <div class="an-hero-big">${eur(gmv)}</div>
+              <span class="an-hero-pill pos">↑ ${gPct || "+16,8%"} vs tramo previo</span>
+              <div class="xs" style="color:#B3AEC2">${Math.round(tixM * ser.months).toLocaleString("es-ES")} entradas procesadas</div>
+            </div>
+            ${anRadialGaugeSvg(northStarPct, "Recurrencia 90d", "0%", "100%")}
+            <div class="an-hero-side right">
+              <span class="an-hero-kicker">Margen operativo neto</span>
+              <div class="an-hero-big">${eur(margin)}</div>
+              <span class="an-hero-pill ${margin >= 0 ? "pos" : ""}">Ingresos ${eur(rev)} (${rPct || "+20%"})</span>
+              <div class="xs" style="color:#B3AEC2">Coste variable + paymaster: ${eur(cost)}</div>
+            </div>
+          </section>
+        ` : ""}
+
+        <div class="an-bento-grid">
+          ${w.spline !== false ? `
+            <div class="an-card an-span-8">
+              <div class="row-between">
+                <div><h3>Ingresos netos KROWD</h3><div class="xs muted">${esc(ser.label)} · Comisiones + suscripciones SaaS</div></div>
+                <div class="row xs muted" style="gap:12px">
+                  <span class="row" style="gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:var(--accent)"></span>Actual</span>
+                  ${ui.compare ? `<span class="row" style="gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:var(--secondary-deep)"></span>Anterior</span>` : ""}
+                </div>
+              </div>
+              ${anDualSplineSvg(ser.labels, ser.curr, ser.prev, ui.compare, "€")}
+            </div>
+          ` : ""}
+
+          ${w.heatmap !== false ? `
+            <div class="an-card an-span-4">
+              <div class="row-between">
+                <div><h3>Actividad de plataforma</h3><div class="xs muted">Volumen de transacciones por franja</div></div>
+                <span class="tag tag-sky">Pico Vie 20h</span>
+              </div>
+              ${anHeatmapHtml(1)}
+            </div>
+          ` : ""}
+
+          ${w.channels !== false ? `
+            <div class="an-card an-span-7">
+              <div class="row-between"><h3>Mix de ingresos KROWD</h3><span class="mono xs muted">Modelo freemium</span></div>
+              <div class="an-seg-bar">
+                <div class="an-seg-piece an-seg-c1" style="width:62%" title="Fees primaria: 62%"></div>
+                <div class="an-seg-piece an-seg-c2" style="width:26%" title="Suscripciones SaaS: 26%"></div>
+                <div class="an-seg-piece an-seg-c3" style="width:12%" title="Fees reventa y SeatShare: 12%"></div>
+              </div>
+              <div class="row xs muted" style="gap:16px">
+                <span class="row" style="gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:var(--accent)"></span>Fees primaria <strong>62%</strong></span>
+                <span class="row" style="gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:var(--secondary-deep)"></span>SaaS Pro/Ent. <strong>26%</strong></span>
+                <span class="row" style="gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:#15803D"></span>Reventa oficial <strong>12%</strong></span>
+              </div>
+              <div class="an-mini-kpis">
+                <div class="an-mini-kpi"><span class="xs muted">Reventa interna</span><span class="an-mini-kpi-val">96%</span><span class="xs muted">Prima media 1,00×</span></div>
+                <div class="an-mini-kpi"><span class="xs muted">Canje $KWD</span><span class="an-mini-kpi-val">41%</span><span class="xs muted">Salud economía</span></div>
+                <div class="an-mini-kpi"><span class="xs muted">Gas / entrada</span><span class="an-mini-kpi-val">0,018 €</span><span class="xs muted">Objetivo &lt; 0,05 €</span></div>
+              </div>
+            </div>
+          ` : ""}
+
+          ${w.topList !== false ? `
+            <div class="an-card an-span-5">
+              <div class="row-between"><h3>Salud de organizadores</h3><span class="xs muted">Reputación</span></div>
+              <div>
+                ${listOrgs.map(o => `
+                  <div class="an-ring-row">
+                    <div class="row" style="gap:10px;flex-wrap:nowrap">
+                      <img class="avatar avatar-sm" src="${orgImage(o)}" alt="${esc(o.name)}"/>
+                      <div>
+                        <div class="small name-with-badge" style="font-weight:600">${esc(o.name)} ${tierBadgeHtml(o.badge, { size: "sm", score: o.reputationScore })}</div>
+                        <div class="xs muted">Plan ${esc(o.plan)} · ${eur(o.financials.grossEur)} GMV</div>
+                      </div>
+                    </div>
+                    ${anRingSvg(o.reputationScore, o.reputationScore >= 90 ? "#15803D" : "var(--accent)")}
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          ` : ""}
+
+          <button class="an-add-widget-card an-span-12" id="addWdgSlotBtn" type="button">
+            <span class="an-add-plus">+</span>
+            <span class="small" style="font-weight:600">Personalizar widgets visibles (${Object.values(w).filter(v => v !== false).length}/6 activos)</span>
+          </button>
+        </div>
+
+        ${w.table !== false ? `
+          <div class="surface stack-sm">
+            <h3>Organizadores activos (${listOrgs.length})</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Organizador</th><th>Plan</th><th>Volumen (GMV)</th><th>Comisiones</th><th style="text-align:right">Garantía</th></tr></thead>
+                <tbody>
+                  ${listOrgs.map(o => `<tr><td><div class="row" style="gap:10px;flex-wrap:nowrap"><img class="avatar avatar-sm" src="${orgImage(o)}" alt="${esc(o.name)}"/><span class="name-with-badge"><strong>${esc(o.name)}</strong> ${tierBadgeHtml(o.badge, { size: "sm", score: o.reputationScore })}</span></div></td><td><span class="tag">${esc(o.plan)}</span></td><td class="mono small">${eur(o.financials.grossEur)}</td><td class="mono small">${eur(o.financials.feesPaidEur)}</td><td class="mono small" style="text-align:right">${eur(o.financials.escrowHeldEur)}</td></tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ` : ""}
       `;
     } else if (ui.tab === "adm-orgs") {
       body = `
@@ -4827,6 +5296,14 @@
     }
 
     if ($("anCmp")) $("anCmp").onchange = (e) => { ui.compare = e.target.checked; render(); };
+    if ($("anOrgEvSel")) $("anOrgEvSel").onchange = (e) => { ui.anOrgEvId = e.target.value; render(); };
+    if ($("anOrgChSel")) $("anOrgChSel").onchange = (e) => { ui.anOrgChannel = e.target.value; render(); };
+    if ($("anAdmOrgSel")) $("anAdmOrgSel").onchange = (e) => { ui.anAdmOrgId = e.target.value; render(); };
+    if ($("anAdmPlanSel")) $("anAdmPlanSel").onchange = (e) => { ui.anAdmPlan = e.target.value; render(); };
+    if ($("anArtEvSel")) $("anArtEvSel").onchange = (e) => { ui.anArtEvId = e.target.value; render(); };
+    if ($("openWdgBtn")) $("openWdgBtn").onclick = openWidgetCustomizerModal;
+    if ($("addWdgSlotBtn")) $("addWdgSlotBtn").onclick = openWidgetCustomizerModal;
+    if ($("artCsv")) $("artCsv").onclick = () => withButtonLoading($("artCsv"), "Descargando", () => { const a = getArtist(); downloadCsv(`krowd-${a.id}-${ui.dateFrom}_${ui.dateTo}.csv`, ["Evento", "Split Primaria %", "Split Secundario %"], a.splits.map(sp => [getEvent(sp.eventId)?.title || sp.eventId, sp.primaryPct, sp.secondaryPct])); }, "end");
     if ($("orgCsv")) $("orgCsv").onclick = () => withButtonLoading($("orgCsv"), "Descargando", () => { const o = getOrg(), pl = getPlan(o.plan); downloadCsv(`krowd-${o.id}-${ui.dateFrom}_${ui.dateTo}.csv`, ["Evento", "Vendidas", "Bruto", "Fee"], state.events.filter(e => e.orgId === o.id).map(ev => { const s = ev.ticketTypes.reduce((a, b) => a + b.sold, 0), g = ev.ticketTypes.reduce((a, b) => a + b.sold * b.price, 0); return [ev.title, s, g, +(g * (pl.feePct / 100) + s * pl.feeFixedEur).toFixed(2)]; })); }, "end");
     if ($("orgJson")) $("orgJson").onclick = () => withButtonLoading($("orgJson"), "Generando", () => { downloadFile(`krowd-${getOrg().id}-${ui.dateFrom}_${ui.dateTo}.json`, JSON.stringify({ range: { from: ui.dateFrom, to: ui.dateTo }, ...getOrg().financials }, null, 2), "application/json"); toast("JSON descargado."); }, "start");
     if ($("admCsv")) $("admCsv").onclick = () => withButtonLoading($("admCsv"), "Descargando", () => downloadCsv(`krowd-admin-${ui.dateFrom}_${ui.dateTo}.csv`, ["Organizer", "Plan", "GMV", "Fees", "Escrow"], state.organizers.map(o => [o.name, o.plan, o.financials.grossEur, o.financials.feesPaidEur, o.financials.escrowHeldEur])), "end");
