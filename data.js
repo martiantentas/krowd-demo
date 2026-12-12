@@ -513,7 +513,7 @@ window.KROWD_INITIAL_DATA = (() => {
         id: "auc-3", title: "Prueba de sonido privada - Cala Vento", eventId: "evt-3", orgId: "org-1",
         itemType: "Experiencia", format: "sealed", currency: "KWD",
         startPrice: 150, currentBid: null, minIncrement: 25, nominalCapEur: 0,
-        restrictedTo: "Tier Fan o superior", endsInLabel: "18h 05m (commit-reveal)", antiSnipingMin: 0,
+        restrictedTo: "Tier Fan o superior", endsInLabel: "18h 05m (puja oculta)", antiSnipingMin: 0,
         bids: [
           { fanId: "fan-3", amount: 260, commitHash: "0x9f4a...82c1", revealed: false, time: "Hace 3 h" }
         ]
@@ -591,9 +591,44 @@ window.KROWD_INITIAL_DATA = (() => {
       { id: "com-3", ownerName: "Abonats CB Gràcia", minTier: "Explorer", members: 612, posts: [{ author: "CB Gràcia", date: "Hace 2 días", text: "Recordatorio: el servicio SeatShare para el derbi del 10 de enero cierra 12 h antes del salto inicial." }] }
     ],
     disputes: [
-      { id: "DSP-104", orgId: "org-3", fanName: "Hugo Sánchez", reason: "Contracargo tarjeta en evento finalizado (asistencia verificada on-chain)", amountEur: 32, status: "open", proof: "Escaneo puerta 1 · 19:54 · Hash 0x8a3c...19f0" },
+      { id: "DSP-104", orgId: "org-3", fanName: "Hugo Sánchez", reason: "Contracargo tarjeta en evento finalizado (asistencia verificada on-chain / registro inmutable de puerta)", amountEur: 32, status: "open", proof: "Escaneo puerta 1 · 19:54 · Hash 0x8a3c...19f0 (firma criptográfica de acceso)" },
       { id: "DSP-103", orgId: "org-2", fanName: "Lucía García", reason: "Incidencia con código de cesión en puerta 2", amountEur: 14, status: "resolved", proof: "Resuelto: acceso validado manualmente y 50 $KWD compensatorios" }
     ],
+    waitlists: [],
+    polls: [
+      {
+        id: "poll-1", ownerName: "Mushka", ownerRole: "artist", minTier: "Fan",
+        question: "¿Qué tema quieres en el bis acústico de Sala Apolo?",
+        endsIn: "Cierra en 2 días", votedOptionId: null,
+        options: [
+          { id: "opt-1", label: "SexeSexy (versión acústica)", votes: 142 },
+          { id: "opt-2", label: "Sembla mentida", votes: 98 },
+          { id: "opt-3", label: "Tas Loko (a capela)", votes: 64 }
+        ]
+      },
+      {
+        id: "poll-2", ownerName: "Sala Apolo Barcelona", ownerRole: "organizer", minTier: "Explorer",
+        question: "Color de la camiseta edición aniversario 2026",
+        endsIn: "Cierra en 5 días", votedOptionId: null,
+        options: [
+          { id: "opt-a", label: "Negro lavado + tipografía lila", votes: 215 },
+          { id: "opt-b", label: "Blanco hueso + tinta grafito", votes: 131 }
+        ]
+      }
+    ],
+    notifications: [
+      { id: "not-1", unread: true, time: "Hace 18 min", title: "Tu entrada para Mushka está lista", body: "El QR dinámico se activará automáticamente al llegar a Sala Apolo." },
+      { id: "not-2", unread: true, time: "Hace 2 h", title: "Nueva encuesta de Mushka", body: "Tu nivel Fan te permite votar el bis acústico del 19 de diciembre." },
+      { id: "not-3", unread: false, time: "Ayer", title: "+60 pts $KWD recibidos", body: "Drop de comunidad enviado por Sala Apolo Barcelona." }
+    ],
+    referrals: {
+      code: "MARC-KWD-2026",
+      invited: [
+        { name: "Oriol Ferrer", stage: 3, rewardPts: 150, status: "Asistencia validada (+150 pts)" },
+        { name: "Berta Vila", stage: 2, rewardPts: 80, status: "Primera compra (+80 pts · +70 al asistir)" },
+        { name: "Nil Mas", stage: 1, rewardPts: 30, status: "Registro verificado (+30 pts)" }
+      ]
+    },
     auditLog: [
       { time: "2026-12-09 18:10", actor: "KROWD Admin", action: "Verificó KYB y asignó badge Bronze a Teatre Lliure Montjuïc" },
       { time: "2026-12-08 14:42", actor: "KROWD Admin", action: "Aprobó presupuesto mensual de 12.000 $KWD para Sala Apolo Barcelona" }

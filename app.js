@@ -1,8 +1,8 @@
 // KROWD F0 - Clean Landing + Role-Based App Architecture (No prototype clutter)
 
 (() => {
-  const STORAGE_KEY = "krowd_f0_state_v13";
-  const SCHEMA_VERSION = 13;
+  const STORAGE_KEY = "krowd_f0_state_v14";
+  const SCHEMA_VERSION = 14;
   const THEME_KEY = "krowd_f0_theme";
 
   // Official Brand Guidelines v3.0: type-only wordmark "KROWD." (dot is the signature)
@@ -38,7 +38,9 @@
     search: "",
     eventId: null,
     orgPublicId: null,
+    artistPublicId: null,
     fanPublicId: null,
+    notifOpen: false,
     pubFanTab: "posts", // posts | forsale | memories
     billingCycle: "monthly", // monthly | annual
     orgCalcTickets: 3200,
@@ -966,7 +968,30 @@
                 <p class="small secondary" style="margin-top:4px">Actividad verificada por periodo en la red KROWD.</p>
               </div>
             </div>
-            <div class="line-tabs" role="tablist">
+            ${(() => {
+          const ref = state.referrals || { code: "MARC-KWD-2026", invited: [] };
+          return `
+            <div class="surface stack-sm">
+              <div class="row-between">
+                <div>
+                  <h3>Invita a amigos y gana puntos $KWD</h3>
+                  <p class="xs muted" style="margin-top:2px">Recompensa por hitos verificados: +30 pts al registrarse, +50 pts en su primera compra y +70 pts al validar asistencia en puerta.</p>
+                </div>
+                <button class="btn btn-sm" id="simRefBtn" type="button">Simular hito (+70 pts)</button>
+              </div>
+              <div class="grid-2" style="align-items:center;margin-top:6px">
+                <div class="ref-code-box">
+                  <span class="mono small" style="font-weight:700">${esc(ref.code)}</span>
+                  <button class="btn btn-primary btn-sm" id="copyRefCode" type="button">Copiar enlace</button>
+                </div>
+                <div class="list-clean">
+                  ${ref.invited.map(inv => `<div class="list-row small"><strong>${esc(inv.name)}</strong><span class="xs muted">${esc(inv.status)}</span></div>`).join("")}
+                </div>
+              </div>
+            </div>
+          `;
+        })()}
+        <div class="line-tabs" role="tablist">
               ${rkTabs.map(t => `<button class="line-tab ${ui.rkPeriod === t.id ? "active" : ""}" data-rk-period="${t.id}" type="button">${esc(t.label)}</button>`).join("")}
             </div>
             <div class="table-wrap">
@@ -1025,7 +1050,30 @@
             <input class="search-pill" id="resaleSearch" placeholder="Buscar por evento, artista o localidad..." value="${esc(ui.resaleSearch)}"/>
             <svg class="search-pill-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
           </div>
-          <div class="line-tabs" role="tablist">
+          ${(() => {
+          const ref = state.referrals || { code: "MARC-KWD-2026", invited: [] };
+          return `
+            <div class="surface stack-sm">
+              <div class="row-between">
+                <div>
+                  <h3>Invita a amigos y gana puntos $KWD</h3>
+                  <p class="xs muted" style="margin-top:2px">Recompensa por hitos verificados: +30 pts al registrarse, +50 pts en su primera compra y +70 pts al validar asistencia en puerta.</p>
+                </div>
+                <button class="btn btn-sm" id="simRefBtn" type="button">Simular hito (+70 pts)</button>
+              </div>
+              <div class="grid-2" style="align-items:center;margin-top:6px">
+                <div class="ref-code-box">
+                  <span class="mono small" style="font-weight:700">${esc(ref.code)}</span>
+                  <button class="btn btn-primary btn-sm" id="copyRefCode" type="button">Copiar enlace</button>
+                </div>
+                <div class="list-clean">
+                  ${ref.invited.map(inv => `<div class="list-row small"><strong>${esc(inv.name)}</strong><span class="xs muted">${esc(inv.status)}</span></div>`).join("")}
+                </div>
+              </div>
+            </div>
+          `;
+        })()}
+        <div class="line-tabs" role="tablist">
             <button class="line-tab ${ui.resaleTab !== "auctions" ? "active" : ""}" data-resale-tab="buy" type="button">Comprar entradas <span class="line-tab-count">${resales.length}</span></button>
             <button class="line-tab ${ui.resaleTab === "auctions" ? "active" : ""}" data-resale-tab="auctions" type="button">Subastas activas <span class="line-tab-count">${auctions.length}</span></button>
           </div>
@@ -1680,12 +1728,17 @@
     ];
     let body = "";
     if (ui.fanPublicId) body = renderPublicFanProfile(ui.fanPublicId);
+    else if (ui.artistPublicId) body = renderArtistPublic(ui.artistPublicId);
     else if (ui.tab === "events") body = renderFanEvents();
     else if (ui.tab === "market") body = renderFanMarket();
     else if (ui.tab === "tickets") body = renderFanTickets();
     else if (ui.tab === "community") body = renderFanCommunity();
     else if (ui.tab === "settings") body = renderFanSettings();
     else body = renderFanProfile();
+
+    const notifs = state.notifications || [];
+    const unreadNotifs = notifs.filter(n => n.unread).length;
+    const bellSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`;
 
     const mobTabAvatar = f.avatar
       ? `<img class="mob-tab-avatar" src="${esc(f.avatar)}" alt="${esc(f.name)}"/>`
@@ -1699,6 +1752,28 @@
             ${nav.map(n => `<button class="nav-link ${!ui.fanPublicId && ui.tab === n.id ? "active" : ""}" data-tab="${n.id}" type="button">${esc(n.label)}${n.count ? `<span class="nav-count">${n.count}</span>` : ""}</button>`).join("")}
           </nav>
           <div class="row">
+            <div class="notif-wrap" id="notifWrap">
+              <button class="notif-btn" id="notifBtn" type="button" aria-label="Notificaciones" aria-expanded="${ui.notifOpen ? "true" : "false"}">
+                ${bellSvg}
+                ${unreadNotifs ? `<span class="notif-dot">${unreadNotifs}</span>` : ""}
+              </button>
+              ${ui.notifOpen ? `
+                <div class="notif-popover" role="dialog" aria-label="Notificaciones">
+                  <div class="row-between">
+                    <strong class="small">Notificaciones</strong>
+                    ${unreadNotifs ? `<button class="btn btn-ghost btn-sm" id="markNotifsRead" type="button" style="padding:2px 8px;height:auto;font-size:0.74rem">Marcar leídas</button>` : `<span class="xs muted">Al día</span>`}
+                  </div>
+                  <div class="stack-sm" style="gap:6px;max-height:280px;overflow:auto">
+                    ${notifs.map(n => `
+                      <div class="notif-item ${n.unread ? "unread" : ""}">
+                        <div class="row-between"><strong class="xs">${esc(n.title)}</strong><span class="xs muted">${esc(n.time)}</span></div>
+                        <div class="xs secondary">${esc(n.body)}</div>
+                      </div>
+                    `).join("") || `<p class="xs muted">Sin avisos recientes.</p>`}
+                  </div>
+                </div>
+              ` : ""}
+            </div>
             ${themeSwitchHtml()}
             <div class="user-menu-wrap" id="userMenuWrap">
               <button class="user-menu-trigger" id="userMenuBtn" type="button" aria-haspopup="menu" aria-expanded="${ui.userMenuOpen ? "true" : "false"}">
@@ -1864,7 +1939,7 @@
                   const ini = a.name.split(" ").slice(0, 2).map(w => w[0]).join("").toUpperCase();
                   return `
                     <div class="ev-artist-card">
-                      <div class="row" style="gap:12px;flex-wrap:nowrap">
+                      <button class="user-link-btn" data-open-art="${a.id}" type="button" style="text-align:left">
                         ${a.id === "art-1"
                           ? `<img class="avatar" src="./assets/event-music-1.jpg" alt="${esc(a.name)}"/>`
                           : `<span class="avatar avatar-initials" style="background:#CBB8FF;color:#17151F">${esc(ini)}</span>`}
@@ -1872,7 +1947,7 @@
                           <div class="name-with-badge" style="font-weight:700">${esc(a.name)} ${tierBadgeHtml(a.badge || "Gold", { size: "sm" })}</div>
                           <div class="xs muted">${esc(a.genre)} · ${a.followers.toLocaleString("es-ES")} seguidores</div>
                         </div>
-                      </div>
+                      </button>
                       <button class="btn btn-sm ${folA ? "" : "btn-primary"}" data-follow-art="${a.id}" type="button">${folA ? "Siguiendo" : "Seguir"}</button>
                     </div>
                   `;
@@ -2087,7 +2162,9 @@
                 <p class="small secondary">Las entradas en venta primaria están agotadas. Apúntate a la lista de espera oficial y te avisaremos en cuanto alguien libere una entrada al precio nominal.</p>
                 ${ev.policy.exclusiveListEnabled ? `<div class="tag tag-accent" style="width:fit-content">Prioridad para tier Fan, Elite e Insider</div>` : ""}
               </div>
-              <button class="btn btn-primary" id="wlBtn" type="button" style="width:100%;height:46px">Apuntarme a la lista de espera</button>
+              ${(state.waitlists || []).includes(ev.id)
+                ? `<button class="btn" id="wlBtn" type="button" style="width:100%;height:46px">En lista de espera (salir)</button>`
+                : `<button class="btn btn-primary" id="wlBtn" type="button" style="width:100%;height:46px">Apuntarme a la lista de espera</button>`}
             `}
           </aside>
         </div>
@@ -2125,20 +2202,25 @@
               <span class="tag tag-sky">Reventa regulada</span>
             </div>
           </div>
-          ${nextEv ? `
+          ${nextEv ? (() => {
+            const diffMs = Math.max(0, new Date(`${nextEv.date}T${nextEv.time || "21:00"}:00`) - new Date("2026-12-12T12:00:00"));
+            const dd = String(Math.floor(diffMs / 86400000)).padStart(2, "0");
+            const hh = String(Math.floor((diffMs % 86400000) / 3600000)).padStart(2, "0");
+            const mm = String(Math.floor((diffMs % 3600000) / 60000)).padStart(2, "0");
+            return `
             <aside class="surface stack">
               <span class="mono xs muted">PRÓXIMO EVENTO EN</span>
               <div class="countdown-row">
-                <div><div class="countdown-num" style="color:var(--accent)">09</div><div class="countdown-unit">DÍAS</div></div>
+                <div><div class="countdown-num" style="color:var(--accent)">${dd}</div><div class="countdown-unit">DÍAS</div></div>
                 <span class="countdown-num" style="color:var(--ink-primary)">:</span>
-                <div><div class="countdown-num" style="color:var(--accent)">05</div><div class="countdown-unit">HORAS</div></div>
+                <div><div class="countdown-num" style="color:var(--accent)">${hh}</div><div class="countdown-unit">HORAS</div></div>
                 <span class="countdown-num" style="color:var(--ink-primary)">:</span>
-                <div><div class="countdown-num" style="color:var(--accent)">37</div><div class="countdown-unit">MIN</div></div>
+                <div><div class="countdown-num" style="color:var(--accent)">${mm}</div><div class="countdown-unit">MIN</div></div>
               </div>
               <div class="small muted">${esc(nextEv.title)} · ${esc(nextEv.date)}</div>
               <button class="btn btn-primary" data-open-ev="${nextEv.id}" type="button">Conseguir entradas</button>
             </aside>
-          ` : ""}
+          `; })() : ""}
         </div>
         <div class="stack-sm" style="margin-top:12px">
           <h2 class="section-accent">Próxima programación</h2>
@@ -2152,6 +2234,61 @@
                 </div>
               </button>
             `).join("")}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderArtistPublic(aid) {
+    const a = getArtist(aid), f = getFan(), fol = f.followingArtists.includes(a.id);
+    const evs = state.events.filter(e => (e.artistIds || []).includes(a.id) && e.status !== "draft");
+    const rews = state.rewards.filter(r => r.providerId === a.id || r.providerName === a.name);
+    const ini = a.name.split(" ").slice(0, 2).map(w => w[0]).join("").toUpperCase();
+    return `
+      <div class="stack">
+        <div><button class="btn btn-ghost btn-sm" id="backArtProf" type="button">← Volver</button></div>
+        <div class="profile-cover">
+          <img src="${a.id === "art-1" ? "./assets/event-music-1.jpg" : "./assets/event-music-2.jpg"}" alt="${esc(a.name)}"/>
+        </div>
+        <div class="split-main">
+          <div class="stack">
+            <div class="row-between">
+              <div class="row" style="gap:14px;flex-wrap:nowrap">
+                ${a.id === "art-1"
+                  ? `<img class="avatar avatar-lg" src="./assets/event-music-1.jpg" alt="${esc(a.name)}"/>`
+                  : `<span class="avatar avatar-lg avatar-initials" style="background:#CBB8FF;color:#17151F">${esc(ini)}</span>`}
+                <div>
+                  <h1 class="name-with-badge">${esc(a.name)} ${tierBadgeHtml(a.badge || "Gold", { size: "lg" })}</h1>
+                  <div class="small muted">${esc(a.genre)} · ${a.followers.toLocaleString("es-ES")} seguidores</div>
+                </div>
+              </div>
+              <button class="btn ${fol ? "" : "btn-primary"}" data-follow-art="${a.id}" type="button">${fol ? "Siguiendo" : "Seguir"}</button>
+            </div>
+            <p class="secondary" style="max-width:60ch">${esc(a.bio || `${a.name} conecta con su comunidad en KROWD con entradas al precio oficial, preventas para fans fieles y recompensas exclusivas.`)}</p>
+          </div>
+          <aside class="surface stack-sm">
+            <span class="mono xs muted">RECOMPENSAS DEL ARTISTA</span>
+            ${rews.length ? rews.map(r => `
+              <div class="list-row">
+                <div><div class="small" style="font-weight:600">${esc(r.title)}</div><div class="xs muted">${r.costKwd} pts $KWD · Quedan ${r.stock}</div></div>
+                <button class="btn btn-sm ${f.kwdBalance >= r.costKwd ? "btn-primary" : ""}" data-redeem="${r.id}" ${f.kwdBalance < r.costKwd || r.stock <= 0 ? "disabled" : ""} type="button">Canjear</button>
+              </div>
+            `).join("") : `<p class="xs muted">Aún no ha publicado recompensas activas.</p>`}
+          </aside>
+        </div>
+        <div class="stack-sm">
+          <h2 class="section-accent">Próximas fechas (${evs.length})</h2>
+          <div class="grid-3" style="margin-top:12px">
+            ${evs.map(ev => `
+              <button class="event-card" data-open-ev="${ev.id}" type="button">
+                <div class="event-poster ${posterClass(ev.category)}">
+                  <img class="event-poster-img" src="${eventImage(ev)}" alt="${esc(ev.title)}" loading="lazy"/>
+                  <div class="row-between"><span class="date-chip">${esc(ev.date)}</span>${statusTag(ev.status)}</div>
+                  <div class="poster-title-overlay">${esc(ev.title)}</div>
+                </div>
+              </button>
+            `).join("") || `<p class="small muted">Sin fechas anunciadas actualmente.</p>`}
           </div>
         </div>
       </div>
@@ -2339,17 +2476,17 @@
                     <h3>SeatShare · Próximos partidos</h3>
                     <span class="xs muted">Cede tu plaza si no puedes asistir y recupera puntos</span>
                   </div>
-                  <div class="list-clean">
-                    ${clubEvs.map(ev => {
-                      const ceded = m.cededForEvents.find(c => c.eventId === ev.id);
-                      return `
-                        <div class="list-row">
-                          <div><div class="small" style="font-weight:600">${esc(ev.title)}</div><div class="xs muted mono">${esc(ev.date)} · ${esc(ev.time)}</div></div>
-                          ${ceded ? `<span class="tag tag-ok">Cedida (+${ceded.compensationKwd} pts)</span>` : `<button class="btn btn-primary btn-sm" data-cede-m="${m.id}" data-cede-e="${ev.id}" type="button">Ceder plaza</button>`}
-                        </div>
-                      `;
-                    }).join("")}
-                  </div>
+                <div class="list-clean">
+                  ${state.events.filter(e => e.orgId === m.orgId && e.status === "on_sale").map(ev => {
+                    const ceded = m.cededForEvents.find(c => c.eventId === ev.id);
+                    return `
+                      <div class="list-row">
+                        <div><div class="small" style="font-weight:600">${esc(ev.title)}</div><div class="xs muted mono">${esc(ev.date)} · ${esc(ev.time)}</div></div>
+                        ${ceded ? `<span class="tag tag-ok">Cedida (${ceded.mode === "contact" ? `a ${esc(ceded.recipient || "contacto")}` : "Pool"} · +${ceded.compensationKwd} pts)</span>` : `<button class="btn btn-primary btn-sm" data-cede-m="${m.id}" data-cede-e="${ev.id}" type="button">Ceder plaza</button>`}
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
                 </div>
               </div>
             `;
@@ -2390,7 +2527,9 @@
                   <div class="row-between" style="padding-top:10px;border-top:1px solid var(--border)">
                     <button class="btn btn-ghost btn-sm" data-open-qr="${t.id}" type="button">Ampliar QR</button>
                     <div class="row" style="gap:8px">
+                      ${t.listedForResale && !t.checkedIn ? `<button class="btn btn-sm" data-unresale="${t.id}" type="button">Retirar de reventa</button>` : ""}
                       ${ev.policy.resaleEnabled && !t.checkedIn && !t.listedForResale ? `<button class="btn btn-primary btn-sm" data-resale="${t.id}" type="button">Revender</button>` : ""}
+                      ${ev.policy.returnToOrgEnabled && !t.checkedIn && !t.listedForResale ? `<button class="btn btn-sm" data-return-org="${t.id}" type="button">Devolver</button>` : ""}
                       ${ev.policy.giftEnabled && !t.checkedIn && !t.listedForResale ? `<button class="btn btn-sm" data-gift="${t.id}" type="button">Regalar</button>` : ""}
                     </div>
                   </div>
@@ -2527,7 +2666,30 @@
             <button class="btn btn-primary btn-sm" data-follow-fan="${u.id}" type="button" style="margin-top:6px">Seguir a ${esc(u.name.split(" ")[0])}</button>
           </div>
         ` : `
-          <div class="line-tabs" role="tablist">
+          ${(() => {
+          const ref = state.referrals || { code: "MARC-KWD-2026", invited: [] };
+          return `
+            <div class="surface stack-sm">
+              <div class="row-between">
+                <div>
+                  <h3>Invita a amigos y gana puntos $KWD</h3>
+                  <p class="xs muted" style="margin-top:2px">Recompensa por hitos verificados: +30 pts al registrarse, +50 pts en su primera compra y +70 pts al validar asistencia en puerta.</p>
+                </div>
+                <button class="btn btn-sm" id="simRefBtn" type="button">Simular hito (+70 pts)</button>
+              </div>
+              <div class="grid-2" style="align-items:center;margin-top:6px">
+                <div class="ref-code-box">
+                  <span class="mono small" style="font-weight:700">${esc(ref.code)}</span>
+                  <button class="btn btn-primary btn-sm" id="copyRefCode" type="button">Copiar enlace</button>
+                </div>
+                <div class="list-clean">
+                  ${ref.invited.map(inv => `<div class="list-row small"><strong>${esc(inv.name)}</strong><span class="xs muted">${esc(inv.status)}</span></div>`).join("")}
+                </div>
+              </div>
+            </div>
+          `;
+        })()}
+        <div class="line-tabs" role="tablist">
             <button class="line-tab ${ui.pubFanTab === "posts" ? "active" : ""}" data-pub-fan-tab="posts" type="button">Publicaciones <span class="line-tab-count">${userPosts.length}</span></button>
             <button class="line-tab ${ui.pubFanTab === "forsale" ? "active" : ""}" data-pub-fan-tab="forsale" type="button">En venta <span class="line-tab-count">${userResales.length}</span></button>
             <button class="line-tab ${ui.pubFanTab === "memories" ? "active" : ""}" data-pub-fan-tab="memories" type="button">Recuerdos y Momentos <span class="line-tab-count">${memCount}</span></button>
@@ -2577,167 +2739,6 @@
     `;
   }
 
-  function renderFanSettings() {
-    const f = getFan();
-    const prefs = f.prefs || {
-      showInRankings: true,
-      allowOrgPresales: true,
-      notifWaitlist: true,
-      notifDrops: true,
-      notifCommunity: true,
-      lang: "es",
-      phone: "+34 612 345 678",
-      cardLast4: "4242",
-      ibanMask: "ES91 **** **** 8841"
-    };
-    const toggleHtml = (key, checked, label) => `
-      <label class="toggle-switch" aria-label="${esc(label)}">
-        <input type="checkbox" data-pref-toggle="${key}" ${checked ? "checked" : ""}/>
-        <span class="toggle-slider"></span>
-      </label>
-    `;
-    return `
-      <div class="settings-wrap">
-        <div class="row-between">
-          <div class="stack-sm">
-            <div><button class="btn btn-ghost btn-sm" id="backFromSettings" type="button" style="padding-left:0">← Volver al perfil</button></div>
-            <h1>Configuración</h1>
-            <p class="small secondary">Gestiona tus datos personales, privacidad, apariencia, pagos y seguridad de cuenta.</p>
-          </div>
-        </div>
-
-        <form class="surface stack" id="settingsProfileForm">
-          <h3>Datos personales y perfil</h3>
-          <div class="grid-2">
-            ${floatInputHtml({ id: "setName", label: "Nombre completo", value: f.name, required: true })}
-            ${floatInputHtml({ id: "setHandle", label: "Usuario", value: f.handle, mono: true, required: true })}
-          </div>
-          <div class="grid-2">
-            ${floatInputHtml({ id: "setEmail", label: "Correo electrónico", value: f.email, type: "email", required: true })}
-            ${floatInputHtml({ id: "setPhone", label: "Teléfono", value: prefs.phone, mono: true })}
-          </div>
-          ${floatInputHtml({ id: "setCity", label: "Ciudad", value: f.city })}
-          <div class="field"><label for="setBio">Biografía</label><textarea class="textarea" id="setBio">${esc(f.bio || "")}</textarea></div>
-          <div class="row-between">
-            <span class="xs muted">Los cambios se reflejan al instante en tu perfil y comunidad.</span>
-            <button class="btn btn-primary btn-sm" type="submit">Guardar cambios</button>
-          </div>
-        </form>
-
-        <div class="surface stack">
-          <h3>Privacidad y visibilidad</h3>
-          <div class="list-clean">
-            <div class="list-row">
-              <div style="flex:1;min-width:200px">
-                <div class="small" style="font-weight:600">Nivel de privacidad del perfil ${tipHtml("Privacidad del perfil", "En modo Solo seguidores o Privado ocultamos tus publicaciones, recuerdos y entradas en reventa al resto de usuarios.", "left")}</div>
-                <div class="xs muted">Define quién puede ver tus publicaciones, entradas en venta y recuerdos.</div>
-              </div>
-              <select class="select" id="setPrivacy" style="width:190px;height:36px;font-size:0.86rem">
-                <option value="public" ${f.privacy === "public" ? "selected" : ""}>Público (todos)</option>
-                <option value="followers" ${f.privacy === "followers" ? "selected" : ""}>Solo seguidores</option>
-                <option value="private" ${f.privacy === "private" ? "selected" : ""}>Privado (solo yo)</option>
-              </select>
-            </div>
-            <div class="list-row">
-              <div><div class="small" style="font-weight:600">Aparecer en el ranking de 90 días ${tipHtml("Ranking verificado", "Solo cuentan asistencias validadas en puerta. Desactivarlo te saca de las tablas públicas sin perder tus puntos.", "left")}</div><div class="xs muted">Muestra tus asistencias verificadas en las listas de la comunidad.</div></div>
-              ${toggleHtml("showInRankings", prefs.showInRankings, "Aparecer en el ranking")}
-            </div>
-            <div class="list-row">
-              <div><div class="small" style="font-weight:600">Preventas de recintos y artistas seguidos ${tipHtml("Acceso prioritario", "Comparte únicamente tu nivel (Explorer, Fan, Elite o Insider) con los organizadores que sigues, nunca tu correo.", "left")}</div><div class="xs muted">Comparte tu nivel de fidelidad para recibir accesos prioritarios.</div></div>
-              ${toggleHtml("allowOrgPresales", prefs.allowOrgPresales, "Preventas de recintos seguidos")}
-            </div>
-          </div>
-        </div>
-
-        <div class="surface stack">
-          <h3>Apariencia e idioma</h3>
-          <div class="list-clean">
-            <div class="list-row">
-              <div><div class="small" style="font-weight:600">Tema de la aplicación</div><div class="xs muted">Alterna entre modo claro (Cloud) y oscuro (Night).</div></div>
-              <div class="seg-tabs" role="tablist" aria-label="Tema de la aplicación">
-                <button class="seg-btn ${currentTheme === "light" ? "active" : ""}" data-set-theme="light" type="button">Claro</button>
-                <button class="seg-btn ${currentTheme === "dark" ? "active" : ""}" data-set-theme="dark" type="button">Oscuro</button>
-              </div>
-            </div>
-            <div class="list-row">
-              <div><div class="small" style="font-weight:600">Idioma</div><div class="xs muted">Idioma de la interfaz y comunicaciones.</div></div>
-              <select class="select" id="setLang" style="width:160px;height:36px;font-size:0.86rem">
-                <option value="es" ${prefs.lang === "es" ? "selected" : ""}>Español</option>
-                <option value="ca" ${prefs.lang === "ca" ? "selected" : ""}>Català</option>
-                <option value="en" ${prefs.lang === "en" ? "selected" : ""}>English</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <div class="surface stack">
-          <h3>Información de pago y cobro</h3>
-          <div class="list-clean">
-            <div class="list-row">
-              <div>
-                <div class="small" style="font-weight:600">Tarjeta para compras</div>
-                <div class="xs mono muted">Visa ···· ${esc(prefs.cardLast4)} · Predeterminada</div>
-              </div>
-              <button class="btn btn-sm" id="editCardBtn" type="button">Actualizar tarjeta</button>
-            </div>
-            <div class="list-row">
-              <div>
-                <div class="small" style="font-weight:600">Cuenta bancaria para cobros de reventa ${tipHtml("Cobros y verificación", "Necesaria para recibir ingresos cuando revendes una entrada o cedes tu abono en SeatShare. Requiere KYC completo.", "left")}</div>
-                <div class="xs mono muted">${esc(prefs.ibanMask)} · Verificada</div>
-              </div>
-              <button class="btn btn-sm" id="editIbanBtn" type="button">Cambiar IBAN</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="surface stack">
-          <h3>Notificaciones</h3>
-          <div class="list-clean">
-            <div class="list-row">
-              <div><div class="small" style="font-weight:600">Lista de espera oficial</div><div class="xs muted">Avísame al instante cuando se libere una entrada agotada.</div></div>
-              ${toggleHtml("notifWaitlist", prefs.notifWaitlist, "Avisos de lista de espera")}
-            </div>
-            <div class="list-row">
-              <div><div class="small" style="font-weight:600">Drops y ventajas exclusivas</div><div class="xs muted">Novedades de los artistas y salas que sigues.</div></div>
-              ${toggleHtml("notifDrops", prefs.notifDrops, "Drops y ventajas")}
-            </div>
-            <div class="list-row">
-              <div><div class="small" style="font-weight:600">Interacciones en Comunidad</div><div class="xs muted">Respuestas y cheers en tus publicaciones.</div></div>
-              ${toggleHtml("notifCommunity", prefs.notifCommunity, "Actividad en comunidad")}
-            </div>
-          </div>
-        </div>
-
-        <div class="surface stack">
-          <h3>Verificación y sesión</h3>
-          <div class="list-clean">
-            <div class="list-row">
-              <div>
-                <div class="small" style="font-weight:600">Verificación de identidad</div>
-                <div class="xs muted">${f.kycLevel >= 2 ? "Verificada con documento oficial (acceso completo a nominales y reventa)." : "Nivel básico (teléfono). Verifica tu DNI para entradas nominales y reventa."}</div>
-              </div>
-              ${f.kycLevel < 2 ? `<button class="btn btn-primary btn-sm" id="upKycBtn" type="button">Verificar DNI</button>` : `<span class="tag tag-ok">Verificada</span>`}
-            </div>
-            <div class="list-row">
-              <div><div class="small" style="font-weight:600">Cerrar sesión</div><div class="xs muted">Salir de la cuenta de ${esc(f.name)} en este dispositivo.</div></div>
-              <button class="btn btn-sm" data-prof-logout type="button">Cerrar sesión</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="surface stack danger-zone">
-          <div class="row-between">
-            <div>
-              <h3 style="color:var(--danger)">Eliminar cuenta</h3>
-              <p class="xs muted" style="margin-top:4px">Esta acción desactiva tu perfil y elimina tus datos personales conforme al RGPD. Las entradas activas deberán transferirse antes.</p>
-            </div>
-            <button class="btn btn-danger btn-sm" id="deleteAccountBtn" type="button">Eliminar cuenta</button>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
   function resolvePostAuthor(p) {
     const role = p.authorRole || "fan";
     if (role === "organizer") {
@@ -2756,7 +2757,7 @@
         avatarHtml: a.id === "art-1"
           ? `<img class="avatar" src="./assets/event-music-1.jpg" alt="${esc(a.name)}"/>`
           : `<span class="avatar avatar-initials" style="background:#CBB8FF;color:#17151F">${esc(ini)}</span>`,
-        clickable: ""
+        clickable: state.sessionRole === "fan" ? `data-open-art="${a.id}"` : ""
       };
     }
     if (role === "admin") {
@@ -2888,9 +2889,36 @@
             </div>
           </div>
           <div class="surface stack-sm">
+            <h3>Encuestas para fans</h3>
+            <p class="xs muted">Votaciones exclusivas para miembros verificados.</p>
+            <div class="stack" style="gap:14px;margin-top:4px">
+              ${(state.polls || []).map(pl => {
+                const total = Math.max(1, pl.options.reduce((a, b) => a + b.votes, 0));
+                return `
+                  <div class="stack-sm" style="gap:6px">
+                    <div class="row-between"><span class="xs" style="font-weight:700">${esc(pl.ownerName)}</span><span class="tag">${esc(pl.minTier)}+</span></div>
+                    <div class="small" style="font-weight:600">${esc(pl.question)}</div>
+                    ${pl.options.map(opt => {
+                      const pct = Math.round((opt.votes / total) * 100);
+                      const isV = pl.votedOptionId === opt.id;
+                      return `
+                        <button class="poll-opt-btn ${isV ? "voted" : ""}" data-vote-poll="${pl.id}" data-vote-opt="${opt.id}" type="button">
+                          <span class="poll-opt-bar" style="width:${pl.votedOptionId ? pct : 0}%"></span>
+                          <span class="poll-opt-content"><span>${isV ? "✓ " : ""}${esc(opt.label)}</span><span class="mono xs muted">${pl.votedOptionId ? `${pct}%` : ""}</span></span>
+                        </button>
+                      `;
+                    }).join("")}
+                    <div class="xs muted">${esc(pl.endsIn)} · ${total} votos</div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+          <div class="surface stack-sm">
             <h3>Clubes activos</h3>
+            <p class="xs muted">Pulsa para entrar al muro privado de cada club.</p>
             <div class="list-clean">
-              ${state.communities.map(c => `<div class="list-row small"><span>${esc(c.ownerName)}</span><span class="mono muted">${c.members}</span></div>`).join("")}
+              ${state.communities.map(c => `<div class="list-row small"><button class="user-link-btn" data-open-club="${c.id}" type="button"><span><strong>${esc(c.ownerName)}</strong><div class="xs muted">Acceso ${esc(c.minTier)}+</div></span></button><span class="mono muted">${c.members}</span></div>`).join("")}
             </div>
           </div>
         </aside>
@@ -3163,6 +3191,29 @@
             `;
           })()}
         </div>
+        ${(() => {
+          const ref = state.referrals || { code: "MARC-KWD-2026", invited: [] };
+          return `
+            <div class="surface stack-sm">
+              <div class="row-between">
+                <div>
+                  <h3>Invita a amigos y gana puntos $KWD</h3>
+                  <p class="xs muted" style="margin-top:2px">Recompensa por hitos verificados: +30 pts al registrarse, +50 pts en su primera compra y +70 pts al validar asistencia en puerta.</p>
+                </div>
+                <button class="btn btn-sm" id="simRefBtn" type="button">Simular hito (+70 pts)</button>
+              </div>
+              <div class="grid-2" style="align-items:center;margin-top:6px">
+                <div class="ref-code-box">
+                  <span class="mono small" style="font-weight:700">${esc(ref.code)}</span>
+                  <button class="btn btn-primary btn-sm" id="copyRefCode" type="button">Copiar enlace</button>
+                </div>
+                <div class="list-clean">
+                  ${ref.invited.map(inv => `<div class="list-row small"><strong>${esc(inv.name)}</strong><span class="xs muted">${esc(inv.status)}</span></div>`).join("")}
+                </div>
+              </div>
+            </div>
+          `;
+        })()}
         <div class="line-tabs" role="tablist">
           <button class="line-tab ${ui.profTab !== "memories" ? "active" : ""}" data-prof-tab="rewards" type="button">Recompensas <span class="line-tab-count">${state.rewards.length}</span></button>
           <button class="line-tab ${ui.profTab === "memories" ? "active" : ""}" data-prof-tab="memories" type="button">Recuerdos y Momentos <span class="line-tab-count">${f.poaps.length + f.moments.length}</span></button>
@@ -3462,7 +3513,7 @@
                   const occ = Math.round((s / Math.max(1, q)) * 100);
                   const gr = ev.ticketTypes.reduce((a, b) => a + b.sold * b.price, 0);
                   const dotCls = ev.status === "on_sale" ? "status-dot-ok" : (ev.status === "sold_out" ? "status-dot-warn" : (ev.status === "cancelled" ? "status-dot-danger" : ""));
-                  const stLabel = ev.status === "on_sale" ? "A la venta" : (ev.status === "sold_out" ? "Agotado" : (ev.status === "draft" ? "Borrador" : (ev.status === "finished" ? "Finalizado" : esc(ev.status))));
+                  const stLabel = ev.status === "on_sale" ? "A la venta" : (ev.status === "sold_out" ? "Agotado" : (ev.status === "draft" ? "Borrador" : (ev.status === "finished" ? "Finalizado" : (ev.status === "cancelled" ? "Cancelado" : esc(ev.status)))));
                   return `<tr><td><div style="font-weight:600">${esc(ev.title)}</div><div class="xs mono muted">${esc(ev.date)}</div></td><td><span class="status-dot-pill ${dotCls}">${stLabel}</span></td><td style="min-width:140px"><div class="row-between xs mono"><span>${s}/${q}</span><span>${occ}%</span></div><div class="bar-track" style="margin-top:4px"><div class="bar-fill" style="width:${occ}%"></div></div></td><td class="mono small" style="text-align:right"><strong>${eur(gr)}</strong></td></tr>`;
                 }).join("")}
               </tbody>
@@ -3546,7 +3597,7 @@
         ` : `
           <div class="split-main">
             <div class="list-clean">
-              ${evs.map(ev => `<div class="list-row"><div><strong>${esc(ev.title)}</strong><div class="xs muted mono">${esc(ev.date)} · ${esc(ev.standard)}</div></div><div class="row">${statusTag(ev.status)}${ev.status === "on_sale" ? `<button class="btn btn-danger btn-sm" data-cancel-ev="${ev.id}" type="button">Cancelar</button>` : ""}</div></div>`).join("")}
+              ${evs.map(ev => `<div class="list-row"><div><strong>${esc(ev.title)}</strong><div class="xs muted mono">${esc(ev.date)} · ${ev.standard === "ERC-721" ? "Asiento numerado" : "Admisión general / zonas"}</div></div><div class="row">${statusTag(ev.status)}${ev.status === "on_sale" ? `<button class="btn btn-danger btn-sm" data-cancel-ev="${ev.id}" type="button">Cancelar</button>` : ""}</div></div>`).join("")}
             </div>
             <form class="surface stack" id="newEvForm">
               <h3>Nuevo evento</h3>
@@ -3682,7 +3733,7 @@
       const ser = rangeSeries(fBase + saasM * 3, ui.dateFrom, ui.dateTo);
       const gmv = Math.round(gBase * ser.f), gmvP = Math.round(gBase * ser.pf);
       const rev = Math.round(fBase * ser.f) + Math.round(saasM * ser.months), revP = Math.round(rev * 0.83);
-      const cost = Math.round(gmv * 0.015 + tixM * ser.months * 0.25 + tixM * ser.months * 0.018 + 350 * ser.months);
+      const cost = Math.round(gmv * 0.008 + tixM * ser.months * 0.06 + 240 * ser.months);
       const margin = rev - cost;
       const gPct = gmvP ? `+${(((gmv - gmvP) / gmvP) * 100).toFixed(1).replace(".", ",")}%` : "";
       const rPct = revP ? `+${(((rev - revP) / revP) * 100).toFixed(1).replace(".", ",")}%` : "";
@@ -3720,7 +3771,7 @@
       `;
     } else if (ui.tab === "adm-orgs") {
       body = `
-        <div class="page-head"><h1>Organizers</h1><button class="btn ${state.platformConfig.contractsPaused ? "btn-primary" : "btn-danger"} btn-sm" id="pauseBtn" type="button">${state.platformConfig.contractsPaused ? "Reanudar contratos" : "Pausa emergencia"}</button></div>
+        <div class="page-head"><h1>Organizers</h1><button class="btn ${state.platformConfig.contractsPaused ? "btn-primary" : "btn-danger"} btn-sm" id="pauseBtn" type="button">${state.platformConfig.contractsPaused ? "Reanudar contratos (emisión activa)" : "Pausa emergencia (detener emisión)"}</button></div>
         <div class="list-clean">
           ${state.organizers.map(o => `<div class="list-row"><div><strong class="name-with-badge">${esc(o.name)} ${tierBadgeHtml(o.badge, { size: "sm", score: o.reputationScore })}</strong><div class="xs muted">${esc(o.badge)} · ${o.reputationScore}/100 · Cobro inmediato ${o.escrowInstantPct}%</div></div><div class="row"><button class="btn btn-danger btn-sm" data-slash="${o.id}" type="button">Penalizar -15</button><button class="btn btn-sm" data-boost="${o.id}" type="button">+10</button></div></div>`).join("")}
         </div>
@@ -4199,14 +4250,25 @@
       }
     }
 
-    document.querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => { ui.tab = b.dataset.tab; ui.sub = "list"; ui.eventId = null; ui.orgPublicId = null; ui.fanPublicId = null; ui.momentId = null; render(); }; });
+    document.querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => { ui.tab = b.dataset.tab; ui.sub = "list"; ui.eventId = null; ui.orgPublicId = null; ui.artistPublicId = null; ui.fanPublicId = null; ui.momentId = null; ui.notifOpen = false; render(); }; });
     document.querySelectorAll("[data-sub]").forEach(b => { b.onclick = () => { ui.sub = b.dataset.sub; render(); }; });
     document.querySelectorAll("[data-cat]").forEach(b => { b.onclick = () => { ui.category = b.dataset.cat; render(); }; });
     if ($("evSearch")) $("evSearch").oninput = (e) => { ui.search = e.target.value; render(); $("evSearch")?.focus(); };
 
-    document.querySelectorAll("[data-open-ev]").forEach(b => { b.onclick = () => { ui.eventId = b.dataset.openEv; ui.fanPublicId = null; ui.seatId = null; render(); }; });
-    document.querySelectorAll("[data-open-org]").forEach(b => { b.onclick = () => { ui.orgPublicId = b.dataset.openOrg; ui.fanPublicId = null; render(); }; });
-    document.querySelectorAll("[data-open-fan]").forEach(b => { b.onclick = () => { ui.fanPublicId = b.dataset.openFan; ui.pubFanTab = "posts"; window.scrollTo(0, 0); render(); }; });
+    if ($("notifBtn")) $("notifBtn").onclick = (e) => { e.stopPropagation(); ui.notifOpen = !ui.notifOpen; ui.userMenuOpen = false; render(); };
+    if ($("markNotifsRead")) $("markNotifsRead").onclick = (e) => { e.stopPropagation(); (state.notifications || []).forEach(n => { n.unread = false; }); save(); render(); };
+    if (!window.__krowdNotifDocBound) {
+      window.__krowdNotifDocBound = true;
+      document.addEventListener("click", (e) => {
+        if (ui.notifOpen && !e.target.closest("#notifWrap")) { ui.notifOpen = false; render(); }
+      });
+    }
+
+    document.querySelectorAll("[data-open-ev]").forEach(b => { b.onclick = () => { ui.eventId = b.dataset.openEv; ui.fanPublicId = null; ui.artistPublicId = null; ui.seatId = null; render(); }; });
+    document.querySelectorAll("[data-open-org]").forEach(b => { b.onclick = () => { ui.orgPublicId = b.dataset.openOrg; ui.fanPublicId = null; ui.artistPublicId = null; render(); }; });
+    document.querySelectorAll("[data-open-art]").forEach(b => { b.onclick = () => { ui.artistPublicId = b.dataset.openArt; ui.fanPublicId = null; ui.eventId = null; window.scrollTo(0, 0); render(); }; });
+    if ($("backArtProf")) $("backArtProf").onclick = () => { ui.artistPublicId = null; render(); };
+    document.querySelectorAll("[data-open-fan]").forEach(b => { b.onclick = () => { ui.fanPublicId = b.dataset.openFan; ui.artistPublicId = null; ui.pubFanTab = "posts"; window.scrollTo(0, 0); render(); }; });
     document.querySelectorAll("[data-pub-fan-tab]").forEach(b => { b.onclick = () => { ui.pubFanTab = b.dataset.pubFanTab; render(); }; });
     document.querySelectorAll("[data-follow-fan]").forEach(b => {
       b.onclick = () => {
@@ -4252,23 +4314,79 @@
       if (isSeated && !seat) { toast("Selecciona un asiento en el plano."); return; }
       const qty = isSeated ? 1 : Math.max(1, ui.qty || 1);
       const unitP = seat ? seat.price : tt.price;
-      const totalP = unitP * qty;
-      const run = () => {
-        if (!state.sessionRole) { state.sessionRole = "fan"; }
-        let lastId = "";
-        for (let i = 0; i < qty; i++) {
-          lastId = `TKT-${Math.floor(1000 + Math.random() * 9000)}`;
-          state.tickets.unshift({ id: lastId, eventId: ev.id, ticketTypeId: tt.id, ownerFanId: getFan().id, pricePaid: unitP, nominalPrice: unitP, nominal: tt.nominal, seatLabel: seat ? `${seat.zoneName} ${seat.row}${seat.num}` : tt.name, status: "valid", checkedIn: false, listedForResale: false, resalePrice: null });
-        }
-        if (seat) { seat.status = "sold"; ui.seatId = null; }
-        tt.sold += qty; getOrg(ev.orgId).financials.grossEur += totalP;
-        ui.qty = 1;
-        save(); ui.eventId = null; ui.tab = "tickets"; toast(qty > 1 ? `Ya estás dentro. ${qty} entradas listas en tu móvil.` : `Ya estás dentro. Entrada ${lastId} lista.`); render();
+      const baseTotal = unitP * qty;
+      const openPayModal = () => {
+        let payMethod = "card";
+        let discountPct = 0;
+        const renderPayBody = () => {
+          const finalTotal = +(baseTotal * (1 - discountPct / 100)).toFixed(2);
+          openModal(`
+            <div class="stack">
+              <div class="row-between"><h3>Confirmar compra</h3><button class="btn btn-ghost btn-sm" id="closePayM" type="button">Cerrar</button></div>
+              <div class="surface stack-sm" style="padding:14px">
+                <div class="small" style="font-weight:700">${esc(ev.title)}</div>
+                <div class="xs muted">${esc(ev.date)} · ${seat ? `${esc(seat.zoneName)} ${seat.row}${seat.num}` : `${esc(tt.name)} ×${qty}`}</div>
+                <div class="row-between small" style="padding-top:8px;border-top:1px solid var(--border)">
+                  <span>Total a pagar${discountPct ? ` (-${discountPct}%)` : ""}</span>
+                  <strong class="mono">${eur(finalTotal)}</strong>
+                </div>
+              </div>
+              <div class="stack-sm">
+                <label class="xs muted" style="font-weight:600">Método de pago</label>
+                <div class="pay-method-grid">
+                  ${[
+                    { id: "card", label: "Tarjeta ···· 4242" },
+                    { id: "apple", label: "Apple Pay" },
+                    { id: "google", label: "Google Pay" },
+                    { id: "bizum", label: "Bizum" }
+                  ].map(pm => `<button class="pay-method-opt ${payMethod === pm.id ? "active" : ""}" data-pm="${pm.id}" type="button">${esc(pm.label)}</button>`).join("")}
+                </div>
+              </div>
+              <div class="row" style="gap:8px">
+                <input class="input" id="promoIn" placeholder="Código promo (KROWD10 o INVITADO)" style="flex:1"/>
+                <button class="btn btn-sm" id="applyPromoBtn" type="button">Aplicar</button>
+              </div>
+              <button class="btn btn-primary" id="confirmPayBtn" type="button">Pagar ${eur(finalTotal)}</button>
+            </div>
+          `);
+          $("closePayM").onclick = closeModal;
+          document.querySelectorAll("[data-pm]").forEach(b => { b.onclick = () => { payMethod = b.dataset.pm; renderPayBody(); }; });
+          $("applyPromoBtn").onclick = () => {
+            const code = ($("promoIn").value || "").trim().toUpperCase();
+            if (code === "KROWD10") { discountPct = 10; toast("Descuento del 10 % aplicado."); renderPayBody(); }
+            else if (code === "INVITADO") { discountPct = 100; toast("Invitación aplicada (0,00 €)."); renderPayBody(); }
+            else { toast("Código no reconocido. Prueba KROWD10 o INVITADO."); }
+          };
+          $("confirmPayBtn").onclick = () => {
+            closeModal();
+            const run = () => {
+              if (!state.sessionRole) { state.sessionRole = "fan"; }
+              let lastId = "";
+              for (let i = 0; i < qty; i++) {
+                lastId = `TKT-${Math.floor(1000 + Math.random() * 9000)}`;
+                state.tickets.unshift({ id: lastId, eventId: ev.id, ticketTypeId: tt.id, ownerFanId: getFan().id, pricePaid: +(unitP * (1 - discountPct / 100)).toFixed(2), nominalPrice: unitP, nominal: tt.nominal, seatLabel: seat ? `${seat.zoneName} ${seat.row}${seat.num}` : tt.name, status: "valid", checkedIn: false, listedForResale: false, resalePrice: null });
+              }
+              if (seat) { seat.status = "sold"; ui.seatId = null; }
+              tt.sold += qty; getOrg(ev.orgId).financials.grossEur += finalTotal;
+              state.notifications = state.notifications || [];
+              state.notifications.unshift({ id: `not-${Date.now()}`, unread: true, time: "Ahora", title: `Entrada confirmada: ${ev.title}`, body: `Pago completado (${eur(finalTotal)}). Pase #${lastId} listo en Mis entradas.` });
+              ui.qty = 1;
+              save(); ui.eventId = null; ui.tab = "tickets"; toast(qty > 1 ? `Ya estás dentro. ${qty} entradas listas en tu móvil.` : `Ya estás dentro. Entrada ${lastId} lista.`); render();
+            };
+            withModalLoader("Emitiendo tu pase digital...", run, 680);
+          };
+        };
+        renderPayBody();
       };
-      const execBuy = () => withModalLoader("Emitiendo tu pase digital...", run, 680);
-      if (tt.nominal || totalP >= 250) requireKycL2("comprar esta entrada nominal", execBuy); else execBuy();
+      if (tt.nominal || baseTotal >= 250) requireKycL2("comprar esta entrada nominal", openPayModal); else openPayModal();
     };
-    if ($("wlBtn")) $("wlBtn").onclick = () => { toast("Apuntado a la lista de espera exclusiva."); };
+    if ($("wlBtn")) $("wlBtn").onclick = () => {
+      state.waitlists = state.waitlists || [];
+      const idx = state.waitlists.indexOf(ui.eventId);
+      if (idx >= 0) { state.waitlists.splice(idx, 1); toast("Has salido de la lista de espera."); }
+      else { state.waitlists.push(ui.eventId); toast("Apuntado a la lista de espera exclusiva. Te avisaremos por turno de 15 min."); }
+      save(); render();
+    };
 
     document.querySelectorAll("[data-buy-resale]").forEach(b => {
       b.onclick = () => {
@@ -4284,30 +4402,215 @@
     };
 
     document.querySelectorAll("[data-open-qr]").forEach(b => { b.onclick = () => openDoorPassModal(b.dataset.openQr); });
+    document.querySelectorAll("[data-unresale]").forEach(b => {
+      b.onclick = () => {
+        const t = state.tickets.find(x => x.id === b.dataset.unresale);
+        if (!t) return;
+        t.listedForResale = false; t.resalePrice = null; t.status = "valid";
+        save(); toast(`Entrada ${t.id} retirada de la reventa oficial.`); render();
+      };
+    });
     document.querySelectorAll("[data-resale]").forEach(b => {
       b.onclick = () => requireKycL2("revender tu entrada", () => {
         const t = state.tickets.find(x => x.id === b.dataset.resale);
-        t.listedForResale = true; t.resalePrice = t.nominalPrice; t.status = "listed";
-        save(); toast(`Entrada ${t.id} listada a ${eur(t.nominalPrice)}.`); render();
+        const ev = getEvent(t.eventId), org = getOrg(ev.orgId);
+        const maxPrice = +(t.nominalPrice * ((ev.policy.maxResalePct || 100) / 100)).toFixed(2);
+        openModal(`
+          <form class="stack" id="resaleF">
+            <div class="row-between"><h3>Revender entrada #${esc(t.id)}</h3><button class="btn btn-ghost btn-sm" id="closeResM" type="button">Cerrar</button></div>
+            <div class="small muted">${esc(ev.title)} · Precio nominal ${eur(t.nominalPrice)} · Tope máximo ${eur(maxPrice)}</div>
+            <div class="field"><label for="resP">Precio de venta (€)</label><input class="input mono" id="resP" type="number" step="0.5" min="1" max="${maxPrice}" value="${t.nominalPrice}" required/></div>
+            <div class="field"><label for="resDest">Canal</label><select class="select" id="resDest"><option value="market">Marketplace oficial KROWD (prioridad lista de espera)</option><option value="contact">Enlace privado para un contacto</option></select></div>
+            <div class="surface stack-sm small" id="resSplitBox" style="padding:12px"></div>
+            <button class="btn btn-primary" type="submit">Publicar en reventa</button>
+          </form>
+        `);
+        const updateSplit = () => {
+          const val = Math.min(maxPrice, Math.max(1, Number($("resP").value || t.nominalPrice)));
+          const sp = calcSplit(t.nominalPrice, val, org);
+          $("resSplitBox").innerHTML = `<div class="row-between"><span>Recibirás</span><strong class="mono">${eur(sp.seller)}</strong></div><div class="row-between xs muted"><span>Royalty ${esc(org.name)}</span><span class="mono">${eur(sp.oRoy)}</span></div><div class="row-between xs muted"><span>Gestión KROWD</span><span class="mono">${eur(sp.pFee)}</span></div>`;
+        };
+        updateSplit();
+        $("resP").oninput = updateSplit;
+        $("closeResM").onclick = closeModal;
+        $("resaleF").onsubmit = (e) => {
+          e.preventDefault();
+          const val = Math.min(maxPrice, Math.max(1, Number($("resP").value || t.nominalPrice)));
+          t.listedForResale = true; t.resalePrice = val; t.status = "listed";
+          save(); closeModal(); toast(`Entrada ${t.id} listada a ${eur(val)}.`); render();
+        };
       });
     });
-    document.querySelectorAll("[data-gift]").forEach(b => { b.onclick = () => { const t = state.tickets.find(x => x.id === b.dataset.gift); t.ownerFanId = "fan-2"; save(); toast(`Entrada ${t.id} regalada a Laia Puig.`); render(); }; });
+    document.querySelectorAll("[data-return-org]").forEach(b => {
+      b.onclick = () => {
+        const t = state.tickets.find(x => x.id === b.dataset.returnOrg);
+        const ev = getEvent(t.eventId), org = getOrg(ev.orgId);
+        const refund = +(t.pricePaid * 0.85).toFixed(2);
+        openModal(`
+          <div class="stack">
+            <div class="row-between"><h3>Devolver entrada a ${esc(org.name)}</h3><button class="btn btn-ghost btn-sm" id="closeRetM" type="button">Cerrar</button></div>
+            <p class="small secondary">El organizador tiene activa la devolución voluntaria. Recibirás el 85 % (${eur(refund)}) y tu plaza volverá a la taquilla oficial.</p>
+            <div class="row" style="justify-content:flex-end"><button class="btn btn-sm" id="cancelRetM" type="button">Cancelar</button><button class="btn btn-primary btn-sm" id="confirmRetM" type="button">Confirmar devolución (${eur(refund)})</button></div>
+          </div>
+        `);
+        $("closeRetM").onclick = closeModal;
+        $("cancelRetM").onclick = closeModal;
+        $("confirmRetM").onclick = () => {
+          state.tickets = state.tickets.filter(x => x.id !== t.id);
+          const tt = ev.ticketTypes.find(x => x.id === t.ticketTypeId);
+          if (tt && tt.sold > 0) tt.sold -= 1;
+          save(); closeModal(); toast(`Entrada ${t.id} devuelta. Reembolso de ${eur(refund)} en proceso.`); render();
+        };
+      };
+    });
+    document.querySelectorAll("[data-gift]").forEach(b => {
+      b.onclick = () => {
+        const t = state.tickets.find(x => x.id === b.dataset.gift);
+        const ev = getEvent(t.eventId), me = getFan();
+        const others = state.fans.filter(x => x.id !== me.id).slice(0, 8);
+        openModal(`
+          <form class="stack" id="giftF">
+            <div class="row-between"><h3>Regalar entrada #${esc(t.id)}</h3><button class="btn btn-ghost btn-sm" id="closeGiftM" type="button">Cerrar</button></div>
+            <div class="small muted">${esc(ev.title)} · ${esc(t.seatLabel)} (transferencia sin coste)</div>
+            <div class="field"><label for="giftSel">Elegir contacto en KROWD</label><select class="select" id="giftSel">${others.map(u => `<option value="${u.id}">${esc(u.name)} (${esc(u.handle)})</option>`).join("")}</select></div>
+            <button class="btn btn-primary" type="submit">Transferir entrada</button>
+          </form>
+        `);
+        $("closeGiftM").onclick = closeModal;
+        $("giftF").onsubmit = (e) => {
+          e.preventDefault();
+          const target = getFan($("giftSel").value);
+          t.ownerFanId = target.id;
+          save(); closeModal(); toast(`Entrada ${t.id} regalada a ${target.name}.`); render();
+        };
+      };
+    });
     document.querySelectorAll("[data-cede-m]").forEach(b => {
-      b.onclick = () => requireKycL2("ceder tu plaza", () => {
+      b.onclick = () => requireKycL2("ceder tu plaza SeatShare", () => {
         const m = state.memberships.find(x => x.id === b.dataset.cedeM);
-        m.cededForEvents.push({ eventId: b.dataset.cedeE, priceEur: m.maxCedeEur, compensationKwd: 120 });
-        getFan().kwdBalance += 120; save(); toast("Plaza cedida (+120 $KWD)."); render();
+        const ev = getEvent(b.dataset.cedeE);
+        const others = state.fans.filter(x => x.id !== getFan().id).slice(0, 6);
+        openModal(`
+          <form class="stack" id="cedeF">
+            <div class="row-between"><h3>SeatShare · Ceder plaza</h3><button class="btn btn-ghost btn-sm" id="closeCedeM" type="button">Cerrar</button></div>
+            <div class="small muted">${esc(ev.title)} · ${esc(m.seatLabel)}</div>
+            <div class="field"><label for="cedeMode">Modo de cesión</label><select class="select" id="cedeMode"><option value="pool">Al pool del club (lista de espera oficial)</option><option value="contact">A un contacto concreto</option></select></div>
+            <div class="field" id="cedeRecWrap" style="display:none"><label for="cedeRec">Contacto</label><select class="select" id="cedeRec">${others.map(u => `<option value="${esc(u.name)}">${esc(u.name)}</option>`).join("")}</select></div>
+            <div class="field"><label for="cedePrice">Precio de cesión (€ · rango ${m.minCedeEur}–${m.maxCedeEur} €)</label><input class="input mono" id="cedePrice" type="number" min="${m.minCedeEur}" max="${m.maxCedeEur}" value="${m.maxCedeEur}"/></div>
+            <button class="btn btn-primary" type="submit">Confirmar cesión (+120 pts)</button>
+          </form>
+        `);
+        $("closeCedeM").onclick = closeModal;
+        $("cedeMode").onchange = () => { $("cedeRecWrap").style.display = $("cedeMode").value === "contact" ? "" : "none"; };
+        $("cedeF").onsubmit = (e) => {
+          e.preventDefault();
+          const mode = $("cedeMode").value;
+          const price = Number($("cedePrice").value || m.maxCedeEur);
+          m.cededForEvents.push({ eventId: ev.id, mode, recipient: mode === "contact" ? $("cedeRec").value : null, priceEur: price, compensationKwd: 120 });
+          const map = state.seatMaps[ev.mapId];
+          if (map && map.seats) {
+            const subSeat = map.seats.find(s => s.status === "subscriber");
+            if (subSeat) { subSeat.status = "ceded"; subSeat.price = price; }
+          }
+          getFan().kwdBalance += 120;
+          save(); closeModal(); toast("Plaza cedida con SeatShare (+120 pts $KWD). Ya aparece disponible en el plano."); render();
+        };
       });
     });
     document.querySelectorAll("[data-bid]").forEach(b => {
-      b.onclick = () => requireKycL2("pujar en subasta", () => {
+      b.onclick = () => requireKycL2("participar en subasta", () => {
         const a = state.auctions.find(x => x.id === b.dataset.bid);
-        const val = a.format === "english" ? a.currentBid + a.minIncrement : (a.currentBid ?? a.startPrice);
-        if (a.format === "english") a.currentBid = val;
-        a.bids.push({ fanId: getFan().id, amount: val, time: "Ahora" });
-        save(); toast(`Puja de ${val} ${a.currency} registrada.`); render();
+        const f = getFan();
+        if (a.closed) { toast("Esta subasta ya ha finalizado."); return; }
+        const minVal = a.format === "english" ? (a.currentBid + a.minIncrement) : (a.format === "dutch" ? (a.currentBid ?? a.startPrice) : a.startPrice);
+        const fmtLabel = a.format === "english" ? "Subasta inglesa (ascendente)" : (a.format === "dutch" ? "Subasta holandesa (compra directa)" : "Subasta sellada (puja oculta)");
+        openModal(`
+          <form class="stack" id="aucF">
+            <div class="row-between"><h3>${esc(a.title)}</h3><button class="btn btn-ghost btn-sm" id="closeAucM" type="button">Cerrar</button></div>
+            <div class="xs muted">${fmtLabel} · Moneda: ${esc(a.currency)}${a.antiSnipingMin ? ` · Extensión anti-sniping +${a.antiSnipingMin} min` : ""}</div>
+            ${a.format === "dutch"
+              ? `<div class="surface small" style="padding:12px">Precio actual de cierre inmediato: <strong class="mono">${eur(minVal)}</strong></div>`
+              : `<div class="field"><label for="aucVal">${a.format === "sealed" ? `Tu puja secreta (mín. ${minVal} ${a.currency})` : `Tu puja (mín. ${minVal} ${a.currency})`}</label><input class="input mono" id="aucVal" type="number" min="${minVal}" value="${minVal}" required/></div>`}
+            ${a.currency === "KWD" ? `<div class="xs muted">Saldo disponible: <strong>${f.kwdBalance} pts $KWD</strong> (se reservan al pujar).</div>` : `<div class="xs muted">Preautorización en tarjeta. El tope de reventa posterior seguirá siendo el precio nominal.</div>`}
+            <button class="btn btn-primary" type="submit">${a.format === "dutch" ? `Comprar ahora por ${eur(minVal)}` : (a.format === "sealed" ? "Enviar puja oculta" : "Confirmar puja")}</button>
+          </form>
+        `);
+        $("closeAucM").onclick = closeModal;
+        $("aucF").onsubmit = (e) => {
+          e.preventDefault();
+          const val = a.format === "dutch" ? minVal : Number($("aucVal").value || minVal);
+          if (a.currency === "KWD" && f.kwdBalance < val) { toast("No tienes suficientes puntos $KWD disponibles."); return; }
+          if (a.currency === "KWD") f.kwdBalance -= val;
+          if (a.format === "english") a.currentBid = val;
+          if (a.format === "dutch") { a.closed = true; a.endsInLabel = "Adjudicada"; }
+          a.bids.push({ fanId: f.id, amount: val, revealed: a.format !== "sealed", time: "Ahora" });
+          save(); closeModal();
+          toast(a.format === "dutch" ? `Adjudicado por ${eur(val)}.` : (a.format === "sealed" ? `Puja oculta de ${val} ${a.currency} registrada.` : `Puja de ${val} ${a.currency} registrada.`));
+          render();
+        };
       });
     });
+
+    document.querySelectorAll("[data-vote-poll]").forEach(b => {
+      b.onclick = () => {
+        const pl = (state.polls || []).find(x => x.id === b.dataset.votePoll);
+        if (!pl) return;
+        const opt = pl.options.find(o => o.id === b.dataset.voteOpt);
+        if (!opt) return;
+        if (pl.votedOptionId === opt.id) return;
+        if (pl.votedOptionId) {
+          const prev = pl.options.find(o => o.id === pl.votedOptionId);
+          if (prev && prev.votes > 0) prev.votes -= 1;
+        }
+        pl.votedOptionId = opt.id;
+        opt.votes += 1;
+        save(); toast("Voto registrado en la encuesta."); render();
+      };
+    });
+    document.querySelectorAll("[data-open-club]").forEach(b => {
+      b.onclick = () => {
+        const c = state.communities.find(x => x.id === b.dataset.openClub);
+        if (!c) return;
+        const tierOrder = ["Explorer", "Fan", "Elite", "Insider"];
+        const f = getFan();
+        const unlocked = state.sessionRole !== "fan" || tierOrder.indexOf(getFanTierInfo(f).name) >= tierOrder.indexOf(c.minTier);
+        openModal(`
+          <div class="stack">
+            <div class="row-between"><h3>${esc(c.ownerName)}</h3><button class="btn btn-ghost btn-sm" id="closeClubM" type="button">Cerrar</button></div>
+            <div class="xs muted">${c.members.toLocaleString("es-ES")} miembros · Nivel mínimo: ${esc(c.minTier)}</div>
+            ${unlocked ? `
+              <div class="stack-sm" style="max-height:260px;overflow:auto">
+                ${c.posts.map(p => `<div class="surface stack-sm" style="padding:12px"><div class="row-between xs"><strong>${esc(p.author)}</strong><span class="muted">${esc(p.date)}</span></div><p class="small">${esc(p.text)}</p></div>`).join("")}
+              </div>
+              <form class="row" id="clubPostF"><input class="input" id="clubTxt" placeholder="Escribe en este club..." style="flex:1" required/><button class="btn btn-primary btn-sm" type="submit">Publicar</button></form>
+            ` : `<div class="surface small" style="padding:14px">Este club requiere nivel <strong>${esc(c.minTier)}</strong> o superior. Bloquea puntos $KWD en tu perfil para desbloquear el acceso.</div>`}
+          </div>
+        `);
+        $("closeClubM").onclick = closeModal;
+        if ($("clubPostF")) $("clubPostF").onsubmit = (e) => {
+          e.preventDefault();
+          const txt = ($("clubTxt").value || "").trim();
+          if (!txt) return;
+          const author = state.sessionRole === "organizer" ? getOrg().name : (state.sessionRole === "artist" ? getArtist().name : getFan().name);
+          c.posts.unshift({ author, date: "Ahora", text: txt });
+          save(); closeModal(); toast(`Publicado en ${c.ownerName}.`); render();
+        };
+      };
+    });
+    if ($("copyRefCode")) $("copyRefCode").onclick = () => {
+      const code = state.referrals?.code || "MARC-KWD-2026";
+      if (navigator.clipboard) navigator.clipboard.writeText(`https://krowd.app/invite/${code}`).catch(() => {});
+      toast(`Enlace de invitación copiado (${code}).`);
+    };
+    if ($("simRefBtn")) $("simRefBtn").onclick = () => {
+      const f = getFan();
+      state.referrals = state.referrals || { code: "MARC-KWD-2026", invited: [] };
+      const pending = state.referrals.invited.find(i => i.stage < 3);
+      if (pending) { pending.stage = 3; pending.rewardPts = 150; pending.status = "Asistencia validada (+150 pts)"; }
+      else { state.referrals.invited.unshift({ name: "Carla Bosch", stage: 3, rewardPts: 150, status: "Asistencia validada (+150 pts)" }); }
+      f.kwdBalance += 70;
+      save(); toast("+70 pts $KWD liberados por asistencia verificada de tu invitado."); render();
+    };
 
     document.querySelectorAll("[data-kudos]").forEach(b => { b.onclick = () => { const p = state.feedPosts.find(x => x.id === b.dataset.kudos); p.kudosByMe = !p.kudosByMe; p.kudos += p.kudosByMe ? 1 : -1; save(); render(); }; });
     document.querySelectorAll("[data-comm-filter]").forEach(b => { b.onclick = () => { ui.commFilter = b.dataset.commFilter; render(); }; });
@@ -4555,7 +4858,7 @@
 
     if ($("pauseBtn")) $("pauseBtn").onclick = () => { state.platformConfig.contractsPaused = !state.platformConfig.contractsPaused; save(); render(); };
     document.querySelectorAll("[data-slash]").forEach(b => { b.onclick = () => { const o = getOrg(b.dataset.slash); o.reputationScore = Math.max(0, o.reputationScore - 15); o.badge = o.reputationScore >= 90 ? "Gold" : (o.reputationScore >= 80 ? "Silver" : "Bronze"); o.escrowInstantPct = o.badge === "Gold" ? 100 : (o.badge === "Silver" ? 50 : 30); save(); render(); }; });
-    document.querySelectorAll("[data-boost]").forEach(b => { b.onclick = () => { const o = getOrg(b.dataset.boost); o.reputationScore = Math.min(100, o.reputationScore + 10); o.badge = o.reputationScore >= 90 ? "Gold" : "Silver"; o.escrowInstantPct = o.badge === "Gold" ? 100 : 50; save(); render(); }; });
+    document.querySelectorAll("[data-boost]").forEach(b => { b.onclick = () => { const o = getOrg(b.dataset.boost); o.reputationScore = Math.min(100, o.reputationScore + 10); o.badge = o.reputationScore >= 90 ? "Gold" : (o.reputationScore >= 80 ? "Silver" : "Bronze"); o.escrowInstantPct = o.badge === "Gold" ? 100 : (o.badge === "Silver" ? 50 : 30); save(); render(); }; });
     document.querySelectorAll("[data-pi]").forEach(inp => { inp.onchange = () => { state.platformConfig.plans[Number(inp.dataset.pi)][inp.dataset.pf] = Number(inp.value); save(); toast("Tarifa guardada."); }; });
     document.querySelectorAll("[data-resd]").forEach(b => { b.onclick = () => { state.disputes.find(x => x.id === b.dataset.resd).status = "resolved"; save(); render(); }; });
   }
