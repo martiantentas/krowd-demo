@@ -826,10 +826,13 @@
   function renderSwipeDeck(events, opts = {}) {
     const id = opts.id || "swipeDeck";
     if (!events || !events.length) return `<p class="small muted">Sin eventos disponibles actualmente.</p>`;
+    const isInf = !!opts.infinite && events.length >= 3;
+    const renderItems = isInf ? [...events, ...events, ...events] : events;
     return `
       <div class="k-swipe-viewport" data-swipe-wrap="${id}">
-        <div class="k-swipe-track" id="${id}" data-swipe-deck="${id}" role="region" aria-label="${esc(opts.ariaLabel || "Carrusel de eventos")}">
-          ${events.map((ev, idx) => {
+        <div class="k-swipe-track" id="${id}" data-swipe-deck="${id}" ${isInf ? `data-swipe-infinite="${events.length}"` : ""} role="region" aria-label="${esc(opts.ariaLabel || "Carrusel de eventos")}">
+          ${renderItems.map((ev, idx) => {
+            const realIdx = idx % events.length;
             const org = getOrg(ev.orgId);
             const minP = Math.min(...ev.ticketTypes.map(t => t.price));
             const sold = ev.ticketTypes.reduce((a, b) => a + b.sold, 0);
@@ -838,7 +841,7 @@
             const stText = ev.status === "sold_out" ? "Agotado" : (pct >= 80 ? "Últimas plazas" : "A la venta");
             const stCls = ev.status === "sold_out" || pct >= 80 ? "warn" : "ok";
             return `
-              <div class="k-swipe-slide ${idx === 0 ? "is-center" : ""}" data-swipe-idx="${idx}">
+              <div class="k-swipe-slide ${idx === 0 ? "is-center" : ""}" data-swipe-idx="${idx}" data-real-idx="${realIdx}">
                 <button class="k-swipe-card" data-open-ev="${ev.id}" type="button">
                   <img class="k-swipe-img" src="${eventImage(ev)}" alt="${esc(ev.title)}" loading="lazy" draggable="false"/>
                   <div class="k-swipe-scrim" aria-hidden="true"></div>
@@ -1624,7 +1627,7 @@
             <button class="btn btn-outline btn-sm" data-pub="events" type="button">Ver todos</button>
           </div>
         </div>
-        ${renderSwipeDeck(featured, { id: "homeCarousel", ariaLabel: "Novedades esta semana" })}
+        ${renderSwipeDeck(featured, { id: "homeCarousel", ariaLabel: "Novedades esta semana", infinite: true })}
       </section>
 
       <section class="land-section reveal-up">
@@ -3464,9 +3467,13 @@
       "Equipo y artistas": "Equipo",
       "Plan": "Plan",
       "Eventos y reparto": "Eventos",
+      "Perfil y encuestas": "Perfil",
       "Premios ($KWD)": "Premios",
       "Organizers": "Recintos",
+      "Usuarios y eventos": "Usuarios",
       "Planes y fees": "Planes",
+      "Planes y parámetros": "Parámetros",
+      "Disputas y auditoría": "Auditoría",
       "Disputas": "Disputas"
     };
     return map[label] || label;
@@ -4554,7 +4561,8 @@
       { id: "art-splits", label: "Eventos y reparto" },
       { id: "art-analytics", label: "Analítica e ingresos" },
       { id: "art-feed", label: "Comunidad" },
-      { id: "art-comm", label: "Premios ($KWD)" }
+      { id: "art-comm", label: "Premios ($KWD)" },
+      { id: "art-profile", label: "Perfil y encuestas" }
     ];
     let body = "";
     if (ui.tab === "art-feed") {
@@ -4720,6 +4728,46 @@
           }).join("")}
         </div>
       `;
+    } else if (ui.tab === "art-profile") {
+      const artPolls = (state.polls || []).filter(p => p.authorId === art.id || p.author === art.name);
+      body = `
+        <div class="page-head"><h1>Perfil público y encuestas</h1><span class="tag">${art.followers.toLocaleString("es-ES")} seguidores</span></div>
+        <div class="grid-2">
+          <form class="surface stack" id="artProfileForm">
+            <h3>Editar ficha pública de ${esc(art.name)}</h3>
+            <p class="xs muted">Los cambios se muestran al instante en tu página pública y en las fichas de eventos.</p>
+            <div class="field"><label for="apGenre">Género / Disciplina</label><input class="input" id="apGenre" required value="${esc(art.genre || "")}"/></div>
+            <div class="field"><label for="apBio">Biografía pública</label><textarea class="textarea" id="apBio">${esc(art.bio || `${art.name} conecta con su comunidad en KROWD con entradas al precio oficial, preventas para fans fieles y recompensas exclusivas.`)}</textarea></div>
+            <div class="grid-2">
+              <div class="field"><label for="apIg">Instagram</label><input class="input" id="apIg" value="${esc(art.instagram || `@${art.name.toLowerCase().replace(/\s+/g, "")}`)}" placeholder="@usuario"/></div>
+              <div class="field"><label for="apSpot">Spotify / Web</label><input class="input" id="apSpot" value="${esc(art.spotify || "open.spotify.com/artist/krowd")}" placeholder="URL"/></div>
+            </div>
+            <button class="btn btn-primary" type="submit">Guardar perfil público</button>
+          </form>
+          <div class="surface stack">
+            <h3>Encuestas para fans verificados</h3>
+            <p class="xs muted">Las encuestas aparecen en Comunidad para fans con asistencia o nivel mínimo verificado.</p>
+            <form class="stack-sm" id="newArtPollForm">
+              <div class="field"><label for="apPollQ">Pregunta</label><input class="input" id="apPollQ" required placeholder="Ej. ¿Qué tema abrimos en el bis de Barcelona?"/></div>
+              <div class="grid-2">
+                <div class="field"><label for="apOpt1">Opción 1</label><input class="input" id="apOpt1" required placeholder="Ej. Acústico inédito"/></div>
+                <div class="field"><label for="apOpt2">Opción 2</label><input class="input" id="apOpt2" required placeholder="Ej. Clásico del primer disco"/></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label for="apOpt3">Opción 3 (opcional)</label><input class="input" id="apOpt3" placeholder="Ej. Colaboración sorpresa"/></div>
+                <div class="field"><label for="apTier">Nivel mínimo</label><select class="select" id="apTier"><option value="Explorer">Explorer (todos)</option><option value="Fan" selected>Fan+</option><option value="Elite">Elite+</option></select></div>
+              </div>
+              <button class="btn btn-primary btn-sm" type="submit" style="width:fit-content">Publicar encuesta</button>
+            </form>
+            <div class="list-clean" style="margin-top:8px;border-top:1px solid var(--border);padding-top:10px">
+              ${(state.polls || []).slice(0, 4).map(pl => {
+                const tot = pl.options.reduce((a, b) => a + b.votes, 0);
+                return `<div class="list-row small"><div><strong>${esc(pl.question)}</strong><div class="xs muted">${esc(pl.author)} · ${tot} votos · Nivel ${esc(pl.minTier || "Explorer")}+</div></div><span class="tag">${pl.options.length} opc.</span></div>`;
+              }).join("")}
+            </div>
+          </div>
+        </div>
+      `;
     } else {
       body = `
         <div class="page-head"><h1>Publicar recompensa ($KWD)</h1></div>
@@ -4736,36 +4784,99 @@
   function renderStaffApp() {
     const ev = getEvent(ui.staffEventId) || state.events[0];
     const tix = state.tickets.filter(t => t.eventId === ev.id);
+    const mems = state.memberships.filter(m => m.orgId === ev.orgId && m.status === "active");
+    const q = state.offlineScanQueue || [];
     return `
       <header class="site-nav">
         <div class="site-nav-inner">
           <div class="brand">${wordmarkHtml()}<span class="tag" style="margin-left:8px">Staff</span></div>
           <div class="row">
-            <button class="btn btn-sm ${ui.staffOffline ? "btn-primary" : ""}" id="offBtn" type="button">${ui.staffOffline ? "Offline activo" : "Online"}</button>
+            <button class="btn btn-sm ${ui.staffOffline ? "btn-primary" : ""}" id="offBtn" type="button">${ui.staffOffline ? "Modo Offline activo" : "Online"}</button>
             ${themeSwitchHtml()}
             <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Salir</button>
           </div>
         </div>
       </header>
-      <main class="main" style="max-width:720px">
-        <div class="page-head"><h1>Control de acceso</h1><span class="mono small">${tix.filter(t => t.checkedIn).length} / ${tix.length} dentro</span></div>
+      <main class="main" style="max-width:780px">
+        <div class="page-head">
+          <div>
+            <h1>Control de acceso en puerta</h1>
+            <p class="small muted" style="margin-top:2px">Validación de entradas, abonos de socio y pases SeatShare con entrega automática de recuerdo.</p>
+          </div>
+          <span class="mono small">${tix.filter(t => t.checkedIn).length} / ${tix.length} dentro</span>
+        </div>
+        ${ui.staffOffline || q.length ? `
+          <div class="an-plan-lock-banner" style="margin-bottom:16px">
+            <div class="small">
+              <strong>${ui.staffOffline ? "Sin conexión (caché local activa):" : "Escaneos pendientes de sincronizar:"}</strong>
+              ${q.length} ${q.length === 1 ? "lectura en cola" : "lecturas en cola"}. Los duplicados locales se bloquean al instante.
+            </div>
+            ${q.length ? `<button class="btn btn-primary btn-sm" id="syncOfflineBtn" type="button">Sincronizar cola (${q.length})</button>` : `<span class="tag tag-warn">Caché lista</span>`}
+          </div>
+        ` : ""}
         <div class="surface stack">
-          <select class="select" id="stEv">${state.events.filter(e => ["live", "on_sale", "sold_out"].includes(e.status)).map(e => `<option value="${e.id}" ${e.id === ev.id ? "selected" : ""}>${esc(e.title)}</option>`).join("")}</select>
-          <form class="row" id="scanF"><input class="input mono" id="scanIn" placeholder="ID entrada (ej. TKT-9042)" style="flex:1"/><button class="btn btn-primary" type="submit">Validar</button></form>
-          <div class="row">${tix.map(t => `<button class="btn btn-sm mono" data-qscan="${t.id}" type="button">${esc(t.id)} (${t.checkedIn ? "usada" : "ok"})</button>`).join("")}</div>
-          ${ui.staffLastScan ? `<div style="padding:12px;border-radius:var(--r-md);background:${ui.staffLastScan.ok ? "var(--ok-soft)" : "var(--danger-soft)"};color:${ui.staffLastScan.ok ? "var(--ok)" : "var(--danger)"}"><strong>${esc(ui.staffLastScan.t)}</strong><div class="small">${esc(ui.staffLastScan.d)}</div></div>` : ""}
+          <div class="field">
+            <label for="stEv">Evento activo en puerta</label>
+            <select class="select" id="stEv">${state.events.filter(e => ["live", "on_sale", "sold_out"].includes(e.status)).map(e => `<option value="${e.id}" ${e.id === ev.id ? "selected" : ""}>${esc(e.title)}</option>`).join("")}</select>
+          </div>
+          <form class="row" id="scanF">
+            <input class="input mono" id="scanIn" placeholder="ID entrada o abono (ej. TKT-9042 o MEM-401)" style="flex:1"/>
+            <button class="btn btn-primary" type="submit">Validar acceso</button>
+          </form>
+          <div class="stack-sm">
+            <div class="xs muted">Lectura rápida de prueba (entradas del evento${mems.length ? " y abonos del recinto" : ""}):</div>
+            <div class="row">
+              ${tix.map(t => `<button class="btn btn-sm mono" data-qscan="${t.id}" type="button">${esc(t.id)} (${t.checkedIn ? "usada" : (t.nominal ? "nominal" : "ok")})</button>`).join("")}
+              ${mems.map(m => `<button class="btn btn-sm mono" data-qscan="${m.id}" type="button">${esc(m.id)} (Abono / SeatShare)</button>`).join("")}
+            </div>
+          </div>
+          ${ui.staffLastScan ? `
+            <div style="padding:14px 16px;border-radius:var(--r-md);background:${ui.staffLastScan.ok ? "var(--ok-soft)" : "var(--danger-soft)"};color:${ui.staffLastScan.ok ? "var(--ok)" : "var(--danger)"};border:1px solid currentColor">
+              <div class="row-between">
+                <strong>${esc(ui.staffLastScan.t)}</strong>
+                ${ui.staffLastScan.dniCheck ? `<span class="tag tag-warn">Comprobar DNI físico</span>` : ""}
+              </div>
+              <div class="small" style="margin-top:4px">${esc(ui.staffLastScan.d)}</div>
+            </div>
+          ` : ""}
+          ${q.length ? `
+            <div class="stack-sm" style="border-top:1px solid var(--border);padding-top:12px">
+              <div class="xs mono muted">COLA OFFLINE PENDIENTE (${q.length})</div>
+              <div class="list-clean small">
+                ${q.map(item => `<div class="list-row"><span class="mono"><strong>${esc(item.code)}</strong> · ${esc(item.holder)}</span><span class="xs muted">${esc(item.ts)}</span></div>`).join("")}
+              </div>
+            </div>
+          ` : ""}
         </div>
       </main>
     `;
   }
 
   function renderAdminApp() {
+    const openDisputes = state.disputes.filter(d => d.status === "open").length;
     const nav = [
       { id: "adm-analytics", label: "Analítica y finanzas" },
       { id: "adm-orgs", label: "Organizers" },
+      { id: "adm-users", label: "Usuarios y eventos" },
       { id: "adm-comm", label: "Comunidad" },
-      { id: "adm-plans", label: "Planes y fees" },
-      { id: "adm-disputes", label: "Disputas", count: state.disputes.filter(d => d.status === "open").length }
+      { id: "adm-plans", label: "Planes y parámetros" },
+      { id: "adm-disputes", label: "Disputas y auditoría", count: openDisputes }
+    ];
+    const admMobGroups = [
+      { id: "adm-analytics", label: "Analítica", icon: "adm-analytics" },
+      { id: "adm-orgs", label: "Recintos", icon: "adm-orgs" },
+      { id: "adm-users", label: "Usuarios", icon: "adm-users" },
+      { id: "adm-comm", label: "Comunidad", icon: "adm-comm" },
+      {
+        groupId: "adm-grp-cfg",
+        label: "Admin",
+        icon: "adm-plans",
+        align: "right",
+        items: [
+          { id: "adm-plans", label: "Planes y parámetros" },
+          { id: "adm-disputes", label: `Disputas y auditoría${openDisputes ? ` (${openDisputes})` : ""}` }
+        ]
+      }
     ];
     let body = "";
     if (ui.tab === "adm-analytics") {
@@ -4963,11 +5074,63 @@
           ${state.organizers.map(o => `<div class="list-row"><div><strong class="name-with-badge">${esc(o.name)} ${tierBadgeHtml(o.badge, { size: "sm", score: o.reputationScore })}</strong><div class="xs muted">${esc(o.badge)} · ${o.reputationScore}/100 · Cobro inmediato ${o.escrowInstantPct}%</div></div><div class="row"><button class="btn btn-danger btn-sm" data-slash="${o.id}" type="button">Penalizar -15</button><button class="btn btn-sm" data-boost="${o.id}" type="button">+10</button></div></div>`).join("")}
         </div>
       `;
+    } else if (ui.tab === "adm-users") {
+      body = `
+        <div class="page-head"><h1>Usuarios, moderación de eventos y blacklist global</h1></div>
+        <div class="grid-2">
+          <div class="surface stack-sm">
+            <h3>Moderación de eventos (${state.events.length})</h3>
+            <p class="xs muted">Suspender detiene la venta primaria y reventa; ocultar retira el evento de la cartelera pública.</p>
+            <div class="list-clean">
+              ${state.events.slice(0, 8).map(ev => {
+                const org = getOrg(ev.orgId);
+                const isSusp = ev.status === "suspended";
+                const isHid = ev.visibility === "hidden";
+                return `
+                  <div class="list-row small">
+                    <div>
+                      <strong>${esc(ev.title)}</strong>
+                      <div class="xs muted">${esc(org ? org.name : "")} · ${esc(ev.date)} · ${isSusp ? "Suspendido" : (isHid ? "Oculto" : esc(ev.status))}</div>
+                    </div>
+                    <div class="row" style="gap:6px">
+                      <button class="btn btn-sm" data-adm-ev-vis="${ev.id}" type="button">${isHid ? "Mostrar" : "Ocultar"}</button>
+                      <button class="btn ${isSusp ? "btn-primary" : "btn-danger"} btn-sm" data-adm-ev-status="${ev.id}" type="button">${isSusp ? "Reactivar" : "Suspender"}</button>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+          <div class="surface stack-sm">
+            <h3>Cuentas de fans y blacklist global (${state.fans.length})</h3>
+            <p class="xs muted">Una cuenta en blacklist global queda bloqueada para comprar, revender o pasar control de puerta en toda la plataforma.</p>
+            <div class="list-clean">
+              ${state.fans.map(f => {
+                const tInfo = getFanTierInfo(f);
+                return `
+                  <div class="list-row small">
+                    <div class="row" style="gap:10px;flex-wrap:nowrap">
+                      ${fanAvatarHtml(f, "avatar-sm")}
+                      <div>
+                        <strong class="name-with-badge">${esc(f.name)} ${tierBadgeHtml(tInfo.badge, { size: "sm" })}</strong>
+                        <div class="xs muted">${esc(f.email)} · ${esc(tInfo.name)} · ${f.globalBanned ? "Bloqueado global" : "Activo"}</div>
+                      </div>
+                    </div>
+                    <button class="btn ${f.globalBanned ? "btn-primary" : "btn-danger"} btn-sm" data-adm-ban-fan="${f.id}" type="button">${f.globalBanned ? "Desbloquear" : "Bloquear global"}</button>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        </div>
+      `;
     } else if (ui.tab === "adm-comm") {
       body = renderCommunityView("admin");
     } else if (ui.tab === "adm-plans") {
+      const kycThr = state.platformConfig.kycThresholdEur ?? 200;
+      const escHrs = state.platformConfig.escrowReleaseHours ?? 48;
       body = `
-        <div class="page-head"><h1>Planes y tarifas</h1></div>
+        <div class="page-head"><h1>Planes, tarifas y parámetros globales</h1></div>
         <div class="grid-3">
           ${state.platformConfig.plans.map((pl, i) => `
             <div class="surface stack">
@@ -4978,16 +5141,62 @@
             </div>
           `).join("")}
         </div>
+        <div class="grid-2" style="margin-top:24px">
+          <form class="surface stack" id="admGlobalCfgForm">
+            <h3>Reglas de cumplimiento y garantía</h3>
+            <p class="xs muted">Parámetros transversales de verificación de identidad (KYC) y liberación de fondos en garantía (escrow).</p>
+            <div class="grid-2">
+              <div class="field"><label for="cfgKycThr">Umbral KYC completo (€)</label><input class="input mono" id="cfgKycThr" type="number" min="50" value="${kycThr}"/></div>
+              <div class="field"><label for="cfgEscHrs">Liberación garantía tras evento (h)</label><input class="input mono" id="cfgEscHrs" type="number" min="12" max="168" value="${escHrs}"/></div>
+            </div>
+            <button class="btn btn-primary btn-sm" type="submit" style="width:fit-content">Guardar parámetros globales</button>
+          </form>
+          <div class="surface stack-sm">
+            <h3>Presupuesto mensual de puntos $KWD</h3>
+            <p class="xs muted">Asigna cupos de emisión mensual de puntos $KWD según la relevancia y actividad de cada recinto.</p>
+            <div class="list-clean">
+              ${state.organizers.map(o => `
+                <div class="list-row small">
+                  <div><strong>${esc(o.name)}</strong><div class="xs muted">Nivel ${esc(o.badge)} · ${o.followers.toLocaleString("es-ES")} seguidores</div></div>
+                  <div class="row" style="gap:6px">
+                    <input class="input mono" type="number" step="500" style="width:110px;height:34px" data-org-kwd-budget="${o.id}" value="${o.kwdBudget ?? 15000}"/>
+                    <span class="xs mono muted">$KWD</span>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
       `;
     } else {
+      const logs = state.auditLog || [
+        { id: "al-1", ts: "2026-12-12 09:14", actor: "Superadmin KROWD", action: "Verificación KYB aprobada", detail: "Sala Apolo Barcelona pasó a nivel Gold (cobro inmediato 100 %)." },
+        { id: "al-2", ts: "2026-12-11 18:42", actor: "Superadmin KROWD", action: "Tarifa Plan Pro revisada", detail: "Fee variable confirmado en 2,0 % + 0,25 € por entrada." },
+        { id: "al-3", ts: "2026-12-10 11:05", actor: "Sistema automático", action: "Liberación de garantía (escrow)", detail: "Liquidados 30.000 € de Cala Vento (48 h tras cierre sin disputas)." }
+      ];
       body = `
-        <div class="page-head"><h1>Disputas y auditoría</h1></div>
-        <div class="list-clean">
-          ${state.disputes.map(d => `<div class="list-row"><div><strong>${esc(d.id)} · ${eur(d.amountEur)}</strong><div class="small muted">${esc(d.reason)}</div><div class="xs mono muted">${esc(d.proof)}</div></div>${d.status === "open" ? `<button class="btn btn-primary btn-sm" data-resd="${d.id}" type="button">Resolver</button>` : `<span class="tag tag-ok">Resuelta</span>`}</div>`).join("")}
+        <div class="page-head"><h1>Disputas y registro de auditoría</h1></div>
+        <div class="surface stack-sm" style="margin-bottom:24px">
+          <h3>Disputas abiertas y resueltas (${state.disputes.length})</h3>
+          <div class="list-clean">
+            ${state.disputes.map(d => `<div class="list-row"><div><strong>${esc(d.id)} · ${eur(d.amountEur)}</strong><div class="small muted">${esc(d.reason)}</div><div class="xs mono muted">${esc(d.proof)}</div></div>${d.status === "open" ? `<button class="btn btn-primary btn-sm" data-resd="${d.id}" type="button">Resolver</button>` : `<span class="tag tag-ok">Resuelta</span>`}</div>`).join("")}
+          </div>
+        </div>
+        <div class="surface stack-sm">
+          <div class="row-between"><h3>Registro de auditoría inmutable (${logs.length})</h3><span class="tag tag-sky">Solo lectura</span></div>
+          <p class="xs muted">Cada intervención administrativa (pausa de contratos, sanciones, cambios de tarifas, suspensiones o bloqueos) queda registrada con marca temporal.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Fecha / Hora</th><th>Actor</th><th>Acción</th><th>Detalle</th></tr></thead>
+              <tbody>
+                ${logs.map(l => `<tr><td class="mono xs muted" style="white-space:nowrap">${esc(l.ts || l.date || l.time || "2026-12-10 10:00")}</td><td class="small"><strong>${esc(l.actor || "KROWD Admin")}</strong></td><td><span class="tag">${esc(l.action || "")}</span></td><td class="small muted">${esc(l.detail || l.target || "Registro histórico verificado")}</td></tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
         </div>
       `;
     }
-    return renderWorkspace("KROWD Admin", `<div class="small" style="font-weight:600">Superadmin</div>`, nav, body);
+    return renderWorkspace("KROWD Admin", `<div class="small" style="font-weight:600">Superadmin</div>`, nav, body, admMobGroups);
   }
 
   // =========================================================================
@@ -5380,18 +5589,25 @@
     document.querySelectorAll("[data-login-role]").forEach(b => { b.onclick = () => loginAs(b.dataset.loginRole); });
     document.querySelectorAll("[data-land-enter-ev]").forEach(b => { b.onclick = () => { state.sessionRole = "fan"; ui.tab = "events"; ui.eventId = b.dataset.landEnterEv; save(); render(); }; });
 
-    // 3D Center-Focus Perspective Swipe Carousels (touch swipe + mouse drag + arrows + dots)
+    // 3D Center-Focus Perspective Swipe Carousels (infinite loop + touch swipe + mouse drag + arrows + dots)
     const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.querySelectorAll("[data-swipe-deck]").forEach(track => {
       const deckId = track.dataset.swipeDeck;
+      const infN = Number(track.dataset.swipeInfinite || 0);
+      const isInf = infN >= 3;
       const slides = [...track.querySelectorAll(".k-swipe-slide")];
       const dots = [...document.querySelectorAll(`[data-swipe-dots="${deckId}"] .k-swipe-dot`)];
       if (!slides.length) return;
 
+      const getStepWidth = () => {
+        if (slides.length >= 2) return slides[1].offsetLeft - slides[0].offsetLeft;
+        return (slides[0].offsetWidth || 320) + 22;
+      };
+
       const updatePerspective = () => {
         const trackRect = track.getBoundingClientRect();
         const centerX = trackRect.left + trackRect.width / 2;
-        const stepW = (slides[0].offsetWidth || 320) + 20;
+        const stepW = Math.max(1, getStepWidth());
         let closestIdx = 0;
         let minAbs = Infinity;
         slides.forEach((sl, idx) => {
@@ -5409,9 +5625,11 @@
             closestIdx = idx;
           }
         });
+        const realIdx = isInf ? (closestIdx % infN) : closestIdx;
         slides.forEach((sl, idx) => sl.classList.toggle("is-center", idx === closestIdx));
-        dots.forEach((dt, idx) => dt.classList.toggle("active", idx === closestIdx));
+        dots.forEach((dt, idx) => dt.classList.toggle("active", idx === realIdx));
         track.dataset.activeIdx = String(closestIdx);
+        track.dataset.realIdx = String(realIdx);
       };
 
       const scrollToIdx = (idx, smooth = true) => {
@@ -5422,23 +5640,54 @@
         track.scrollTo({ left: Math.max(0, targetLeft), behavior: smooth ? "smooth" : "auto" });
       };
 
-      let rafPending = false;
-      track.addEventListener("scroll", () => {
-        if (rafPending) return;
-        rafPending = true;
-        requestAnimationFrame(() => {
-          rafPending = false;
+      const normalizeInfiniteLoop = () => {
+        if (!isInf) return;
+        const active = Number(track.dataset.activeIdx || infN);
+        const setWidth = infN * getStepWidth();
+        if (active < infN) {
+          const prevBehavior = track.style.scrollBehavior;
+          track.style.scrollBehavior = "auto";
+          track.scrollLeft += setWidth;
+          track.style.scrollBehavior = prevBehavior;
           updatePerspective();
-        });
+        } else if (active >= infN * 2) {
+          const prevBehavior = track.style.scrollBehavior;
+          track.style.scrollBehavior = "auto";
+          track.scrollLeft -= setWidth;
+          track.style.scrollBehavior = prevBehavior;
+          updatePerspective();
+        }
+      };
+
+      let rafPending = false;
+      let idleTimer = null;
+      track.addEventListener("scroll", () => {
+        if (!rafPending) {
+          rafPending = true;
+          requestAnimationFrame(() => {
+            rafPending = false;
+            updatePerspective();
+          });
+        }
+        if (isInf) {
+          clearTimeout(idleTimer);
+          idleTimer = setTimeout(normalizeInfiniteLoop, 140);
+        }
       }, { passive: true });
 
       if (deckId === "homeCarousel") {
-        if ($("carPrev")) $("carPrev").onclick = () => scrollToIdx(Number(track.dataset.activeIdx || 0) - 1, true);
-        if ($("carNext")) $("carNext").onclick = () => scrollToIdx(Number(track.dataset.activeIdx || 0) + 1, true);
+        if ($("carPrev")) $("carPrev").onclick = () => {
+          normalizeInfiniteLoop();
+          scrollToIdx(Number(track.dataset.activeIdx || infN) - 1, true);
+        };
+        if ($("carNext")) $("carNext").onclick = () => {
+          normalizeInfiniteLoop();
+          scrollToIdx(Number(track.dataset.activeIdx || infN) + 1, true);
+        };
       }
 
       dots.forEach((dt, idx) => {
-        dt.onclick = () => scrollToIdx(idx, true);
+        dt.onclick = () => scrollToIdx(isInf ? infN + idx : idx, true);
       });
 
       // Desktop mouse drag (distinguishes drag vs click so cards open cleanly)
@@ -5475,8 +5724,9 @@
         }
       }, true);
 
-      // Center initial showcase card (index 1 on desktop with 3+ items so left & right cards flank it)
-      const initIdx = (slides.length >= 3 && window.innerWidth > 680) ? 1 : 0;
+      // Center initial showcase card (in the middle cloned set if infinite)
+      const baseInit = (slides.length >= 3 && window.innerWidth > 680) ? 1 : 0;
+      const initIdx = isInf ? infN + baseInit : baseInit;
       requestAnimationFrame(() => {
         scrollToIdx(initIdx, false);
         updatePerspective();
@@ -6639,26 +6889,259 @@
     document.querySelectorAll("[data-mact]").forEach(b => { b.onclick = () => { const m = state.memberships.find(x => x.id === b.dataset.mid); m.status = b.dataset.mact === "retain" ? "retained" : (b.dataset.mact === "restore" ? "active" : "burned"); save(); render(); }; });
     document.querySelectorAll("[data-pplan]").forEach(b => { b.onclick = () => { getOrg().plan = b.dataset.pplan; save(); toast("Plan actualizado."); render(); }; });
 
+    // Artist Profile & Verified Polls
     document.querySelectorAll("[data-acc-sp]").forEach(b => { b.onclick = () => { const sp = getArtist().splits[Number(b.dataset.accSp)]; sp.accepted = true; const ev = getEvent(sp.eventId); if (ev && ev.status === "draft") ev.status = "on_sale"; save(); toast("Reparto aceptado."); render(); }; });
-    if ($("artRewF")) $("artRewF").onsubmit = (e) => { e.preventDefault(); state.rewards.unshift({ id: `r-${Date.now()}`, providerName: getArtist().name, title: $("arT").value, costKwd: Number($("arC").value), stock: Number($("arS").value), minTier: "Explorer" }); save(); toast("Recompensa publicada."); render(); };
+    if ($("artRewF")) $("artRewF").onsubmit = (e) => { e.preventDefault(); state.rewards.unshift({ id: `r-${Date.now()}`, providerId: getArtist().id, providerName: getArtist().name, title: $("arT").value, costKwd: Number($("arC").value), stock: Number($("arS").value), minTier: "Explorer", kind: "Experiencia", img: "./assets/event-music-1.jpg" }); save(); toast("Recompensa publicada."); render(); };
+    if ($("artProfileForm")) $("artProfileForm").onsubmit = (e) => {
+      e.preventDefault();
+      const a = getArtist();
+      a.genre = ($("apGenre").value || a.genre).trim();
+      a.bio = ($("apBio").value || "").trim();
+      a.instagram = ($("apIg").value || "").trim();
+      a.spotify = ($("apSpot").value || "").trim();
+      save();
+      toast(`Perfil público de ${a.name} actualizado.`);
+      render();
+    };
+    if ($("newArtPollForm")) $("newArtPollForm").onsubmit = (e) => {
+      e.preventDefault();
+      const a = getArtist();
+      const q = ($("apPollQ").value || "").trim();
+      const opts = [($("apOpt1").value || "").trim(), ($("apOpt2").value || "").trim(), ($("apOpt3").value || "").trim()].filter(Boolean);
+      if (!q || opts.length < 2) return;
+      if (!state.polls) state.polls = [];
+      state.polls.unshift({
+        id: `poll-${Date.now()}`,
+        authorId: a.id,
+        author: a.name,
+        minTier: $("apTier").value || "Fan",
+        question: q,
+        options: opts.map((label, i) => ({ id: `opt-${i + 1}`, label, votes: 0 })),
+        votedBy: {}
+      });
+      save();
+      toast("Encuesta publicada en Comunidad para fans verificados.");
+      render();
+    };
 
-    if ($("offBtn")) $("offBtn").onclick = () => { ui.staffOffline = !ui.staffOffline; render(); };
+    // Staff Door Scanner (tickets + memberships/SeatShare + nominal/random DNI + real offline queue + auto-POAP)
+    const deliverAttendancePoap = (fan, ev) => {
+      if (!fan || !ev) return false;
+      const org = getOrg(ev.orgId);
+      const already = (fan.poaps || []).some(p => p.eventTitle === ev.title);
+      if (!already) {
+        fan.poaps = fan.poaps || [];
+        fan.poaps.unshift({
+          id: `poap-${Date.now()}`,
+          eventTitle: ev.title,
+          venue: org ? org.name : "KROWD",
+          date: ev.date,
+          img: eventImage(ev)
+        });
+        return true;
+      }
+      return false;
+    };
+    if ($("offBtn")) $("offBtn").onclick = () => {
+      ui.staffOffline = !ui.staffOffline;
+      toast(ui.staffOffline ? "Modo offline activado. Lecturas guardadas en caché local." : "Conexión restablecida.");
+      render();
+    };
     if ($("stEv")) $("stEv").onchange = (e) => { ui.staffEventId = e.target.value; ui.staffLastScan = null; render(); };
-    const doScan = (tid) => {
-      const t = state.tickets.find(x => x.id.toUpperCase() === tid.toUpperCase() && x.eventId === ui.staffEventId);
-      if (!t) ui.staffLastScan = { ok: false, t: "No válida", d: tid };
-      else if (t.checkedIn) ui.staffLastScan = { ok: false, t: "Ya escaneada", d: t.id };
-      else { t.checkedIn = true; const f = getFan(t.ownerFanId); f.eventsAttended += 1; f.kwdBalance += 100; save(); ui.staffLastScan = { ok: true, t: `Acceso OK: ${f.name}`, d: `${t.seatLabel} · +100 $KWD` }; }
+    const doScan = (rawCode) => {
+      const code = (rawCode || "").trim().toUpperCase();
+      if (!code) return;
+      const ev = getEvent(ui.staffEventId) || state.events[0];
+      state.offlineScanQueue = state.offlineScanQueue || [];
+      const dupOffline = state.offlineScanQueue.some(q => q.code === code);
+      if (dupOffline) {
+        ui.staffLastScan = { ok: false, t: "Duplicado en cola offline", d: `${code} ya fue escaneado sin conexión.` };
+        render(); return;
+      }
+      // Check Membership / SeatShare pass
+      const mem = state.memberships.find(m => m.id.toUpperCase() === code && m.orgId === ev.orgId);
+      if (mem) {
+        const f = getFan(mem.ownerFanId);
+        if (f && f.globalBanned) {
+          ui.staffLastScan = { ok: false, t: "Acceso denegado (Blacklist global)", d: `${f.name} está bloqueado en plataforma.` };
+          render(); return;
+        }
+        if (mem.status !== "active") {
+          ui.staffLastScan = { ok: false, t: "Abono inactivo", d: `${mem.id} está en estado ${mem.status}.` };
+          render(); return;
+        }
+        if (ui.staffOffline) {
+          state.offlineScanQueue.push({ code: mem.id, kind: "membership", holder: f.name, eventId: ev.id, ts: new Date().toTimeString().slice(0, 8) });
+          save();
+          ui.staffLastScan = { ok: true, t: `Abono OK (en cola offline): ${f.name}`, d: `${mem.seatLabel} · Se sincronizará al volver la red.` };
+          render(); return;
+        }
+        f.eventsAttended += 1; f.kwdBalance += 100;
+        const poapAdded = deliverAttendancePoap(f, ev);
+        save();
+        ui.staffLastScan = { ok: true, t: `Acceso Abono / SeatShare OK: ${f.name}`, d: `${mem.seatLabel} · +100 $KWD${poapAdded ? " · Recuerdo entregado" : ""}`, dniCheck: true };
+        render(); return;
+      }
+      // Check regular ticket
+      const t = state.tickets.find(x => x.id.toUpperCase() === code && x.eventId === ev.id);
+      if (!t) {
+        ui.staffLastScan = { ok: false, t: "Entrada no válida para este evento", d: code };
+      } else if (t.checkedIn) {
+        ui.staffLastScan = { ok: false, t: "Entrada ya escaneada", d: `${t.id} · Posible intento duplicado` };
+      } else {
+        const f = getFan(t.ownerFanId);
+        if (f && f.globalBanned) {
+          ui.staffLastScan = { ok: false, t: "Acceso denegado (Blacklist global)", d: `${f.name} tiene el acceso bloqueado.` };
+          render(); return;
+        }
+        const needDni = !!t.nominal || (Math.random() < 0.35);
+        if (ui.staffOffline) {
+          state.offlineScanQueue.push({ code: t.id, kind: "ticket", holder: f.name, eventId: ev.id, ts: new Date().toTimeString().slice(0, 8) });
+          save();
+          ui.staffLastScan = { ok: true, t: `Acceso OK (cola offline): ${f.name}`, d: `${t.seatLabel} · Pendiente de sincronizar`, dniCheck: needDni };
+        } else {
+          t.checkedIn = true;
+          f.eventsAttended += 1; f.kwdBalance += 100;
+          const poapAdded = deliverAttendancePoap(f, ev);
+          save();
+          ui.staffLastScan = { ok: true, t: `Acceso OK: ${f.name}`, d: `${t.seatLabel} · +100 $KWD${poapAdded ? " · Recuerdo entregado" : ""}`, dniCheck: needDni };
+        }
+      }
       render();
     };
     if ($("scanF")) $("scanF").onsubmit = (e) => { e.preventDefault(); doScan(($("scanIn").value || "").trim()); };
     document.querySelectorAll("[data-qscan]").forEach(b => { b.onclick = () => doScan(b.dataset.qscan); });
+    if ($("syncOfflineBtn")) $("syncOfflineBtn").onclick = () => {
+      const q = state.offlineScanQueue || [];
+      let synced = 0, dups = 0;
+      q.forEach(item => {
+        const ev = getEvent(item.eventId);
+        if (item.kind === "ticket") {
+          const t = state.tickets.find(x => x.id === item.code);
+          if (t && !t.checkedIn) {
+            t.checkedIn = true;
+            const f = getFan(t.ownerFanId);
+            f.eventsAttended += 1; f.kwdBalance += 100;
+            deliverAttendancePoap(f, ev);
+            synced += 1;
+          } else { dups += 1; }
+        } else if (item.kind === "membership") {
+          const m = state.memberships.find(x => x.id === item.code);
+          if (m) {
+            const f = getFan(m.ownerFanId);
+            f.eventsAttended += 1; f.kwdBalance += 100;
+            deliverAttendancePoap(f, ev);
+            synced += 1;
+          }
+        }
+      });
+      state.offlineScanQueue = [];
+      ui.staffOffline = false;
+      save();
+      toast(`Cola sincronizada: ${synced} accesos confirmados${dups ? `, ${dups} duplicados bloqueados` : ""}.`);
+      render();
+    };
 
-    if ($("pauseBtn")) $("pauseBtn").onclick = () => { state.platformConfig.contractsPaused = !state.platformConfig.contractsPaused; save(); render(); };
-    document.querySelectorAll("[data-slash]").forEach(b => { b.onclick = () => { const o = getOrg(b.dataset.slash); o.reputationScore = Math.max(0, o.reputationScore - 15); o.badge = o.reputationScore >= 90 ? "Gold" : (o.reputationScore >= 80 ? "Silver" : "Bronze"); o.escrowInstantPct = o.badge === "Gold" ? 100 : (o.badge === "Silver" ? 50 : 30); save(); render(); }; });
-    document.querySelectorAll("[data-boost]").forEach(b => { b.onclick = () => { const o = getOrg(b.dataset.boost); o.reputationScore = Math.min(100, o.reputationScore + 10); o.badge = o.reputationScore >= 90 ? "Gold" : (o.reputationScore >= 80 ? "Silver" : "Bronze"); o.escrowInstantPct = o.badge === "Gold" ? 100 : (o.badge === "Silver" ? 50 : 30); save(); render(); }; });
-    document.querySelectorAll("[data-pi]").forEach(inp => { inp.onchange = () => { state.platformConfig.plans[Number(inp.dataset.pi)][inp.dataset.pf] = Number(inp.value); save(); toast("Tarifa guardada."); }; });
-    document.querySelectorAll("[data-resd]").forEach(b => { b.onclick = () => { state.disputes.find(x => x.id === b.dataset.resd).status = "resolved"; save(); render(); }; });
+    // KROWD Admin + Immutable Audit Log
+    const logAdminAction = (action, detail) => {
+      if (!state.auditLog) {
+        state.auditLog = [
+          { id: "al-1", ts: "2026-12-12 09:14", actor: "Superadmin KROWD", action: "Verificación KYB aprobada", detail: "Sala Apolo Barcelona pasó a nivel Gold (cobro inmediato 100 %)." },
+          { id: "al-2", ts: "2026-12-11 18:42", actor: "Superadmin KROWD", action: "Tarifa Plan Pro revisada", detail: "Fee variable confirmado en 2,0 % + 0,25 € por entrada." },
+          { id: "al-3", ts: "2026-12-10 11:05", actor: "Sistema automático", action: "Liberación de garantía (escrow)", detail: "Liquidados 30.000 € de Cala Vento (48 h tras cierre sin disputas)." }
+        ];
+      }
+      const now = new Date();
+      const ts = `${now.toISOString().slice(0, 10)} ${now.toTimeString().slice(0, 5)}`;
+      state.auditLog.unshift({ id: `al-${Date.now()}`, ts, actor: "Superadmin KROWD", action, detail });
+    };
+    if ($("pauseBtn")) $("pauseBtn").onclick = () => {
+      state.platformConfig.contractsPaused = !state.platformConfig.contractsPaused;
+      logAdminAction(state.platformConfig.contractsPaused ? "Pausa emergencia activada" : "Emisión reanudada", "Interruptor global de emisión de entradas.");
+      save(); render();
+    };
+    document.querySelectorAll("[data-slash]").forEach(b => {
+      b.onclick = () => {
+        const o = getOrg(b.dataset.slash);
+        o.reputationScore = Math.max(0, o.reputationScore - 15);
+        o.badge = o.reputationScore >= 90 ? "Gold" : (o.reputationScore >= 80 ? "Silver" : "Bronze");
+        o.escrowInstantPct = o.badge === "Gold" ? 100 : (o.badge === "Silver" ? 50 : 30);
+        logAdminAction("Penalización reputación (-15)", `${o.name} pasa a ${o.badge} (${o.reputationScore}/100, cobro inst. ${o.escrowInstantPct}%).`);
+        save(); render();
+      };
+    });
+    document.querySelectorAll("[data-boost]").forEach(b => {
+      b.onclick = () => {
+        const o = getOrg(b.dataset.boost);
+        o.reputationScore = Math.min(100, o.reputationScore + 10);
+        o.badge = o.reputationScore >= 90 ? "Gold" : (o.reputationScore >= 80 ? "Silver" : "Bronze");
+        o.escrowInstantPct = o.badge === "Gold" ? 100 : (o.badge === "Silver" ? 50 : 30);
+        logAdminAction("Mejora reputación (+10)", `${o.name} pasa a ${o.badge} (${o.reputationScore}/100, cobro inst. ${o.escrowInstantPct}%).`);
+        save(); render();
+      };
+    });
+    document.querySelectorAll("[data-adm-ev-status]").forEach(b => {
+      b.onclick = () => {
+        const ev = getEvent(b.dataset.admEvStatus);
+        if (!ev) return;
+        const wasSusp = ev.status === "suspended";
+        ev.status = wasSusp ? "on_sale" : "suspended";
+        logAdminAction(wasSusp ? "Evento reactivado" : "Evento suspendido", `${ev.title} (${ev.id}).`);
+        save(); toast(wasSusp ? `Evento «${ev.title}» reactivado.` : `Evento «${ev.title}» suspendido.`); render();
+      };
+    });
+    document.querySelectorAll("[data-adm-ev-vis]").forEach(b => {
+      b.onclick = () => {
+        const ev = getEvent(b.dataset.admEvVis);
+        if (!ev) return;
+        const wasHid = ev.visibility === "hidden";
+        ev.visibility = wasHid ? "public" : "hidden";
+        logAdminAction(wasHid ? "Evento visible en cartelera" : "Evento ocultado", `${ev.title} (${ev.id}).`);
+        save(); toast(wasHid ? `Evento «${ev.title}» visible.` : `Evento «${ev.title}» ocultado.`); render();
+      };
+    });
+    document.querySelectorAll("[data-adm-ban-fan]").forEach(b => {
+      b.onclick = () => {
+        const f = getFan(b.dataset.admBanFan);
+        if (!f) return;
+        f.globalBanned = !f.globalBanned;
+        logAdminAction(f.globalBanned ? "Blacklist global aplicada" : "Blacklist global retirada", `${f.name} (${f.email}).`);
+        save(); toast(f.globalBanned ? `${f.name} añadido a la blacklist global.` : `${f.name} desbloqueado.`); render();
+      };
+    });
+    document.querySelectorAll("[data-pi]").forEach(inp => {
+      inp.onchange = () => {
+        const pl = state.platformConfig.plans[Number(inp.dataset.pi)];
+        pl[inp.dataset.pf] = Number(inp.value);
+        logAdminAction("Tarifa de plan modificada", `Plan ${pl.name}: ${inp.dataset.pf} = ${inp.value}.`);
+        save(); toast("Tarifa guardada y registrada en auditoría.");
+      };
+    });
+    if ($("admGlobalCfgForm")) $("admGlobalCfgForm").onsubmit = (e) => {
+      e.preventDefault();
+      state.platformConfig.kycThresholdEur = Math.max(50, Number($("cfgKycThr").value || 200));
+      state.platformConfig.escrowReleaseHours = Math.max(12, Number($("cfgEscHrs").value || 48));
+      logAdminAction("Parámetros globales actualizados", `Umbral KYC: ${state.platformConfig.kycThresholdEur} € · Liberación garantía: ${state.platformConfig.escrowReleaseHours} h.`);
+      save(); toast("Parámetros globales guardados."); render();
+    };
+    document.querySelectorAll("[data-org-kwd-budget]").forEach(inp => {
+      inp.onchange = () => {
+        const o = getOrg(inp.dataset.orgKwdBudget);
+        if (!o) return;
+        o.kwdBudget = Math.max(0, Number(inp.value || 0));
+        logAdminAction("Presupuesto $KWD ajustado", `${o.name}: ${o.kwdBudget.toLocaleString("es-ES")} $KWD/mes.`);
+        save(); toast(`Presupuesto $KWD de ${o.name} actualizado.`);
+      };
+    });
+    document.querySelectorAll("[data-resd]").forEach(b => {
+      b.onclick = () => {
+        const d = state.disputes.find(x => x.id === b.dataset.resd);
+        if (!d) return;
+        d.status = "resolved";
+        logAdminAction("Disputa resuelta", `${d.id} (${eur(d.amountEur)}) marcada como resuelta.`);
+        save(); render();
+      };
+    });
   }
 
   render();
