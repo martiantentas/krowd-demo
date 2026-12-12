@@ -3082,83 +3082,86 @@
           </div>
           ${fanSquircleHtml(f)}
         </div>
-        <div class="row-between" style="margin-top:-6px;align-items:flex-start;flex-wrap:wrap;gap:16px">
-          <div>
-            <h1 class="name-with-badge">${esc(f.name)} ${tierBadgeHtml(tInfo.badge, { size: "lg" })}</h1>
-            <div class="small muted">${esc(f.handle)} · ${esc(f.city)} · Nivel ${esc(tInfo.name)} (${esc(tInfo.badge)})</div>
-            <div class="prof-social-meta">
-              <span><strong>${soc.followers}</strong> seguidores</span>
-              <span><strong>${soc.following}</strong> seguidos</span>
-              <span><strong>${f.eventsAttended}</strong> asistencias</span>
-            </div>
-          </div>
-          <div class="row">
-            <select class="select" id="fanAccountSel" aria-label="Cambiar perfil de prueba" style="width:auto;height:34px;font-size:0.84rem">
-              ${demoFans.map(df => {
-                const di = getFanTierInfo(df);
-                return `<option value="${df.id}" ${df.id === f.id ? "selected" : ""}>Ver como: ${esc(df.name)} (${esc(di.badge)})</option>`;
-              }).join("")}
-            </select>
-            <button class="btn btn-sm" id="openSettingsBtn" type="button" aria-label="Configuración">${gearSvg}<span>Configuración</span></button>
-          </div>
-        </div>
-        <p class="secondary" style="max-width:68ch">${esc(f.bio || "")}</p>
-        ${(() => {
-          const tierPerks = {
-            Explorer: ["Historial verificado de asistencias y recuerdos", "Reventa oficial al precio nominal y recompensas básicas"],
-            Fan: ["Prioridad en listas de espera y drops de comunidad", "Descuentos en renovación de abonos y SeatShare"],
-            Elite: ["Preventas anticipadas 24 h antes y votaciones de comunidad", "Acceso a experiencias y merch en edición limitada"],
-            Insider: ["Pruebas de sonido privadas y Meet & Greet exclusivos", "Subastas privadas y máxima prioridad en toda la plataforma"]
-          };
-          return `
-            <div class="tier-v-card" aria-label="Escalera vertical de niveles">
-              <div class="tier-v-head">
-                <div class="row" style="gap:10px">
-                  ${tierBadgeHtml(tInfo.badge, { size: "lg" })}
-                  <div>
-                    <div style="font-weight:800;font-size:1.05rem">Tu escalera de nivel · ${esc(tInfo.name)}</div>
-                    <div class="xs muted">${tInfo.next ? `Bloquea ${tInfo.needed} pts más para desbloquear ${esc(tInfo.next.name)} (${esc(tInfo.next.badge)}).` : "Has alcanzado el nivel máximo de KROWD."}</div>
-                  </div>
-                </div>
-                <span class="tag tag-accent mono">${f.kwdBalance} pts disp. · ${f.kwdLocked} blq.</span>
+        <div class="prof-top-split">
+          <div class="stack" style="gap:16px">
+            <div>
+              <h1 class="name-with-badge">${esc(f.name)} ${tierBadgeHtml(tInfo.badge, { size: "lg" })}</h1>
+              <div class="small muted">${esc(f.handle)} · ${esc(f.city)} · Nivel ${esc(tInfo.name)} (${esc(tInfo.badge)})</div>
+              <div class="prof-social-meta">
+                <span><strong>${soc.followers}</strong> seguidores</span>
+                <span><strong>${soc.following}</strong> seguidos</span>
+                <span><strong>${f.eventsAttended}</strong> asistencias</span>
               </div>
-
-              <div class="tier-v-list">
-                ${FAN_TIERS.map((t, idx) => {
-                  const reached = f.kwdLocked >= t.minLocked;
-                  const isCurrent = tInfo.name === t.name;
-                  const missing = Math.max(0, t.minLocked - f.kwdLocked);
-                  const statusLabel = isCurrent ? `<span class="tag tag-accent">Nivel actual</span>` : (reached ? `<span class="tag tag-ok">Desbloqueado</span>` : `<span class="xs mono muted">Faltan ${missing} pts</span>`);
-                  return `
-                    <div class="tier-v-rung ${reached ? "reached" : ""} ${isCurrent ? "current" : ""}">
-                      <div class="tier-v-rail" aria-hidden="true">
-                        <span class="tier-v-node">${reached ? "✓" : idx + 1}</span>
-                        <span class="tier-v-line"></span>
-                      </div>
-                      <div class="tier-v-body">
-                        <div class="row-between" style="flex-wrap:wrap;gap:8px">
-                          <span class="name-with-badge">${tierBadgeHtml(t.badge, { size: "sm" })}<strong>${esc(t.name)}</strong><span class="xs mono muted">· ${t.minLocked}+ pts</span></span>
-                          ${statusLabel}
-                        </div>
-                        <ul class="tier-v-perks">
-                          ${(tierPerks[t.name] || []).map(pk => `<li>${esc(pk)}</li>`).join("")}
-                        </ul>
-                      </div>
-                    </div>
-                  `;
+            </div>
+            <p class="secondary" style="max-width:56ch">${esc(f.bio || "")}</p>
+            ${(f.tags && f.tags.length) ? `<div class="row" style="gap:8px">${f.tags.map((tg, idx) => `<span class="tag ${idx % 2 === 1 ? "tag-sky" : ""}">${esc(tg)}</span>`).join("")}</div>` : ""}
+            <div class="row" style="gap:10px;padding-top:4px">
+              <select class="select" id="fanAccountSel" aria-label="Cambiar perfil de prueba" style="width:auto;height:36px;font-size:0.84rem">
+                ${demoFans.map(df => {
+                  const di = getFanTierInfo(df);
+                  return `<option value="${df.id}" ${df.id === f.id ? "selected" : ""}>Ver como: ${esc(df.name)} (${esc(di.badge)})</option>`;
                 }).join("")}
-              </div>
-
-              <div class="tier-v-foot">
-                <div class="xs muted">Los puntos bloqueados no se gastan: puedes liberarlos cuando quieras y tu nivel se ajusta al momento.</div>
-                <div class="row" style="gap:8px">
-                  <button class="btn btn-sm" id="unlockKwd" ${f.kwdLocked < 100 ? "disabled" : ""} type="button">Desbloquear -100 pts</button>
-                  <button class="btn btn-primary btn-sm" id="lockKwd" ${f.kwdBalance < 100 ? "disabled" : ""} type="button">Bloquear +100 pts</button>
-                </div>
-              </div>
+              </select>
+              <button class="btn btn-sm" id="openSettingsBtn" type="button" aria-label="Configuración">${gearSvg}<span>Configuración</span></button>
             </div>
-          `;
-        })()}
+          </div>
+
+          ${(() => {
+            const tierSub = {
+              Explorer: "Historial verificado y recompensas básicas",
+              Fan: "Listas prioritarias y descuentos en abonos",
+              Elite: "Preventas 24 h antes y votaciones de comunidad",
+              Insider: "Pruebas de sonido, Meet & Greet y drops privados"
+            };
+            const targetPts = tInfo.next ? tInfo.next.minLocked : 600;
+            return `
+              <aside class="tier-v-card" aria-label="Escalera de nivel">
+                <div>
+                  <div class="row-between">
+                    <h3 style="font-size:1.05rem;font-weight:800">Sube de nivel</h3>
+                    <span class="xs mono muted">${f.kwdBalance} pts disp.</span>
+                  </div>
+                  <p class="xs muted" style="margin-top:3px">Bloquea puntos sin gastarlos para desbloquear ventajas.</p>
+                </div>
+
+                <div class="stack-sm" style="gap:6px">
+                  <div class="tier-v-prog-row">
+                    <div class="bar-track" style="height:6px;flex:1"><div class="bar-fill" style="width:${tInfo.pct}%"></div></div>
+                    <span class="xs mono" style="font-weight:600;white-space:nowrap">${f.kwdLocked} / ${targetPts} pts</span>
+                  </div>
+                  <div class="xs muted">${tInfo.next ? `${tInfo.needed} pts más desbloquean: ${esc(tInfo.next.name)} (${esc(tInfo.next.badge)}).` : "Nivel máximo Insider alcanzado."}</div>
+                </div>
+
+                <div class="tier-v-list">
+                  ${FAN_TIERS.map((t, idx) => {
+                    const reached = f.kwdLocked >= t.minLocked;
+                    const isNext = tInfo.next && tInfo.next.name === t.name;
+                    return `
+                      <div class="tier-v-rung ${reached ? "reached" : ""} ${isNext ? "next-up" : ""}">
+                        <div class="tier-v-rail" aria-hidden="true">
+                          <span class="tier-v-node">${reached ? "✓" : idx + 1}</span>
+                          <span class="tier-v-line"></span>
+                        </div>
+                        <div class="tier-v-text">
+                          <div class="row-between" style="gap:8px">
+                            <span class="name-with-badge small" style="font-weight:700">${tierBadgeHtml(t.badge, { size: "sm" })}${esc(t.name)}</span>
+                            <span class="xs mono muted">${t.minLocked}+ pts</span>
+                          </div>
+                          <div class="xs muted">${esc(tierSub[t.name] || "")}</div>
+                        </div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+
+                <div class="tier-v-foot">
+                  <button class="btn btn-sm" id="unlockKwd" ${f.kwdLocked < 100 ? "disabled" : ""} type="button">Desbloquear -100</button>
+                  <button class="btn btn-primary btn-sm" id="lockKwd" ${f.kwdBalance < 100 ? "disabled" : ""} type="button">Bloquear +100</button>
+                </div>
+              </aside>
+            `;
+          })()}
+        </div>
         <div class="line-tabs" role="tablist">
           <button class="line-tab ${ui.profTab !== "memories" ? "active" : ""}" data-prof-tab="rewards" type="button">Recompensas <span class="line-tab-count">${state.rewards.length}</span></button>
           <button class="line-tab ${ui.profTab === "memories" ? "active" : ""}" data-prof-tab="memories" type="button">Recuerdos y Momentos <span class="line-tab-count">${f.poaps.length + f.moments.length}</span></button>

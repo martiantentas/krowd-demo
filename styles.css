@@ -5445,85 +5445,68 @@ html.theme-fading *::after {
 }
 
 /* =========================================================================
-   VERTICAL TIER LADDER (Fan Profile Loyalty Progression)
+   VERTICAL TIER LADDER (Compact Right-Column Stepper beside Profile Bio)
    ========================================================================= */
+.prof-top-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+  gap: 28px;
+  align-items: start;
+  margin-top: -6px;
+}
+
 .tier-v-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-strong);
-  border-radius: 20px;
-  overflow: hidden;
+  border-radius: 18px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   box-shadow: var(--shadow-sm);
 }
 
-.tier-v-head {
+.tier-v-prog-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
-  padding: 20px 24px 16px;
-  border-bottom: 1px solid var(--border);
 }
 
 .tier-v-list {
-  position: relative;
-  padding: 20px 24px;
   display: flex;
   flex-direction: column;
   gap: 0;
+  margin-top: 2px;
 }
 
 .tier-v-rung {
-  position: relative;
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr);
-  gap: 16px;
-  padding-bottom: 20px;
-}
-
-.tier-v-rung:last-child {
-  padding-bottom: 0;
+  gap: 12px;
+  align-items: start;
 }
 
 .tier-v-rail {
-  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
-.tier-v-line {
-  position: absolute;
-  top: 24px;
-  bottom: -4px;
-  width: 2px;
-  background-color: var(--border-strong);
-  transition: background-color 0.3s var(--ease-out);
-}
-
-.tier-v-rung:last-child .tier-v-line {
-  display: none;
-}
-
-.tier-v-rung.reached .tier-v-line {
-  background-color: var(--accent);
-}
-
 .tier-v-node {
-  position: relative;
-  z-index: 2;
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   border-radius: var(--r-full);
-  border: 2px solid var(--border-strong);
-  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-strong);
+  background-color: var(--bg-subtle);
   color: var(--ink-muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.7rem;
-  font-weight: 800;
-  transition: all 0.25s var(--ease-out);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  transition: all 0.22s var(--ease-out);
 }
 
 .tier-v-rung.reached .tier-v-node {
@@ -5532,49 +5515,61 @@ html.theme-fading *::after {
   color: var(--ink-on-accent);
 }
 
-.tier-v-rung.current .tier-v-node {
-  box-shadow: 0 0 0 5px var(--accent-soft);
-}
-
-.tier-v-body {
-  padding: 12px 16px;
-  border-radius: 14px;
-  border: 1px solid var(--border);
-  background-color: var(--bg-subtle);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  transition: border-color 0.25s var(--ease-out), background-color 0.25s var(--ease-out);
-}
-
-.tier-v-rung.current .tier-v-body {
+.tier-v-rung.next-up .tier-v-node {
   border-color: var(--accent);
-  background-color: var(--accent-soft);
+  background-color: var(--bg-surface);
+  color: var(--accent);
 }
 
-.tier-v-rung:not(.reached) .tier-v-body {
-  opacity: 0.72;
+.tier-v-line {
+  width: 1.5px;
+  height: 20px;
+  margin: 4px 0;
+  background-color: var(--border-strong);
+  border-radius: 2px;
 }
 
-.tier-v-perks {
-  margin: 0;
-  padding-left: 16px;
+.tier-v-rung.reached .tier-v-line {
+  background-color: var(--accent);
+}
+
+.tier-v-rung:last-child .tier-v-line {
+  display: none;
+}
+
+.tier-v-text {
+  padding-top: 2px;
+  padding-bottom: 12px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  font-size: 0.8rem;
-  color: var(--ink-secondary);
+  gap: 2px;
+}
+
+.tier-v-rung:last-child .tier-v-text {
+  padding-bottom: 0;
+}
+
+.tier-v-rung:not(.reached):not(.next-up) .tier-v-text {
+  opacity: 0.62;
 }
 
 .tier-v-foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-  padding: 16px 24px;
+  gap: 8px;
+  padding-top: 12px;
   border-top: 1px solid var(--border);
-  background-color: var(--bg-subtle);
+}
+
+.tier-v-foot .btn {
+  flex: 1;
+}
+
+@media (max-width: 900px) {
+  .prof-top-split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
 }
 
 /* =========================================================================
