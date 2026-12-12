@@ -181,8 +181,15 @@
     setTimeout(() => el.remove(), 3200);
   }
 
-  function openModal(html) {
-    $("modalRoot").innerHTML = `<div class="modal-backdrop" id="modalBg" role="dialog" aria-modal="true"><div class="modal-card">${html}</div></div>`;
+  function openModal(html, opts = {}) {
+    const existingBg = $("modalBg");
+    const existingCard = existingBg && existingBg.querySelector(".modal-card");
+    if (existingBg && existingCard) {
+      existingCard.classList.toggle("modal-card-overflow", !!opts.allowOverflow);
+      existingCard.innerHTML = html;
+      return;
+    }
+    $("modalRoot").innerHTML = `<div class="modal-backdrop" id="modalBg" role="dialog" aria-modal="true"><div class="modal-card ${opts.allowOverflow ? "modal-card-overflow" : ""}">${html}</div></div>`;
     $("modalBg").onclick = (e) => { if (e.target.id === "modalBg") closeModal(); };
   }
 
@@ -308,7 +315,7 @@
           </div>
           <button class="btn btn-primary" id="confirmLoginBtn" type="button">Entrar como ${esc(activeOpt?.label || activeRoleObj?.name || "")}</button>
         </div>
-      `);
+      `, { allowOverflow: true });
       $("closeLoginM").onclick = closeModal;
       document.querySelectorAll("[data-lrole-tab]").forEach(b => {
         b.onclick = () => { selRole = b.dataset.lroleTab; selAcc = (accountsByRole[selRole][0] || {}).value || ""; ddOpen = false; renderLoginBody(); };
