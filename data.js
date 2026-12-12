@@ -520,10 +520,12 @@ window.KROWD_INITIAL_DATA = (() => {
       }
     ],
     rewards: [
-      { id: "rew-1", providerType: "organizer", providerId: "org-1", providerName: "Sala Apolo", title: "Acceso prioritario sin cola (1 evento)", costKwd: 120, minTier: "Explorer", stock: 45, redeemedCount: 18 },
-      { id: "rew-2", providerType: "artist", providerId: "art-1", providerName: "Mushka", title: "Camiseta edición gira (recogida en sala)", costKwd: 320, minTier: "Fan", stock: 15, redeemedCount: 9 },
-      { id: "rew-3", providerType: "artist", providerId: "art-3", providerName: "Cala Vento", title: "Vinilo firmado 'Casa Linda'", costKwd: 450, minTier: "Fan", stock: 8, redeemedCount: 5 },
-      { id: "rew-4", providerType: "organizer", providerId: "org-2", providerName: "CB Gràcia", title: "Descuento 15 € en renovación de abono", costKwd: 280, minTier: "Fan", stock: 30, redeemedCount: 11 }
+      { id: "rew-1", kind: "Acceso exclusivo", providerType: "organizer", providerId: "org-1", providerName: "Sala Apolo", title: "Acceso prioritario sin cola", desc: "Entrada preferente por carril rápido para ti y un acompañante en cualquier fecha.", img: "./assets/venue-apolo.jpg", costKwd: 120, minTier: "Explorer", stock: 45, redeemedCount: 18 },
+      { id: "rew-2", kind: "Objeto físico", providerType: "artist", providerId: "art-1", providerName: "Mushka", title: "Camiseta edición gira 2026", desc: "Algodón orgánico numerada, recogida directa en taquilla el día del concierto.", img: "./assets/event-music-1.jpg", costKwd: 320, minTier: "Fan", stock: 15, redeemedCount: 9 },
+      { id: "rew-3", kind: "Objeto físico", providerType: "artist", providerId: "art-3", providerName: "Cala Vento", title: "Vinilo firmado 'Casa Linda'", desc: "Edición limitada 180g firmada a mano por el grupo tras el aniversario en La (2).", img: "./assets/event-music-2.jpg", costKwd: 450, minTier: "Fan", stock: 8, redeemedCount: 5 },
+      { id: "rew-4", kind: "Descuento", providerType: "organizer", providerId: "org-2", providerName: "CB Gràcia", title: "15 € en renovación de abono", desc: "Descuento directo aplicable al renovar tu abono de temporada 2026-27.", img: "./assets/event-sport-2.jpg", costKwd: 280, minTier: "Fan", stock: 30, redeemedCount: 11 },
+      { id: "rew-5", kind: "Experiencia", providerType: "artist", providerId: "art-1", providerName: "Mushka", title: "Prueba de sonido + Meet & Greet", desc: "Acceso privado 90 minutos antes de puertas con foto y saludo en sala.", img: "./assets/event-music-3.jpg", costKwd: 550, minTier: "Elite", stock: 6, redeemedCount: 4 },
+      { id: "rew-6", kind: "Coleccionable", providerType: "organizer", providerId: "org-1", providerName: "Sala Apolo", title: "Pase conmemorativo Apolo 2026", desc: "Pieza digital edición limitada (100 uds.) que desbloquea preventas de temporada.", img: "./assets/event-music-4.jpg", costKwd: 180, minTier: "Explorer", stock: 24, redeemedCount: 76 }
     ],
     kwdLedger: [
       { id: "led-1", fanId: "fan-1", date: "2026-11-20", concept: "Asistencia verificada: Cala Vento", delta: +120 },

@@ -1,8 +1,8 @@
 // KROWD F0 - Clean Landing + Role-Based App Architecture (No prototype clutter)
 
 (() => {
-  const STORAGE_KEY = "krowd_f0_state_v12";
-  const SCHEMA_VERSION = 12;
+  const STORAGE_KEY = "krowd_f0_state_v13";
+  const SCHEMA_VERSION = 13;
   const THEME_KEY = "krowd_f0_theme";
 
   // Official Brand Guidelines v3.0: type-only wordmark "KROWD." (dot is the signature)
@@ -2343,6 +2343,72 @@
     `;
   }
 
+  function fanSocialCounts(u) {
+    const baseFollowers = 42 + ((u.eventsAttended || 3) * 14) + ((u.moments?.length || 0) * 19);
+    const following = (u.followingFans?.length || 0) + (u.followingOrgs?.length || 0) + 12;
+    return { followers: baseFollowers, following };
+  }
+
+  function renderMemoriesGallery(u) {
+    const poapImg = (p, i) => {
+      const imgs = ["./assets/event-music-2.jpg", "./assets/event-sport.jpg", "./assets/event-culture.jpg", "./assets/event-music-1.jpg", "./assets/event-music-5.jpg"];
+      return imgs[i % imgs.length];
+    };
+    const momentImg = (m, i) => {
+      const imgs = ["./assets/event-music-3.jpg", "./assets/event-sport-3.jpg", "./assets/event-music-4.jpg", "./assets/event-culture-2.jpg"];
+      return imgs[i % imgs.length];
+    };
+    const cards = [
+      ...(u.moments || []).map((m, i) => `
+        <article class="moment-card">
+          <div class="moment-card-media">
+            <img src="${momentImg(m, i)}" alt="${esc(m.title)}" loading="lazy"/>
+            <div class="ev-rich-media-top">
+              <span class="ev-rich-pill ev-rich-pill-ok"><span class="ev-pill-dot"></span>Coleccionable</span>
+              <span class="ev-rich-pill mono">Ed. ${esc(m.edition || "01/25")}</span>
+            </div>
+          </div>
+          <div class="moment-card-body">
+            <div class="stack-sm" style="gap:4px">
+              <h3 style="font-size:1.02rem;font-weight:800">${esc(m.title)}</h3>
+              <div class="xs muted">${esc(m.artist)} · Momento verificado</div>
+            </div>
+            <div class="moment-card-foot">
+              <div>
+                <div class="xs muted">Valor ref.</div>
+                <div class="mono small" style="font-weight:700">${eur(m.floorEur || 45)}</div>
+              </div>
+              <span class="tag tag-accent">En tu vitrina</span>
+            </div>
+          </div>
+        </article>
+      `),
+      ...(u.poaps || []).map((p, i) => `
+        <article class="moment-card">
+          <div class="moment-card-media">
+            <img src="${poapImg(p, i)}" alt="${esc(p.eventTitle)}" loading="lazy"/>
+            <div class="ev-rich-media-top">
+              <span class="ev-rich-pill"><span class="ev-pill-dot"></span>Asistencia</span>
+              <span class="ev-rich-pill mono">${esc(p.date || "2026")}</span>
+            </div>
+          </div>
+          <div class="moment-card-body">
+            <div class="stack-sm" style="gap:4px">
+              <h3 style="font-size:1.02rem;font-weight:800">${esc(p.eventTitle)}</h3>
+              <div class="xs muted">${esc(p.venue)}</div>
+            </div>
+            <div class="moment-card-foot">
+              <span class="xs muted">Acceso validado en puerta</span>
+              <span class="tag tag-sky">${esc(p.rarity || "Verificado")}</span>
+            </div>
+          </div>
+        </article>
+      `)
+    ];
+    if (!cards.length) return `<p class="muted small">Aún no hay recuerdos ni momentos coleccionables.</p>`;
+    return `<div class="moment-grid sub-stage">${cards.join("")}</div>`;
+  }
+
   function renderPublicFanProfile(fid) {
     const u = getFan(fid);
     const me = getFan();
@@ -2352,6 +2418,7 @@
     const userPosts = state.feedPosts.filter(p => p.fanId === u.id);
     const userResales = state.tickets.filter(t => t.ownerFanId === u.id && t.listedForResale);
     const memCount = (u.poaps?.length || 0) + (u.moments?.length || 0);
+    const soc = fanSocialCounts(u);
     return `
       <div class="stack">
         <div><button class="btn btn-ghost btn-sm" id="backFanProf" type="button">Volver</button></div>
@@ -2361,14 +2428,29 @@
           </div>
           ${fanSquircleHtml(u)}
         </div>
-        <div class="row-between" style="margin-top:-6px">
+        <div class="row-between" style="margin-top:-6px;align-items:flex-start;flex-wrap:wrap;gap:16px">
           <div>
             <h1 class="name-with-badge">${esc(u.name)} ${tierBadgeHtml(fanTierBadge(u), { size: "lg" })}</h1>
             <div class="small muted">${esc(u.handle)} · ${esc(u.city)} · Nivel ${esc(u.tier)} · En KROWD desde ${esc(u.memberSince || "2025")}</div>
+            <div class="prof-social-meta">
+              <span><strong>${soc.followers}</strong> seguidores</span>
+              <span><strong>${soc.following}</strong> seguidos</span>
+            </div>
           </div>
-          <div class="row">
-            ${!isMe ? `<button class="btn ${isFollowing ? "" : "btn-primary"} btn-sm" data-follow-fan="${u.id}" type="button">${isFollowing ? "Siguiendo" : "Seguir"}</button>` : `<span class="tag tag-ok">Tu perfil</span>`}
-            ${!isMe ? `<button class="btn btn-ghost btn-sm" data-switch-fan="${u.id}" type="button">Probar como ${esc(u.name.split(" ")[0])}</button>` : ""}
+          <div class="stack-sm" style="align-items:flex-end">
+            <div class="row">
+              ${!isMe ? `<button class="btn ${isFollowing ? "" : "btn-primary"} btn-sm" data-follow-fan="${u.id}" type="button">${isFollowing ? "Siguiendo" : "Seguir"}</button>` : `<span class="tag tag-ok">Tu perfil</span>`}
+              ${!isMe ? `<button class="btn btn-ghost btn-sm" data-switch-fan="${u.id}" type="button">Probar como ${esc(u.name.split(" ")[0])}</button>` : ""}
+            </div>
+            <div class="prof-stats-compact" aria-label="Resumen de actividad">
+              <span class="prof-stat-chip"><strong>${u.eventsAttended}</strong> asistencias</span>
+              <span class="prof-stat-sep" aria-hidden="true"></span>
+              <span class="prof-stat-chip"><strong>${userResales.length}</strong> en venta</span>
+              <span class="prof-stat-sep" aria-hidden="true"></span>
+              <span class="prof-stat-chip"><strong>${memCount}</strong> recuerdos</span>
+              <span class="prof-stat-sep" aria-hidden="true"></span>
+              <span class="prof-stat-chip"><strong>${u.kmTraveled} km</strong> en directo</span>
+            </div>
           </div>
         </div>
         <div class="stack-sm">
@@ -2377,12 +2459,6 @@
             ${(u.tags || []).map((tg, idx) => `<span class="tag ${idx % 2 === 1 ? "tag-sky" : ""}">${esc(tg)}</span>`).join("")}
             ${u.privacy === "followers" ? `<span class="tag tag-warn">Perfil solo seguidores</span>` : ""}
           </div>
-        </div>
-        <div class="metrics-strip">
-          <div><div class="metric-val mono">${u.eventsAttended}</div><div class="small" style="color:var(--accent);font-weight:600">Asistencias</div></div>
-          <div><div class="metric-val mono">${userResales.length}</div><div class="small" style="color:var(--accent);font-weight:600">En venta</div></div>
-          <div><div class="metric-val mono">${memCount}</div><div class="small" style="color:var(--accent);font-weight:600">Recuerdos</div></div>
-          <div><div class="metric-val mono">${u.kmTraveled} km</div><div class="small" style="color:var(--accent);font-weight:600">Recorridos en directo</div></div>
         </div>
         ${!canSeeActivity ? `
           <div class="privacy-lock-box">
@@ -2397,7 +2473,7 @@
             <button class="line-tab ${ui.pubFanTab === "memories" ? "active" : ""}" data-pub-fan-tab="memories" type="button">Recuerdos y Momentos <span class="line-tab-count">${memCount}</span></button>
           </div>
           ${ui.pubFanTab === "forsale" ? `
-            <div class="grid-3">
+            <div class="grid-3 sub-stage">
               ${userResales.map(rt => {
                 const ev = getEvent(rt.eventId);
                 return `
@@ -2420,13 +2496,8 @@
                 `;
               }).join("") || `<p class="muted small">No tiene entradas listadas ahora mismo.</p>`}
             </div>
-          ` : ui.pubFanTab === "memories" ? `
-            <div class="list-clean">
-              ${u.poaps.map(p => `<div class="list-row small"><span><strong>${esc(p.eventTitle)}</strong> · <span class="muted">${esc(p.venue)} · ${esc(p.date)}</span></span><span class="tag">${esc(p.rarity)}</span></div>`).join("")}
-              ${u.moments.map(m => `<div class="list-row small"><span><strong>${esc(m.title)}</strong> · <span class="muted">${esc(m.artist)} · Ed. ${esc(m.edition)}</span></span><span class="tag tag-accent">Momento</span></div>`).join("")}
-            </div>
-          ` : `
-            <div class="feed-list">
+          ` : ui.pubFanTab === "memories" ? renderMemoriesGallery(u) : `
+            <div class="feed-list sub-stage">
               ${userPosts.map(p => `
                 <article class="feed-card">
                   <div class="small muted">${esc(p.venue || "KROWD")} · ${esc(p.date)}</div>
@@ -2571,7 +2642,7 @@
               ${toggleHtml("notifDrops", prefs.notifDrops, "Drops y ventajas")}
             </div>
             <div class="list-row">
-              <div><div class="small" style="font-weight:600">Interacciones en Comunidad</div><div class="xs muted">Respuestas y aplausos en tus publicaciones.</div></div>
+              <div><div class="small" style="font-weight:600">Interacciones en Comunidad</div><div class="xs muted">Respuestas y cheers en tus publicaciones.</div></div>
               ${toggleHtml("notifCommunity", prefs.notifCommunity, "Actividad en comunidad")}
             </div>
           </div>
@@ -2712,7 +2783,7 @@
                   ${p.rewardLabel ? `<span class="attach-chip attach-chip-reward">${rewSvg}<span>${esc(p.rewardLabel)}</span></span>` : ""}
                 </div>
                 <div class="feed-actions">
-                  <button class="btn btn-sm ${p.kudosByMe ? "btn-primary" : ""}" data-kudos="${p.id}" type="button">${clapSvg}<span>Aplausos · ${p.kudos}</span></button>
+                  <button class="btn btn-sm ${p.kudosByMe ? "btn-primary" : ""}" data-kudos="${p.id}" type="button">${clapSvg}<span>Cheers · ${p.kudos}</span></button>
                   <span class="xs muted">${p.comments.length} ${p.comments.length === 1 ? "comentario" : "comentarios"}</span>
                 </div>
                 <div class="feed-comments">
@@ -2935,8 +3006,14 @@
   function renderFanProfile() {
     const f = getFan();
     const tInfo = getFanTierInfo(f);
+    const soc = fanSocialCounts(f);
     const demoFans = ["fan-1", "fan-2", "fan-3", "fan-6", "fan-5"].map(id => getFan(id));
     const gearSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
+    const kindBadgeCls = (k) => {
+      if (k === "Experiencia") return "ev-rich-pill-ok";
+      if (k === "Descuento") return "ev-rich-pill-warn";
+      return "";
+    };
     return `
       <div class="stack">
         <div>
@@ -2945,19 +3022,34 @@
           </div>
           ${fanSquircleHtml(f)}
         </div>
-        <div class="row-between" style="margin-top:-6px">
+        <div class="row-between" style="margin-top:-6px;align-items:flex-start;flex-wrap:wrap;gap:16px">
           <div>
             <h1 class="name-with-badge">${esc(f.name)} ${tierBadgeHtml(tInfo.badge, { size: "lg" })}</h1>
             <div class="small muted">${esc(f.handle)} · ${esc(f.city)} · Nivel ${esc(tInfo.name)} (${esc(tInfo.badge)})</div>
+            <div class="prof-social-meta">
+              <span><strong>${soc.followers}</strong> seguidores</span>
+              <span><strong>${soc.following}</strong> seguidos</span>
+            </div>
           </div>
-          <div class="row">
-            <select class="select" id="fanAccountSel" aria-label="Cambiar perfil de prueba" style="width:auto;height:34px;font-size:0.84rem">
-              ${demoFans.map(df => {
-                const di = getFanTierInfo(df);
-                return `<option value="${df.id}" ${df.id === f.id ? "selected" : ""}>Ver como: ${esc(df.name)} (${esc(di.badge)})</option>`;
-              }).join("")}
-            </select>
-            <button class="btn btn-sm" id="openSettingsBtn" type="button" aria-label="Configuración">${gearSvg}<span>Configuración</span></button>
+          <div class="stack-sm" style="align-items:flex-end">
+            <div class="row">
+              <select class="select" id="fanAccountSel" aria-label="Cambiar perfil de prueba" style="width:auto;height:34px;font-size:0.84rem">
+                ${demoFans.map(df => {
+                  const di = getFanTierInfo(df);
+                  return `<option value="${df.id}" ${df.id === f.id ? "selected" : ""}>Ver como: ${esc(df.name)} (${esc(di.badge)})</option>`;
+                }).join("")}
+              </select>
+              <button class="btn btn-sm" id="openSettingsBtn" type="button" aria-label="Configuración">${gearSvg}<span>Configuración</span></button>
+            </div>
+            <div class="prof-stats-compact" aria-label="Resumen de puntos y actividad">
+              <span class="prof-stat-chip"><strong>${f.eventsAttended}</strong> asistencias</span>
+              <span class="prof-stat-sep" aria-hidden="true"></span>
+              <span class="prof-stat-chip"><strong>${f.kwdBalance}</strong> pts disp.</span>
+              <span class="prof-stat-sep" aria-hidden="true"></span>
+              <span class="prof-stat-chip"><strong>${f.kwdLocked}</strong> pts blq.</span>
+              <span class="prof-stat-sep" aria-hidden="true"></span>
+              <span class="prof-stat-chip"><strong>${esc(tInfo.badge)}</strong> sello</span>
+            </div>
           </div>
         </div>
         <p class="secondary" style="max-width:68ch">${esc(f.bio || "")}</p>
@@ -2985,28 +3077,39 @@
             `).join("")}
           </div>
         </div>
-        <div class="metrics-strip">
-          <div><div class="metric-val mono">${f.eventsAttended}</div><div class="small" style="color:var(--accent);font-weight:600">Asistencias</div></div>
-          <div><div class="metric-val mono">${f.kwdBalance}</div><div class="small" style="color:var(--accent);font-weight:600">Puntos disponibles</div></div>
-          <div><div class="metric-val mono">${f.kwdLocked}</div><div class="small" style="color:var(--accent);font-weight:600">Puntos bloqueados</div></div>
-          <div><div class="metric-val mono">${tInfo.badge}</div><div class="small" style="color:var(--accent);font-weight:600">Sello activo</div></div>
-        </div>
         <div class="line-tabs" role="tablist">
           <button class="line-tab ${ui.profTab !== "memories" ? "active" : ""}" data-prof-tab="rewards" type="button">Recompensas <span class="line-tab-count">${state.rewards.length}</span></button>
           <button class="line-tab ${ui.profTab === "memories" ? "active" : ""}" data-prof-tab="memories" type="button">Recuerdos y Momentos <span class="line-tab-count">${f.poaps.length + f.moments.length}</span></button>
         </div>
-        ${ui.profTab === "memories" ? `
-          <div class="list-clean">
-            ${f.poaps.map(p => `<div class="list-row small"><span><strong>${esc(p.eventTitle)}</strong> · <span class="muted">${esc(p.venue)}</span></span><span class="tag">Asistencia</span></div>`).join("")}
-            ${f.moments.map(m => `<div class="list-row small"><span><strong>${esc(m.title)}</strong> · <span class="muted">${esc(m.artist)}</span></span><span class="tag tag-accent">Momento</span></div>`).join("")}
-          </div>
-        ` : `
-          <div class="list-clean">
+        ${ui.profTab === "memories" ? renderMemoriesGallery(f) : `
+          <div class="reward-grid sub-stage">
             ${state.rewards.map(r => `
-              <div class="list-row">
-                <div><div class="small" style="font-weight:600">${esc(r.title)}</div><div class="xs muted">${esc(r.providerName)} · Quedan ${r.stock}</div></div>
-                <button class="btn btn-sm" data-redeem="${r.id}" ${f.kwdBalance < r.costKwd ? "disabled" : ""} type="button">${r.costKwd} pts</button>
-              </div>
+              <article class="reward-card">
+                <div class="reward-card-media">
+                  <img src="${esc(r.img || "./assets/venue-apolo.jpg")}" alt="${esc(r.title)}" loading="lazy"/>
+                  <div class="ev-rich-media-top">
+                    <span class="ev-rich-pill ${kindBadgeCls(r.kind)}"><span class="ev-pill-dot"></span>${esc(r.kind || "Recompensa")}</span>
+                    <span class="ev-rich-pill mono">Quedan ${r.stock}</span>
+                  </div>
+                </div>
+                <div class="reward-card-body">
+                  <div class="stack-sm" style="gap:6px">
+                    <div class="row-between">
+                      <span class="xs muted" style="font-weight:600">${esc(r.providerName)}</span>
+                      <span class="tag">${esc(r.minTier || "Explorer")}+</span>
+                    </div>
+                    <h3 style="font-size:1.02rem;font-weight:800">${esc(r.title)}</h3>
+                    <p class="xs secondary">${esc(r.desc || "Ventaja exclusiva para miembros verificados de KROWD.")}</p>
+                  </div>
+                  <div class="reward-card-foot">
+                    <div>
+                      <div class="xs muted">Coste</div>
+                      <div class="mono small" style="font-weight:700">${r.costKwd} pts $KWD</div>
+                    </div>
+                    <button class="btn ${f.kwdBalance >= r.costKwd ? "btn-primary" : ""} btn-sm" data-redeem="${r.id}" ${f.kwdBalance < r.costKwd || r.stock <= 0 ? "disabled" : ""} type="button">Canjear</button>
+                  </div>
+                </div>
+              </article>
             `).join("")}
           </div>
         `}
@@ -3139,7 +3242,7 @@
               ${toggleHtml("notifDrops", prefs.notifDrops, "Drops y ventajas")}
             </div>
             <div class="list-row">
-              <div><div class="small" style="font-weight:600">Interacciones en Comunidad</div><div class="xs muted">Respuestas y aplausos en tus publicaciones.</div></div>
+              <div><div class="small" style="font-weight:600">Interacciones en Comunidad</div><div class="xs muted">Respuestas y cheers en tus publicaciones.</div></div>
               ${toggleHtml("notifCommunity", prefs.notifCommunity, "Actividad en comunidad")}
             </div>
           </div>

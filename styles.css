@@ -5296,3 +5296,150 @@ html.theme-fading *::before,
 html.theme-fading *::after {
   transition: background-color 420ms cubic-bezier(0.22, 1, 0.36, 1), color 420ms cubic-bezier(0.22, 1, 0.36, 1), border-color 420ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
+
+/* =========================================================================
+   COMPACT SOCIAL PROFILE STATS + RICH REWARDS & MOMENTS GALLERY CARDS
+   ========================================================================= */
+.prof-social-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 8px;
+  font-size: 0.85rem;
+  color: var(--ink-secondary);
+}
+
+.prof-social-meta strong {
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.prof-stats-compact {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background-color: var(--bg-surface);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.prof-stat-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.prof-stat-chip strong {
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.prof-stat-sep {
+  width: 1px;
+  height: 14px;
+  background-color: var(--border-strong);
+}
+
+.reward-grid,
+.moment-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.reward-card,
+.moment-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
+}
+
+.reward-card:hover,
+.moment-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.reward-card-media,
+.moment-card-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background-color: var(--bg-dark);
+  overflow: hidden;
+}
+
+.moment-card-media {
+  aspect-ratio: 4 / 3;
+}
+
+.reward-card-media img,
+.moment-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.45s var(--ease-out);
+}
+
+.reward-card:hover .reward-card-media img,
+.moment-card:hover .moment-card-media img {
+  transform: scale(1.04);
+}
+
+.reward-card-body,
+.moment-card-body {
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  justify-content: space-between;
+}
+
+.reward-card-foot,
+.moment-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.sub-stage > .reward-card,
+.sub-stage > .moment-card {
+  animation: cardStagger 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (max-width: 960px) {
+  .reward-grid,
+  .moment-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .reward-grid,
+  .moment-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .prof-stat-sep { display: none; }
+}
