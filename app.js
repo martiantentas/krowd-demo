@@ -1185,9 +1185,9 @@
         <div class="org-page-stack">
           <section class="org-hero-split">
             <div>
-              <span class="org-eyebrow">Para recintos, promotoras y clubes</span>
-              <h1 class="land-h1" style="font-size:clamp(2rem,3.6vw,2.85rem)">Vende entradas sin perder el control ni la relación con tu público.</h1>
-              <p class="land-lead">Empieza gratis hasta 1.000 entradas al mes. Fija el tope de reventa, gestiona abonos con SeatShare y cobra tus ventas con total transparencia.</p>
+              <span class="org-eyebrow">NextGen Ticketing para recintos, promotoras y clubes</span>
+              <h1 class="land-h1" style="font-size:clamp(2rem,3.6vw,2.85rem)">Toma el control de tus eventos, de la primera venta a la puerta.</h1>
+              <p class="land-lead">Vende entradas verificadas, frena las estafas en reventa, genera ingresos en el mercado secundario e identifica a tus fans más valiosos para premiar su fidelidad.</p>
               <div class="row" style="margin-top:24px">
                 <button class="btn btn-primary" data-login-role="organizer" type="button">Entrar como organizador</button>
                 <button class="btn" data-login-role="artist" type="button">Acceso para artistas</button>
@@ -1232,39 +1232,39 @@
 
           <section class="stack">
             <div>
-              <h2 class="section-accent">Por qué los recintos y clubes eligen KROWD</h2>
-              <p class="small secondary" style="margin-top:4px">Todo lo que necesitas para vender, fidelizar y llenar tu recinto sin depender de intermediarios opacos.</p>
+              <h2 class="section-accent">Por qué los organizadores eligen KROWD</h2>
+              <p class="small secondary" style="margin-top:4px">Resolvemos los problemas que las ticketeras tradicionales ignoran: fraude, reventa sin control, butacas vacías y pérdida de relación con tu público.</p>
             </div>
             <div class="org-benefits-grid">
               <article class="org-benefit-card">
                 <span class="kpi-icon-box" aria-hidden="true">${mobIconSvg("resale")}</span>
-                <h3>Control total sobre la reventa</h3>
-                <p class="small secondary">Fija el precio máximo al valor oficial, bloquea la reventa si lo necesitas o activa comisiones progresivas para que revender con sobreprecio no salga a cuenta.</p>
+                <h3>Control del mercado secundario y royalties</h3>
+                <p class="small secondary">Decide las reglas de cada evento: elimina la reventa, fija un tope al precio oficial o cobra una comisión automática en cada transacción secundaria.</p>
               </article>
               <article class="org-benefit-card">
                 <span class="kpi-icon-box" aria-hidden="true">${mobIconSvg("tickets")}</span>
-                <h3>Abonos y SeatShare sin butacas vacías</h3>
-                <p class="small secondary">Gestiona socios de temporada con renovación y periodo de gracia. Si un abonado no puede asistir, cede su localidad con un clic y recupera parte de su cuota mientras tú llenas la grada.</p>
+                <h3>Cero butacas vacías con SeatShare</h3>
+                <p class="small secondary">Gestiona abonos de temporada con renovación y periodo de gracia. Cuando un socio no puede asistir, cede su plaza en un clic y tu recinto sigue lleno.</p>
               </article>
               <article class="org-benefit-card">
                 <span class="kpi-icon-box" aria-hidden="true">${mobIconSvg("community")}</span>
-                <h3>Preventas para tus fans más fieles</h3>
-                <p class="small secondary">Premia la asistencia real con listas de espera prioritarias, accesos anticipados y recompensas canjeables, sin gestionar códigos manuales ni hojas de cálculo.</p>
+                <h3>Identifica y premia a tus fans más valiosos</h3>
+                <p class="small secondary">Conoce quién asiste de verdad a tus eventos y recompensa su fidelidad con preventas exclusivas, descuentos, merch y drops sin hojas de cálculo.</p>
               </article>
               <article class="org-benefit-card">
                 <span class="kpi-icon-box" aria-hidden="true">${mobIconSvg("orgs")}</span>
-                <h3>Reparto automático con artistas</h3>
-                <p class="small secondary">Acuerda el porcentaje de cada artista al invitarlo al evento. Cada entrada vendida o revendida liquida su parte de forma automática, sin conciliaciones manuales al cierre.</p>
+                <h3>Reparto automático y valor post-evento</h3>
+                <p class="small secondary">Define el porcentaje de cada artista al invitarlo. Cada venta primaria o reventa se liquida sola, y puedes lanzar recuerdos o ventajas tras la fecha.</p>
               </article>
               <article class="org-benefit-card">
                 <span class="kpi-icon-box" aria-hidden="true">${mobIconSvg("scan")}</span>
-                <h3>Puerta rápida incluso sin cobertura</h3>
-                <p class="small secondary">Tu equipo de acceso valida códigos QR dinámicos que rotan cada 15 segundos y sigue escaneando aunque falle la conexión en el recinto.</p>
+                <h3>Prevención de fraude en puerta sin cobertura</h3>
+                <p class="small secondary">Cada entrada lleva un código QR dinámico que rota cada 15 segundos para impedir duplicados y capturas, y valida incluso sin conexión en sala.</p>
               </article>
               <article class="org-benefit-card">
                 <span class="kpi-icon-box" aria-hidden="true">${mobIconSvg("analytics")}</span>
-                <h3>Datos propios y contabilidad al día</h3>
-                <p class="small secondary">Consulta ocupación por zona, evolución de ingresos por calendario y recurrencia de tu público en tiempo real, con exportación directa a CSV y JSON.</p>
+                <h3>Checkout propio y analítica en tiempo real</h3>
+                <p class="small secondary">Integra la venta con tu marca, consulta ocupación e ingresos por calendario y descarga tu contabilidad lista en CSV y JSON con un clic.</p>
               </article>
             </div>
           </section>
@@ -1434,17 +1434,17 @@
 
         <div class="hero-wow-inner">
           <div>
-            <div class="kicker"><span class="live-dot" aria-hidden="true"></span><span>ENTRADAS · REVENTA · COMUNIDAD</span></div>
-            <h1 class="hero-wow-h1">Encuentra tu gente<span class="dot">.</span><br/>Entradas sin sobreprecio<span class="dot">.</span></h1>
-            <p class="hero-wow-lead">Todos los precios incluyen gastos. Compra en segundos, entra con tu móvil y desbloquea ventajas reales en tus salas, artistas y clubes favoritos.</p>
+            <div class="kicker"><span class="live-dot" aria-hidden="true"></span><span>SOCIAL TICKETING · ENTRADAS · COMUNIDAD</span></div>
+            <h1 class="hero-wow-h1">Vívelo una vez<span class="dot">.</span><br/>Guárdalo para siempre<span class="dot">.</span></h1>
+            <p class="hero-wow-lead">Compra y revende entradas sin estafas, conserva tu historial verificado de asistencia y desbloquea beneficios únicos por apoyar a tus salas, artistas y clubes favoritos.</p>
             <div class="row" style="margin-top:28px">
               <button class="k-sweep-btn k-sweep-hero" data-pub="events" type="button"><span>Conseguir entradas</span></button>
               <button class="btn hero-wow-cta-outline" id="heroEnterBtn" type="button">Iniciar sesión</button>
             </div>
             <div class="hero-wow-proof">
-              <div><div class="hero-wow-proof-val">0 €</div><div class="hero-wow-proof-lbl">Sorpresas en el checkout</div></div>
-              <div><div class="hero-wow-proof-val">100 %</div><div class="hero-wow-proof-lbl">Reventa al precio oficial</div></div>
-              <div><div class="hero-wow-proof-val">15 s</div><div class="hero-wow-proof-lbl">Código seguro en puerta</div></div>
+              <div><div class="hero-wow-proof-val">0 €</div><div class="hero-wow-proof-lbl">Sorpresas al pagar</div></div>
+              <div><div class="hero-wow-proof-val">100 %</div><div class="hero-wow-proof-lbl">Reventa legal y verificada</div></div>
+              <div><div class="hero-wow-proof-val">15 s</div><div class="hero-wow-proof-lbl">Pase seguro en puerta</div></div>
             </div>
           </div>
 
@@ -1532,8 +1532,8 @@
 
       <section class="land-section reveal-up">
         <div style="margin-bottom:24px">
-          <h2 class="section-accent">Vive el directo, no solo la entrada</h2>
-          <p class="small secondary" style="margin-top:4px">Comunidad real, precios limpios y recompensas que crecen contigo en cada sala.</p>
+          <h2 class="section-accent">Tu entrada no acaba cuando termina el evento</h2>
+          <p class="small secondary" style="margin-top:4px">Conecta con otros fans, demuestra tu historial real y recibe recompensas pensadas para ti.</p>
         </div>
         <div class="bento-grid">
           <div class="bento-tile bento-tall">
@@ -1544,39 +1544,39 @@
                 <img class="avatar" src="./assets/avatar-laia.jpg" alt="Laia Puig" loading="lazy"/>
                 <span class="avatar avatar-initials" style="background:#CBB8FF;color:#17151F">+14k</span>
               </div>
-              <h3 style="font-size:1.4rem;color:#FFFFFF;line-height:1.15">Comunidad verificada en cada sala y club.</h3>
-              <p class="small" style="color:#D6D2E3">Comparte fotos, sigue a tus artistas y desbloquea preventas reales por tu historial de asistencias.</p>
+              <h3 style="font-size:1.4rem;color:#FFFFFF;line-height:1.15">Tu historial de directo, verificado para siempre.</h3>
+              <p class="small" style="color:#D6D2E3">Conserva tus recuerdos de cada sala y partido, comparte la experiencia y conecta con gente que vibra con lo mismo.</p>
             </div>
           </div>
 
           <div class="bento-tile bento-night">
             <div class="row-between">
-              <span class="mono xs" style="color:#CBB8FF">TRANSPARENCIA</span>
+              <span class="mono xs" style="color:#CBB8FF">COMPRA SEGURA</span>
               <span class="live-dot" aria-hidden="true"></span>
             </div>
             <div>
-              <div class="mono" style="font-size:2.6rem;font-weight:800;line-height:1;color:#FFFFFF">0 €</div>
-              <div class="small" style="color:#B3AEC2;margin-top:8px">Gastos ocultos al llegar al pago. El precio en cartelera es el precio final.</div>
+              <div class="mono" style="font-size:2.6rem;font-weight:800;line-height:1;color:#FFFFFF">0 %</div>
+              <div class="small" style="color:#B3AEC2;margin-top:8px">Estafas ni entradas duplicadas. Cada pase se verifica de origen y se muestra con precio final.</div>
             </div>
           </div>
 
           <div class="bento-tile bento-lilac">
-            <span class="mono xs" style="color:var(--accent)">SISTEMA DE TIERS</span>
+            <span class="mono xs" style="color:var(--accent)">BENEFICIOS PARA TI</span>
             <div class="bento-seals-row">
               <span class="bento-seal-chip">${tierBadgeHtml("Bronze", { size: "sm" })} Explorer</span>
               <span class="bento-seal-chip">${tierBadgeHtml("Silver", { size: "sm" })} Fan</span>
               <span class="bento-seal-chip">${tierBadgeHtml("Gold", { size: "sm" })} Elite</span>
               <span class="bento-seal-chip">${tierBadgeHtml("Platinum", { size: "sm" })} Insider</span>
             </div>
-            <div class="small" style="opacity:0.85">Bloquea puntos KROWD para subir de nivel y acceder antes que nadie a drops y listas exclusivas.</div>
+            <div class="small" style="opacity:0.85">Tu fidelidad suma puntos KROWD para subir de nivel y desbloquear preventas, descuentos, merch y drops exclusivos.</div>
           </div>
 
           <div class="bento-tile bento-wide">
             <div class="row-between" style="align-items:flex-end">
-              <div class="stack-sm" style="max-width:420px">
-                <span class="mono xs" style="color:var(--secondary-deep)">ANTI-ESPECULACIÓN</span>
-                <h3 style="font-size:1.3rem">Reventa oficial al precio justo y SeatShare.</h3>
-                <p class="small" style="opacity:0.82">Si no puedes ir, libera tu entrada o cede tu asiento de abono en dos toques sin especuladores ni sobreprecios.</p>
+              <div class="stack-sm" style="max-width:440px">
+                <span class="mono xs" style="color:var(--secondary-deep)">MERCADO SECUNDARIO SEGURO</span>
+                <h3 style="font-size:1.3rem">Si cambian tus planes, revende o cede tu plaza en dos toques.</h3>
+                <p class="small" style="opacity:0.82">Vende al precio oficial sin especuladores o libera tu localidad de abono con SeatShare para que ninguna butaca quede vacía.</p>
               </div>
               <button class="btn btn-primary btn-sm" data-pub="resale" type="button">Explorar reventa</button>
             </div>
