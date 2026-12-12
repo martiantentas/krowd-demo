@@ -1042,32 +1042,9 @@
             <div class="row-between">
               <div>
                 <h2 class="section-accent">Top organizadores</h2>
-                <p class="small secondary" style="margin-top:4px">Actividad verificada por periodo en la red KROWD.</p>
+                <p class="small secondary" style="margin-top:4px">Las salas y clubes con más movimiento estos días.</p>
               </div>
             </div>
-            ${(() => {
-          const ref = state.referrals || { code: "MARC-KWD-2026", invited: [] };
-          return `
-            <div class="surface stack-sm">
-              <div class="row-between">
-                <div>
-                  <h3>Invita a amigos y gana puntos $KWD</h3>
-                  <p class="xs muted" style="margin-top:2px">Recompensa por hitos verificados: +30 pts al registrarse, +50 pts en su primera compra y +70 pts al validar asistencia en puerta.</p>
-                </div>
-                <button class="btn btn-sm" id="simRefBtn" type="button">Simular hito (+70 pts)</button>
-              </div>
-              <div class="grid-2" style="align-items:center;margin-top:6px">
-                <div class="ref-code-box">
-                  <span class="mono small" style="font-weight:700">${esc(ref.code)}</span>
-                  <button class="btn btn-primary btn-sm" id="copyRefCode" type="button">Copiar enlace</button>
-                </div>
-                <div class="list-clean">
-                  ${ref.invited.map(inv => `<div class="list-row small"><strong>${esc(inv.name)}</strong><span class="xs muted">${esc(inv.status)}</span></div>`).join("")}
-                </div>
-              </div>
-            </div>
-          `;
-        })()}
         <div class="line-tabs" role="tablist">
               ${rkTabs.map(t => `<button class="line-tab ${ui.rkPeriod === t.id ? "active" : ""}" data-rk-period="${t.id}" type="button">${esc(t.label)}</button>`).join("")}
             </div>
@@ -1121,35 +1098,12 @@
         <div style="padding-top:44px" class="stack">
           <div>
             <h1 class="land-h1" style="font-size:clamp(2.2rem,4vw,3.1rem)">Mercado de reventa<span class="dot">.</span></h1>
-            <p class="land-lead" style="margin-top:10px">Compra a fans verificados o vende una entrada que no puedas usar. Los precios tienen tope oficial para evitar abusos.</p>
+            <p class="land-lead" style="margin-top:10px">¿Te quedaste sin entrada o no puedes ir? Aquí cambian de manos entre fans, siempre al precio justo y con total tranquilidad.</p>
           </div>
           <div class="search-pill-wrap">
             <input class="search-pill" id="resaleSearch" placeholder="Buscar por evento, artista o localidad..." value="${esc(ui.resaleSearch)}"/>
             <svg class="search-pill-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
           </div>
-          ${(() => {
-          const ref = state.referrals || { code: "MARC-KWD-2026", invited: [] };
-          return `
-            <div class="surface stack-sm">
-              <div class="row-between">
-                <div>
-                  <h3>Invita a amigos y gana puntos $KWD</h3>
-                  <p class="xs muted" style="margin-top:2px">Recompensa por hitos verificados: +30 pts al registrarse, +50 pts en su primera compra y +70 pts al validar asistencia en puerta.</p>
-                </div>
-                <button class="btn btn-sm" id="simRefBtn" type="button">Simular hito (+70 pts)</button>
-              </div>
-              <div class="grid-2" style="align-items:center;margin-top:6px">
-                <div class="ref-code-box">
-                  <span class="mono small" style="font-weight:700">${esc(ref.code)}</span>
-                  <button class="btn btn-primary btn-sm" id="copyRefCode" type="button">Copiar enlace</button>
-                </div>
-                <div class="list-clean">
-                  ${ref.invited.map(inv => `<div class="list-row small"><strong>${esc(inv.name)}</strong><span class="xs muted">${esc(inv.status)}</span></div>`).join("")}
-                </div>
-              </div>
-            </div>
-          `;
-        })()}
         <div class="line-tabs" role="tablist">
             <button class="line-tab ${ui.resaleTab !== "auctions" ? "active" : ""}" data-resale-tab="buy" type="button">Comprar entradas <span class="line-tab-count">${resales.length}</span></button>
             <button class="line-tab ${ui.resaleTab === "auctions" ? "active" : ""}" data-resale-tab="auctions" type="button">Subastas activas <span class="line-tab-count">${auctions.length}</span></button>
@@ -1261,7 +1215,7 @@
             { label: "Entradas incluidas al mes", vals: ["1.000", "15.000", "Ilimitadas"] },
             { label: "Tarifa por entrada", vals: ["3,5% + 0,35 €", "2,2% + 0,25 €", "1,5% + 0,20 €"] },
             { label: "QR dinámico offline (rotación 15 s)", vals: [true, true, true] },
-            { label: "Entradas nominales con KYC progresivo", vals: [true, true, true] },
+            { label: "Entradas nominales con validación de identidad", vals: [true, true, true] },
             { label: "Mapa interactivo de butacas y zonas", vals: [false, true, true] },
             { label: "Subastas (inglesa, holandesa y sobre cerrado)", vals: [false, true, true] }
           ]
@@ -1295,7 +1249,7 @@
             { label: "Reparto automático con artistas (splits)", vals: [true, true, true] },
             { label: "App de control de acceso Staff offline", vals: [true, true, true] },
             { label: "Analítica con calendario y exportación CSV/JSON", vals: [false, true, true] },
-            { label: "Escrow escalonado según sello K.", tip: ["Cobros progresivos", "Organizadores Gold cobran 100 % al instante; Silver y Bronze liberan garantía progresivamente tras el evento."], vals: ["Bronze", "Hasta Gold", "Gold 100 %"] },
+            { label: "Cobro anticipado progresivo según sello K.", tip: ["Cobros progresivos", "Organizadores Gold cobran 100 % al instante; Silver y Bronze liberan garantía progresivamente tras el evento."], vals: ["Bronze", "Hasta Gold", "Gold 100 %"] },
             { label: "Multi-recinto, API y soporte 24/7 en evento", vals: [false, false, true] }
           ]
         }
@@ -1313,9 +1267,9 @@
         <div class="org-page-stack">
           <section class="org-hero-split">
             <div>
-              <span class="org-eyebrow">NextGen Ticketing para recintos, promotoras y clubes</span>
-              <h1 class="land-h1" style="font-size:clamp(2rem,3.6vw,2.85rem)">Toma el control de tus eventos, de la primera venta a la puerta.</h1>
-              <p class="land-lead">Vende entradas verificadas, frena las estafas en reventa, genera ingresos en el mercado secundario e identifica a tus fans más valiosos para premiar su fidelidad.</p>
+              <span class="org-eyebrow">Para salas, promotoras, teatros y clubes</span>
+              <h1 class="land-h1" style="font-size:clamp(2rem,3.6vw,2.85rem)">Tu taquilla, tus reglas y tu público, de principio a fin.</h1>
+              <p class="land-lead">Vende sin fricciones, acaba con la especulación, recupera ingresos en cada reventa y conoce por fin a quienes llenan tu sala cada semana.</p>
               <div class="row" style="margin-top:24px">
                 <button class="btn btn-primary" data-login-role="organizer" type="button">Entrar como organizador</button>
                 <button class="btn" data-login-role="artist" type="button">Acceso para artistas</button>
@@ -1562,17 +1516,17 @@
 
         <div class="hero-wow-inner">
           <div>
-            <div class="kicker"><span class="live-dot" aria-hidden="true"></span><span>SOCIAL TICKETING · ENTRADAS · COMUNIDAD</span></div>
+            <div class="kicker"><span class="live-dot" aria-hidden="true"></span><span>DIRECTO · ENTRADAS · COMUNIDAD</span></div>
             <h1 class="hero-wow-h1">Vívelo una vez<span class="dot">.</span><br/>Guárdalo para siempre<span class="dot">.</span></h1>
-            <p class="hero-wow-lead">Compra y revende entradas sin estafas, conserva tu historial verificado de asistencia y desbloquea beneficios únicos por apoyar a tus salas, artistas y clubes favoritos.</p>
+            <p class="hero-wow-lead">Consigue entradas al precio oficial, guarda cada concierto o partido que vives y recibe ventajas reales por volver a tus salas, artistas y clubes de siempre.</p>
             <div class="row" style="margin-top:28px">
               <button class="k-sweep-btn k-sweep-hero" data-pub="events" type="button"><span>Conseguir entradas</span></button>
               <button class="btn hero-wow-cta-outline" id="heroEnterBtn" type="button">Iniciar sesión</button>
             </div>
             <div class="hero-wow-proof">
               <div><div class="hero-wow-proof-val">0 €</div><div class="hero-wow-proof-lbl">Sorpresas al pagar</div></div>
-              <div><div class="hero-wow-proof-val">100 %</div><div class="hero-wow-proof-lbl">Reventa legal y verificada</div></div>
-              <div><div class="hero-wow-proof-val">15 s</div><div class="hero-wow-proof-lbl">Pase seguro en puerta</div></div>
+              <div><div class="hero-wow-proof-val">100 %</div><div class="hero-wow-proof-lbl">Reventa sin sobreprecio</div></div>
+              <div><div class="hero-wow-proof-val">15 s</div><div class="hero-wow-proof-lbl">QR seguro en puerta</div></div>
             </div>
           </div>
 
@@ -1617,7 +1571,7 @@
         <div class="row-between" style="margin-bottom:20px">
           <div>
             <h2 class="section-accent">Novedades esta semana</h2>
-            <p class="small secondary" style="margin-top:4px">Desliza horizontalmente o usa las flechas para recorrer la cartelera.</p>
+            <p class="small secondary" style="margin-top:4px">Lo que suena y se juega estos días cerca de ti.</p>
           </div>
           <div class="row">
             <div class="carousel-nav">
@@ -1632,8 +1586,8 @@
 
       <section class="land-section reveal-up">
         <div style="margin-bottom:24px">
-          <h2 class="section-accent">Tu entrada no acaba cuando termina el evento</h2>
-          <p class="small secondary" style="margin-top:4px">Conecta con otros fans, demuestra tu historial real y recibe recompensas pensadas para ti.</p>
+          <h2 class="section-accent">Lo mejor de ir en directo no acaba cuando se encienden las luces</h2>
+          <p class="small secondary" style="margin-top:4px">Cada noche que vives suma: te acerca a otros fans, a tus artistas y a ventajas que solo se ganan estando ahí.</p>
         </div>
         <div class="bento-grid">
           <div class="bento-tile bento-tall">
@@ -1644,39 +1598,39 @@
                 <img class="avatar" src="./assets/avatar-laia.jpg" alt="Laia Puig" loading="lazy"/>
                 <span class="avatar avatar-initials" style="background:#CBB8FF;color:#17151F">+14k</span>
               </div>
-              <h3 style="font-size:1.4rem;color:#FFFFFF;line-height:1.15">Tu historial de directo, verificado para siempre.</h3>
-              <p class="small" style="color:#D6D2E3">Conserva tus recuerdos de cada sala y partido, comparte la experiencia y conecta con gente que vibra con lo mismo.</p>
+              <h3 style="font-size:1.4rem;color:#FFFFFF;line-height:1.15">Cada noche que estuviste ahí, guardada contigo.</h3>
+              <p class="small" style="color:#D6D2E3">Colecciona los recuerdos de tus salas y partidos, compártelos y conoce a gente que vive el directo como tú.</p>
             </div>
           </div>
 
           <div class="bento-tile bento-night">
             <div class="row-between">
-              <span class="mono xs" style="color:#CBB8FF">COMPRA SEGURA</span>
+              <span class="mono xs" style="color:#CBB8FF">SIN SOBRESALTOS</span>
               <span class="live-dot" aria-hidden="true"></span>
             </div>
             <div>
               <div class="mono" style="font-size:2.6rem;font-weight:800;line-height:1;color:#FFFFFF">0 %</div>
-              <div class="small" style="color:#B3AEC2;margin-top:8px">Estafas ni entradas duplicadas. Cada pase se verifica de origen y se muestra con precio final.</div>
+              <div class="small" style="color:#B3AEC2;margin-top:8px">Ni entradas duplicadas ni gastos sorpresa en el último paso. Lo que ves es lo que pagas.</div>
             </div>
           </div>
 
           <div class="bento-tile bento-lilac">
-            <span class="mono xs" style="color:var(--accent)">BENEFICIOS PARA TI</span>
+            <span class="mono xs" style="color:var(--accent)">ESTAR AHÍ TIENE PREMIO</span>
             <div class="bento-seals-row">
               <span class="bento-seal-chip">${tierBadgeHtml("Bronze", { size: "sm" })} Explorer</span>
               <span class="bento-seal-chip">${tierBadgeHtml("Silver", { size: "sm" })} Fan</span>
               <span class="bento-seal-chip">${tierBadgeHtml("Gold", { size: "sm" })} Elite</span>
               <span class="bento-seal-chip">${tierBadgeHtml("Platinum", { size: "sm" })} Insider</span>
             </div>
-            <div class="small" style="opacity:0.85">Tu fidelidad suma puntos KROWD para subir de nivel y desbloquear preventas, descuentos, merch y drops exclusivos.</div>
+            <div class="small" style="opacity:0.85">Cuanto más vives el directo, más subes de nivel: preventas antes que nadie, descuentos, merch y accesos privados.</div>
           </div>
 
           <div class="bento-tile bento-wide">
             <div class="row-between" style="align-items:flex-end">
               <div class="stack-sm" style="max-width:440px">
-                <span class="mono xs" style="color:var(--secondary-deep)">MERCADO SECUNDARIO SEGURO</span>
-                <h3 style="font-size:1.3rem">Si cambian tus planes, revende o cede tu plaza en dos toques.</h3>
-                <p class="small" style="opacity:0.82">Vende al precio oficial sin especuladores o libera tu localidad de abono con SeatShare para que ninguna butaca quede vacía.</p>
+                <span class="mono xs" style="color:var(--secondary-deep)">SI TE SURGE UN IMPREVISTO</span>
+                <h3 style="font-size:1.3rem">No pierdas tu entrada: véndela o cédela en dos toques.</h3>
+                <p class="small" style="opacity:0.82">Pásala a otro fan al precio justo o comparte tu localidad de abono con SeatShare para que tu sitio no se quede vacío.</p>
               </div>
               <button class="btn btn-primary btn-sm" data-pub="resale" type="button">Explorar reventa</button>
             </div>
@@ -1691,7 +1645,7 @@
           <div class="stack-sm" style="gap:14px">
             <span class="featured-pill">DESTACADO · BARCELONA · 19 DIC</span>
             <h2 style="font-size:clamp(1.9rem,3.6vw,2.9rem);font-weight:800;line-height:1.02;letter-spacing:-0.03em">Mushka · Noche de Sala</h2>
-            <p style="color:#E9E3FF;max-width:48ch">Último tramo de entradas en Sala Apolo 1. Reventa verificada al precio nominal y acceso prioritario para niveles Elite e Insider.</p>
+            <p style="color:#E9E3FF;max-width:48ch">Últimas entradas para Sala Apolo 1. Reventa al precio oficial y acceso prioritario para miembros Elite e Insider.</p>
             <div style="margin-top:6px"><button class="btn btn-white" data-open-ev="evt-1" type="button">Conseguir entradas</button></div>
           </div>
           <div class="countdown-box">
@@ -1741,7 +1695,7 @@
           </div>
           <div class="stack-sm">
             <h2>Únete a la lista de KROWD<span class="dot">.</span></h2>
-            <p class="secondary">Preventas anticipadas, nuevas fechas y ventajas para miembros directos en tu correo.</p>
+            <p class="secondary">Entérate antes de las nuevas fechas, preventas y sorpresas de tus salas favoritas.</p>
             <form class="newsletter-pill-form" id="newsletterForm">
               <input class="input-pill" id="nlEmail" type="email" required placeholder="tu@correo.com"/>
               <button class="btn btn-primary" type="submit" style="height:46px;padding:0 24px">Suscribirme</button>
@@ -1753,8 +1707,8 @@
       <section class="land-section reveal-up">
         <div class="org-banner">
           <div style="max-width:520px">
-            <h2>Para salas, promotoras, clubes y artistas</h2>
-            <p style="margin-top:8px">Publica eventos gratis hasta 1.000 entradas al mes, frena la reventa abusiva y gestiona abonos con SeatShare.</p>
+            <h2>¿Llevas una sala, un club o una gira?</h2>
+            <p style="margin-top:8px">Empieza gratis hasta 1.000 entradas al mes, protege tu taquilla de la reventa abusiva y llena cada butaca con SeatShare.</p>
           </div>
           <button class="btn btn-primary" data-pub="for-orgs" type="button">Ver planes y herramientas</button>
         </div>
