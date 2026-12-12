@@ -74,6 +74,8 @@
     anAdmOrgId: "all",
     anAdmPlan: "all",
     anArtEvId: "all",
+    anEditMode: false,
+    anActiveView: { organizer: "v-general", admin: "v-general", artist: "v-general" },
     anWidgets: { gauge: true, spline: true, channels: true, heatmap: true, topList: true, table: true },
     qrTick: 0,
     qrCountdown: 15,
@@ -3605,42 +3607,208 @@
     `;
   }
 
-  function openWidgetCustomizerModal() {
-    const defs = [
-      { id: "gauge", name: "Indicador radial destacado", desc: "Panel principal con ocupación o retención y 2 métricas clave" },
-      { id: "spline", name: "Curva de evolución", desc: "Comparativa temporal suavizada con pico de ingresos" },
-      { id: "channels", name: "Distribución por canal y métricas", desc: "Barra segmentada por canal más 3 KPIs operativos" },
-      { id: "heatmap", name: "Mapa de calor por día y hora", desc: "Franjas horarias de mayor conversión de compra" },
-      { id: "topList", name: "Top perfiles con anillos", desc: "Ranking de superfans u organizadores con índice de actividad" },
-      { id: "table", name: "Desglose contable y liquidaciones", desc: "Tabla detallada por evento u organizador lista para exportar" }
+  const AN_PANEL_CATALOG = [
+    { id: "gauge", name: "Indicador radial destacado", desc: "Panel principal con ocupación o retención y 2 métricas clave", defaultSpan: 12, fields: [{ k: "leftKpi", l: "KPI principal izquierdo" }, { k: "rightKpi", l: "KPI secundario derecho" }, { k: "trendPill", l: "Etiqueta de variación" }] },
+    { id: "kpis", name: "Tarjetas KPI seleccionables", desc: "Cuadrícula flexible con los KPIs que elijas ver", defaultSpan: 12, fields: [{ k: "gross", l: "Volumen bruto / GMV" }, { k: "tickets", l: "Entradas procesadas" }, { k: "avgTicket", l: "Ticket medio" }, { k: "resale", l: "Ingresos reventa" }, { k: "retention", l: "Recurrencia 90d" }, { k: "escrow", l: "Saldo en garantía / Margen" }] },
+    { id: "spline", name: "Curva de evolución", desc: "Comparativa temporal suavizada con pico de ingresos", defaultSpan: 8, fields: [{ k: "showArea", l: "Relleno degradado bajo curva" }, { k: "showPeak", l: "Etiqueta en el pico máximo" }] },
+    { id: "heatmap", name: "Mapa de calor (Picos de compra)", desc: "Franjas horarias y días con mayor conversión", defaultSpan: 4, fields: [] },
+    { id: "channels", name: "Rendimiento por canal", desc: "Barra segmentada por canal más 3 mini-KPIs operativos", defaultSpan: 7, fields: [{ k: "mini1", l: "Mini-KPI 1 (Recurrencia / Reventa)" }, { k: "mini2", l: "Mini-KPI 2 (Asistencia / Canje)" }, { k: "mini3", l: "Mini-KPI 3 (Garantía / Gas)" }] },
+    { id: "funnel", name: "Embudo de conversión", desc: "De visita a ficha hasta asistencia validada en puerta", defaultSpan: 6, fields: [{ k: "showWaitlist", l: "Mostrar cola / lista de espera" }] },
+    { id: "topList", name: "Top perfiles con anillos", desc: "Superfans más activos u organizadores por reputación", defaultSpan: 5, fields: [] },
+    { id: "table", name: "Desglose contable y liquidaciones", desc: "Tabla detallada lista para exportar a CSV/JSON", defaultSpan: 12, fields: [{ k: "colOcc", l: "Columna Ocupación" }, { k: "colFee", l: "Columna Comisión KROWD" }, { k: "colPay", l: "Columna Liquidación" }, { k: "colNet", l: "Columna Neto" }] }
+  ];
+
+  function getAnalyticsPolicy(scope, org) {
+    if (scope === "organizer" && org) {
+      if (org.plan === "free") return { canCustomize: false, maxViews: 0, planName: "Free" };
+      if (org.plan === "pro") return { canCustomize: true, maxViews: 3, planName: "Pro" };
+      return { canCustomize: true, maxViews: 5, planName: "Enterprise" };
+    }
+    return { canCustomize: true, maxViews: 5, planName: scope === "admin" ? "Superadmin" : "Artist" };
+  }
+
+  function defaultAnalyticsViews() {
+    return [
+      {
+        id: "v-general",
+        name: "Vista General",
+        items: [
+          { id: "gauge", span: 12, fields: {} },
+          { id: "spline", span: 8, fields: {} },
+          { id: "heatmap", span: 4, fields: {} },
+          { id: "channels", span: 7, fields: {} },
+          { id: "topList", span: 5, fields: {} },
+          { id: "table", span: 12, fields: {} }
+        ]
+      },
+      {
+        id: "v-finance",
+        name: "Dirección Financiera",
+        items: [
+          { id: "kpis", span: 12, fields: {} },
+          { id: "spline", span: 6, fields: {} },
+          { id: "funnel", span: 6, fields: {} },
+          { id: "table", span: 12, fields: {} }
+        ]
+      }
     ];
+  }
+
+  function getActiveAnView(scope, policy) {
+    if (!state.anViews) state.anViews = {};
+    if (!state.anViews[scope] || !state.anViews[scope].length) {
+      state.anViews[scope] = defaultAnalyticsViews();
+    }
+    if (!policy.canCustomize) return defaultAnalyticsViews()[0];
+    const views = state.anViews[scope];
+    const activeId = (ui.anActiveView && ui.anActiveView[scope]) || views[0].id;
+    return views.find(v => v.id === activeId) || views[0];
+  }
+
+  function openPanelLibraryModal(scope, policy) {
+    const view = getActiveAnView(scope, policy);
+    const activeIds = new Set(view.items.map(it => it.id));
     openModal(`
       <div class="stack">
-        <div class="row-between"><h3>Personalizar widgets del dashboard</h3><button class="btn btn-ghost btn-sm" id="closeWdgM" type="button">Cerrar</button></div>
-        <p class="xs muted">Activa o desactiva bloques para adaptar tu panel de analítica. Los cambios se aplican al instante.</p>
-        <div class="list-clean">
-          ${defs.map(w => `
-            <label class="list-row" style="cursor:pointer">
-              <div><div class="small" style="font-weight:600">${esc(w.name)}</div><div class="xs muted">${esc(w.desc)}</div></div>
-              <input type="checkbox" data-wdg-toggle="${w.id}" ${ui.anWidgets[w.id] !== false ? "checked" : ""}/>
-            </label>
-          `).join("")}
+        <div class="row-between"><h3>Biblioteca de paneles (${esc(view.name)})</h3><button class="btn btn-ghost btn-sm" id="closeWdgM" type="button">Cerrar</button></div>
+        <p class="xs muted">Añade o quita paneles predefinidos en esta vista. Después puedes arrastrarlos o ajustar su ancho (1/3, 1/2, 2/3 o Full).</p>
+        <div class="list-clean" style="max-height:360px;overflow:auto">
+          ${AN_PANEL_CATALOG.map(p => {
+            const on = activeIds.has(p.id);
+            return `
+              <div class="list-row">
+                <div><div class="small" style="font-weight:600">${esc(p.name)}</div><div class="xs muted">${esc(p.desc)}</div></div>
+                <button class="btn btn-sm ${on ? "" : "btn-primary"}" data-lib-toggle="${p.id}" type="button">${on ? "Quitar" : "+ Añadir"}</button>
+              </div>
+            `;
+          }).join("")}
         </div>
         <div class="row-between">
-          <button class="btn btn-ghost btn-sm" id="resetWdgBtn" type="button">Restaurar todo</button>
-          <button class="btn btn-primary btn-sm" id="doneWdgBtn" type="button">Aplicar vista</button>
+          <button class="btn btn-ghost btn-sm" id="resetWdgBtn" type="button">Restaurar vista por defecto</button>
+          <button class="btn btn-primary btn-sm" id="doneWdgBtn" type="button">Listo</button>
         </div>
       </div>
     `);
     $("closeWdgM").onclick = closeModal;
     $("doneWdgBtn").onclick = closeModal;
     $("resetWdgBtn").onclick = () => {
-      ui.anWidgets = { gauge: true, spline: true, channels: true, heatmap: true, topList: true, table: true };
-      closeModal(); render();
+      const def = defaultAnalyticsViews()[0];
+      view.items = JSON.parse(JSON.stringify(def.items));
+      save(); closeModal(); render();
     };
-    document.querySelectorAll("[data-wdg-toggle]").forEach(cb => {
-      cb.onchange = () => { ui.anWidgets[cb.dataset.wdgToggle] = cb.checked; render(); openWidgetCustomizerModal(); };
+    document.querySelectorAll("[data-lib-toggle]").forEach(btn => {
+      btn.onclick = () => {
+        const pid = btn.dataset.libToggle;
+        const idx = view.items.findIndex(x => x.id === pid);
+        if (idx >= 0) view.items.splice(idx, 1);
+        else {
+          const cat = AN_PANEL_CATALOG.find(c => c.id === pid);
+          view.items.push({ id: pid, span: cat ? cat.defaultSpan : 6, fields: {} });
+        }
+        save(); render(); openPanelLibraryModal(scope, policy);
+      };
     });
+  }
+
+  function openPanelFieldsModal(scope, policy, pid) {
+    const view = getActiveAnView(scope, policy);
+    const item = view.items.find(x => x.id === pid);
+    const cat = AN_PANEL_CATALOG.find(c => c.id === pid);
+    if (!item || !cat) return;
+    if (!item.fields) item.fields = {};
+    openModal(`
+      <div class="stack">
+        <div class="row-between"><h3>Métricas de: ${esc(cat.name)}</h3><button class="btn btn-ghost btn-sm" id="closeFldM" type="button">Cerrar</button></div>
+        <p class="xs muted">Elige qué KPIs o columnas quieres mostrar dentro de este panel.</p>
+        ${cat.fields.length ? `
+          <div class="list-clean">
+            ${cat.fields.map(fl => `
+              <label class="list-row" style="cursor:pointer">
+                <span class="small" style="font-weight:500">${esc(fl.l)}</span>
+                <input type="checkbox" data-fld-toggle="${fl.k}" ${item.fields[fl.k] !== false ? "checked" : ""}/>
+              </label>
+            `).join("")}
+          </div>
+        ` : `<p class="small muted">Este panel usa una visualización compacta fija.</p>`}
+        <button class="btn btn-primary btn-sm" id="doneFldM" type="button">Aplicar métricas</button>
+      </div>
+    `);
+    $("closeFldM").onclick = closeModal;
+    $("doneFldM").onclick = closeModal;
+    document.querySelectorAll("[data-fld-toggle]").forEach(cb => {
+      cb.onchange = () => { item.fields[cb.dataset.fldToggle] = cb.checked; save(); render(); openPanelFieldsModal(scope, policy, pid); };
+    });
+  }
+
+  function renderAnViewsHeader(scope, policy) {
+    const views = (state.anViews && state.anViews[scope]) || defaultAnalyticsViews();
+    const active = getActiveAnView(scope, policy);
+    if (!policy.canCustomize) {
+      return `
+        <div class="an-plan-lock-banner">
+          <div class="small"><strong>Plan Free · Vista estándar fija.</strong> Personalizar paneles, mover widgets y guardar vistas está disponible desde Plan Pro (hasta 3 vistas) y Enterprise (hasta 5 vistas).</div>
+          <button class="btn btn-primary btn-sm" data-tab="org-plan" type="button">Ver planes Pro / Enterprise</button>
+        </div>
+      `;
+    }
+    const canAddMore = views.length < policy.maxViews;
+    return `
+      <div class="an-views-bar">
+        <div class="an-views-tabs">
+          ${views.map(v => `<button class="an-view-pill ${v.id === active.id ? "active" : ""}" data-an-view="${v.id}" data-an-scope="${scope}" type="button">${esc(v.name)}</button>`).join("")}
+          <button class="an-view-pill dashed" id="newAnViewBtn" data-an-scope="${scope}" type="button" title="${canAddMore ? "Crear nueva vista personalizada" : `Límite de ${policy.maxViews} vistas en plan ${policy.planName}`}">+ Nueva vista (${views.length}/${policy.maxViews})</button>
+        </div>
+        <div class="row" style="gap:8px">
+          ${ui.anEditMode ? `
+            <button class="btn btn-ghost btn-sm" id="renAnViewBtn" data-an-scope="${scope}" type="button">Renombrar</button>
+            ${views.length > 1 ? `<button class="btn btn-ghost btn-sm" id="delAnViewBtn" data-an-scope="${scope}" type="button" style="color:var(--danger)">Borrar vista</button>` : ""}
+          ` : ""}
+          <button class="btn btn-sm ${ui.anEditMode ? "btn-primary" : ""}" id="toggleAnEditBtn" type="button">${ui.anEditMode ? "✓ Listo" : "Editar paneles"}</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function wrapAnPanel(item, idx, total, editing, scope, contentHtml) {
+    const cat = AN_PANEL_CATALOG.find(c => c.id === item.id) || { name: item.id, fields: [] };
+    const span = [4, 6, 8, 12].includes(item.span) ? item.span : 12;
+    const bar = editing ? `
+      <div class="an-wdg-bar">
+        <span class="an-drag-handle" title="Arrastra para reordenar">⋮⋮ ${esc(cat.name)}</span>
+        <div class="row" style="gap:6px">
+          <div class="an-size-pills" role="group" aria-label="Ancho del panel">
+            ${[{ s: 4, l: "1/3" }, { s: 6, l: "1/2" }, { s: 8, l: "2/3" }, { s: 12, l: "Full" }].map(sz => `<button class="an-size-btn ${span === sz.s ? "active" : ""}" data-wdg-span="${sz.s}" data-wdg-id="${item.id}" data-an-scope="${scope}" type="button">${sz.l}</button>`).join("")}
+          </div>
+          ${cat.fields.length ? `<button class="an-wdg-icon-btn" data-wdg-fields="${item.id}" data-an-scope="${scope}" type="button">Métricas</button>` : ""}
+          <button class="an-wdg-icon-btn" data-wdg-move="-1" data-wdg-id="${item.id}" data-an-scope="${scope}" ${idx === 0 ? "disabled" : ""} type="button" aria-label="Mover atrás">←</button>
+          <button class="an-wdg-icon-btn" data-wdg-move="1" data-wdg-id="${item.id}" data-an-scope="${scope}" ${idx === total - 1 ? "disabled" : ""} type="button" aria-label="Mover adelante">→</button>
+          <button class="an-wdg-icon-btn danger" data-wdg-del="${item.id}" data-an-scope="${scope}" type="button" aria-label="Quitar panel">×</button>
+        </div>
+      </div>
+    ` : "";
+    return `
+      <div class="an-wdg-wrap an-span-${span}" data-wdg-wrap="${item.id}" data-an-scope="${scope}" ${editing ? `draggable="true"` : ""}>
+        ${bar}
+        ${contentHtml}
+      </div>
+    `;
+  }
+
+  function renderAnFunnelCard(steps, showWaitlist = true) {
+    return `
+      <div class="an-card" style="height:100%">
+        <div class="row-between"><h3>Embudo de conversión</h3><span class="tag tag-sky">Checkout 3 pasos</span></div>
+        <div class="stack-sm" style="gap:12px">
+          ${steps.map(st => `
+            <div class="an-funnel-step">
+              <div class="row-between small"><span>${esc(st.label)}</span><span class="mono xs"><strong>${st.val.toLocaleString("es-ES")}</strong> (${st.pct}%)</span></div>
+              <div class="an-funnel-bar"><div class="an-funnel-fill" style="width:${st.pct}%"></div></div>
+            </div>
+          `).join("")}
+        </div>
+        ${showWaitlist ? `<div class="xs muted" style="padding-top:8px;border-top:1px solid var(--border)">Lista de espera activa: <strong>418 fans</strong> · Conversión de turno 15 min: <strong>79%</strong></div>` : ""}
+      </div>
+    `;
   }
 
   function renderOrganizerApp() {
@@ -3706,56 +3874,48 @@
       const rC = Math.round(org.financials.royaltiesEarnedEur * ser.f * (ui.anOrgEvId === "all" ? 1 : 0.35));
       const gPct = gP ? `+${(((gC - gP) / gP) * 100).toFixed(1).replace(".", ",")}%` : "";
       const topFans = [...state.fans].sort((a, b) => b.eventsAttended - a.eventsAttended).slice(0, 4);
-      const w = ui.anWidgets;
-      body = `
-        <div class="page-head">
-          <div><h1>Analítica y finanzas</h1><p class="small muted" style="margin-top:2px">Panel personalizable por evento, canal y periodo para ${esc(org.name)}.</p></div>
-          <div class="row">
-            <button class="btn btn-sm" id="openWdgBtn" type="button">+ Personalizar</button>
-            <button class="btn btn-sm file-btn" id="orgCsv" type="button">${fileIconSvg("csv")}<span>CSV</span></button>
-            <button class="btn btn-sm file-btn" id="orgJson" type="button">${fileIconSvg("json")}<span>JSON</span></button>
-          </div>
-        </div>
-        <div class="an-toolbar">
-          <div class="an-toolbar-group">
-            <select class="an-select" id="anOrgEvSel" aria-label="Filtrar por evento">
-              <option value="all" ${ui.anOrgEvId === "all" ? "selected" : ""}>Todos los eventos (${allEvs.length})</option>
-              ${allEvs.map(ev => `<option value="${ev.id}" ${ui.anOrgEvId === ev.id ? "selected" : ""}>${esc(ev.title)}</option>`).join("")}
-            </select>
-            <select class="an-select" id="anOrgChSel" aria-label="Filtrar por canal">
-              <option value="all" ${ui.anOrgChannel === "all" ? "selected" : ""}>Todos los canales</option>
-              <option value="primary" ${ui.anOrgChannel === "primary" ? "selected" : ""}>Venta primaria</option>
-              <option value="resale" ${ui.anOrgChannel === "resale" ? "selected" : ""}>Reventa oficial</option>
-              <option value="seatshare" ${ui.anOrgChannel === "seatshare" ? "selected" : ""}>SeatShare / Abonos</option>
-            </select>
-          </div>
-          <div class="an-toolbar-group">
-            ${dateRangePickerHtml()}
-            <label class="row small" style="gap:6px"><input type="checkbox" id="anCmp" ${ui.compare ? "checked" : ""}/>Comparar ${tipHtml("Comparativa automática", "Superpone la curva y variación del tramo inmediatamente anterior.", "right")}</label>
-          </div>
-        </div>
-
-        ${w.gauge !== false ? `
-          <section class="an-hero-gauge">
-            <div class="an-hero-side">
-              <span class="an-hero-kicker">Volumen bruto (${esc(ser.label)})</span>
-              <div class="an-hero-big">${eur(gC)}</div>
-              <span class="an-hero-pill pos">↑ ${gPct || "+14,2%"} vs periodo anterior</span>
-              <div class="xs" style="color:#B3AEC2">${tC.toLocaleString("es-ES")} entradas · Ticket medio ${eur(gC / tC)}</div>
-            </div>
-            ${anRadialGaugeSvg(occPct, "Ocupación media", "0%", "100%")}
-            <div class="an-hero-side right">
-              <span class="an-hero-kicker">Ingresos reventa oficial</span>
-              <div class="an-hero-big">${eur(rC)}</div>
-              <span class="an-hero-pill">Cobro inmediato ${org.escrowInstantPct}% (${esc(org.badge)})</span>
-              <div class="xs" style="color:#B3AEC2">Prima media reventa: 1,00× (sin sobreprecio)</div>
-            </div>
-          </section>
-        ` : ""}
-
-        <div class="an-bento-grid">
-          ${w.spline !== false ? `
-            <div class="an-card an-span-8">
+      const policy = getAnalyticsPolicy("organizer", org);
+      const activeView = getActiveAnView("organizer", policy);
+      const editing = policy.canCustomize && ui.anEditMode;
+      const renderOrgPanel = (item) => {
+        const fl = item.fields || {};
+        if (item.id === "gauge") {
+          return `
+            <section class="an-hero-gauge">
+              ${fl.leftKpi !== false ? `
+                <div class="an-hero-side">
+                  <span class="an-hero-kicker">Volumen bruto (${esc(ser.label)})</span>
+                  <div class="an-hero-big">${eur(gC)}</div>
+                  ${fl.trendPill !== false ? `<span class="an-hero-pill pos">↑ ${gPct || "+14,2%"} vs periodo anterior</span>` : ""}
+                  <div class="xs" style="color:#B3AEC2">${tC.toLocaleString("es-ES")} entradas · Ticket medio ${eur(gC / tC)}</div>
+                </div>
+              ` : `<div></div>`}
+              ${anRadialGaugeSvg(occPct, "Ocupación media", "0%", "100%")}
+              ${fl.rightKpi !== false ? `
+                <div class="an-hero-side right">
+                  <span class="an-hero-kicker">Ingresos reventa oficial</span>
+                  <div class="an-hero-big">${eur(rC)}</div>
+                  ${fl.trendPill !== false ? `<span class="an-hero-pill">Cobro inmediato ${org.escrowInstantPct}% (${esc(org.badge)})</span>` : ""}
+                  <div class="xs" style="color:#B3AEC2">Prima media reventa: 1,00× (sin sobreprecio)</div>
+                </div>
+              ` : `<div></div>`}
+            </section>
+          `;
+        }
+        if (item.id === "kpis") {
+          const cards = [
+            fl.gross !== false ? kpiCardHtml({ label: "Volumen bruto", val: eur(gC), trend: ui.compare ? gPct : "", positive: true, icon: mobIconSvg("analytics"), pts: ser.curr }) : "",
+            fl.tickets !== false ? kpiCardHtml({ label: "Entradas emitidas", val: tC.toLocaleString("es-ES"), trend: "+12,4%", positive: true, icon: mobIconSvg("tickets"), pts: [32, 41, 48, 60] }) : "",
+            fl.avgTicket !== false ? kpiCardHtml({ label: "Ticket medio", val: eur(gC / tC), sub: "Importe medio/entrada", icon: mobIconSvg("plan"), pts: [22, 23, 24, 24] }) : "",
+            fl.resale !== false ? kpiCardHtml({ label: "Ingresos reventa", val: eur(rC), trend: "+11,2%", positive: true, icon: mobIconSvg("resale"), pts: [12, 16, 21, 29] }) : "",
+            fl.retention !== false ? kpiCardHtml({ label: "Recurrencia 90d", val: "64%", sub: "≥ 2 eventos / 90d", icon: mobIconSvg("community"), pts: [48, 52, 59, 64] }) : "",
+            fl.escrow !== false ? kpiCardHtml({ label: "Saldo en garantía", val: eur(org.financials.escrowHeldEur), sub: `Libera +48h (${org.escrowInstantPct}% inst.)`, icon: mobIconSvg("rules"), pts: [20, 18, 15, 12] }) : ""
+          ].filter(Boolean);
+          return `<div class="kpi-grid" style="margin:0">${cards.join("") || `<p class="xs muted">Activa al menos un KPI en Métricas.</p>`}</div>`;
+        }
+        if (item.id === "spline") {
+          return `
+            <div class="an-card" style="height:100%">
               <div class="row-between">
                 <div><h3>Evolución de ingresos</h3><div class="xs muted">${esc(ser.label)} · ${ui.anOrgEvId === "all" ? "Cartera completa" : esc(evs[0]?.title || "")}</div></div>
                 <div class="row xs muted" style="gap:12px">
@@ -3765,20 +3925,22 @@
               </div>
               ${anDualSplineSvg(ser.labels, ser.curr, ser.prev, ui.compare, "€")}
             </div>
-          ` : ""}
-
-          ${w.heatmap !== false ? `
-            <div class="an-card an-span-4">
+          `;
+        }
+        if (item.id === "heatmap") {
+          return `
+            <div class="an-card" style="height:100%">
               <div class="row-between">
                 <div><h3>Picos de compra</h3><div class="xs muted">Día y hora de mayor conversión</div></div>
                 <span class="tag tag-sky">Jue–Sáb 20h</span>
               </div>
               ${anHeatmapHtml(ui.anOrgEvId === "all" ? 0 : 2)}
             </div>
-          ` : ""}
-
-          ${w.channels !== false ? `
-            <div class="an-card an-span-7">
+          `;
+        }
+        if (item.id === "channels") {
+          return `
+            <div class="an-card" style="height:100%">
               <div class="row-between">
                 <div><h3>Rendimiento por canal</h3><div class="xs muted">Reparto de entradas emitidas en el periodo</div></div>
                 <span class="mono xs muted">100 % oficial</span>
@@ -3794,15 +3956,24 @@
                 <span class="row" style="gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:#15803D"></span>SeatShare / Abonos <strong>11%</strong></span>
               </div>
               <div class="an-mini-kpis">
-                <div class="an-mini-kpi"><span class="xs muted">Fans recurrentes</span><span class="an-mini-kpi-val">64%</span><span class="xs muted">≥ 2 eventos / 90d</span></div>
-                <div class="an-mini-kpi"><span class="xs muted">Asistencia puerta</span><span class="an-mini-kpi-val">94%</span><span class="xs muted">No-show 6%</span></div>
-                <div class="an-mini-kpi"><span class="xs muted">Saldo en garantía</span><span class="an-mini-kpi-val">${eur(org.financials.escrowHeldEur)}</span><span class="xs muted">Libera +48h</span></div>
+                ${fl.mini1 !== false ? `<div class="an-mini-kpi"><span class="xs muted">Fans recurrentes</span><span class="an-mini-kpi-val">64%</span><span class="xs muted">≥ 2 eventos / 90d</span></div>` : ""}
+                ${fl.mini2 !== false ? `<div class="an-mini-kpi"><span class="xs muted">Asistencia puerta</span><span class="an-mini-kpi-val">94%</span><span class="xs muted">No-show 6%</span></div>` : ""}
+                ${fl.mini3 !== false ? `<div class="an-mini-kpi"><span class="xs muted">Saldo en garantía</span><span class="an-mini-kpi-val">${eur(org.financials.escrowHeldEur)}</span><span class="xs muted">Libera +48h</span></div>` : ""}
               </div>
             </div>
-          ` : ""}
-
-          ${w.topList !== false ? `
-            <div class="an-card an-span-5">
+          `;
+        }
+        if (item.id === "funnel") {
+          return renderAnFunnelCard([
+            { label: "Visitas a ficha de evento", val: Math.round(tC * 4.4), pct: 100 },
+            { label: "Checkout iniciado", val: Math.round(tC * 1.45), pct: 33 },
+            { label: "Compra completada", val: tC, pct: 23 },
+            { label: "Asistencia validada en puerta", val: Math.round(tC * 0.94), pct: 21 }
+          ], fl.showWaitlist !== false);
+        }
+        if (item.id === "topList") {
+          return `
+            <div class="an-card" style="height:100%">
               <div class="row-between"><h3>Superfans más activos</h3><span class="xs muted">Índice de fidelidad</span></div>
               <div>
                 ${topFans.map((tf, i) => {
@@ -3822,20 +3993,14 @@
                 }).join("")}
               </div>
             </div>
-          ` : ""}
-
-          <button class="an-add-widget-card an-span-12" id="addWdgSlotBtn" type="button">
-            <span class="an-add-plus">+</span>
-            <span class="small" style="font-weight:600">Personalizar widgets visibles (${Object.values(w).filter(v => v !== false).length}/6 activos)</span>
-          </button>
-        </div>
-
-        ${w.table !== false ? `
-          <div class="surface stack-sm">
+          `;
+        }
+        return `
+          <div class="an-card" style="height:100%">
             <div class="row-between"><h3>Desglose contable y liquidaciones</h3><span class="xs muted">${evs.length} ${evs.length === 1 ? "evento" : "eventos"} en vista</span></div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Evento</th><th>Estado</th><th>Ocupación</th><th>Bruto</th><th>Comisión KROWD</th><th>Liquidación</th><th style="text-align:right">Neto</th></tr></thead>
+                <thead><tr><th>Evento</th><th>Estado</th>${fl.colOcc !== false ? `<th>Ocupación</th>` : ""}<th>Bruto</th>${fl.colFee !== false ? `<th>Comisión KROWD</th>` : ""}${fl.colPay !== false ? `<th>Liquidación</th>` : ""}${fl.colNet !== false ? `<th style="text-align:right">Neto</th>` : ""}</tr></thead>
                 <tbody>
                   ${evs.map(ev => {
                     const s = ev.ticketTypes.reduce((a, b) => a + b.sold, 0), q = ev.ticketTypes.reduce((a, b) => a + b.quota, 0);
@@ -3845,13 +4010,51 @@
                     const dotCls = ev.status === "on_sale" ? "status-dot-ok" : (ev.status === "sold_out" ? "status-dot-warn" : (ev.status === "cancelled" ? "status-dot-danger" : ""));
                     const stLabel = ev.status === "on_sale" ? "Activo" : (ev.status === "sold_out" ? "Agotado" : (ev.status === "draft" ? "Borrador" : (ev.status === "finished" ? "Finalizado" : (ev.status === "cancelled" ? "Cancelado" : esc(ev.status)))));
                     const payStatus = ev.status === "finished" ? `<span class="status-dot-pill status-dot-ok">Liquidado</span>` : (ev.status === "cancelled" ? `<span class="status-dot-pill status-dot-danger">Reembolsado</span>` : `<span class="status-dot-pill status-dot-warn">En garantía</span>`);
-                    return `<tr><td><strong>${esc(ev.title)}</strong><div class="xs mono muted">${esc(ev.date)}</div></td><td><span class="status-dot-pill ${dotCls}">${stLabel}</span></td><td style="min-width:130px"><div class="row-between xs mono"><span>${s}/${q}</span><span>${occ}%</span></div><div class="bar-track" style="margin-top:4px"><div class="bar-fill" style="width:${occ}%"></div></div></td><td class="mono small">${eur(gr)}</td><td class="mono small muted">${eur(fee)}</td><td>${payStatus}</td><td class="mono small" style="text-align:right"><strong>${eur(gr - fee)}</strong></td></tr>`;
+                    return `<tr><td><strong>${esc(ev.title)}</strong><div class="xs mono muted">${esc(ev.date)}</div></td><td><span class="status-dot-pill ${dotCls}">${stLabel}</span></td>${fl.colOcc !== false ? `<td style="min-width:130px"><div class="row-between xs mono"><span>${s}/${q}</span><span>${occ}%</span></div><div class="bar-track" style="margin-top:4px"><div class="bar-fill" style="width:${occ}%"></div></div></td>` : ""}<td class="mono small">${eur(gr)}</td>${fl.colFee !== false ? `<td class="mono small muted">${eur(fee)}</td>` : ""}${fl.colPay !== false ? `<td>${payStatus}</td>` : ""}${fl.colNet !== false ? `<td class="mono small" style="text-align:right"><strong>${eur(gr - fee)}</strong></td>` : ""}</tr>`;
                   }).join("")}
                 </tbody>
               </table>
             </div>
           </div>
-        ` : ""}
+        `;
+      };
+      body = `
+        <div class="page-head">
+          <div><h1>Analítica y finanzas</h1><p class="small muted" style="margin-top:2px">Panel dinámico por evento, canal y periodo para ${esc(org.name)} · Plan ${esc(pl.name)}.</p></div>
+          <div class="row">
+            ${policy.canCustomize ? `<button class="btn btn-sm" id="openWdgBtn" data-an-scope="organizer" type="button">+ Añadir panel</button>` : ""}
+            <button class="btn btn-sm file-btn" id="orgCsv" type="button">${fileIconSvg("csv")}<span>CSV</span></button>
+            <button class="btn btn-sm file-btn" id="orgJson" type="button">${fileIconSvg("json")}<span>JSON</span></button>
+          </div>
+        </div>
+        ${renderAnViewsHeader("organizer", policy)}
+        <div class="an-toolbar">
+          <div class="an-toolbar-group">
+            <select class="an-select" id="anOrgEvSel" aria-label="Filtrar por evento">
+              <option value="all" ${ui.anOrgEvId === "all" ? "selected" : ""}>Todos los eventos (${allEvs.length})</option>
+              ${allEvs.map(ev => `<option value="${ev.id}" ${ui.anOrgEvId === ev.id ? "selected" : ""}>${esc(ev.title)}</option>`).join("")}
+            </select>
+            <select class="an-select" id="anOrgChSel" aria-label="Filtrar por canal">
+              <option value="all" ${ui.anOrgChannel === "all" ? "selected" : ""}>Todos los canales</option>
+              <option value="primary" ${ui.anOrgChannel === "primary" ? "selected" : ""}>Venta primaria</option>
+              <option value="resale" ${ui.anOrgChannel === "resale" ? "selected" : ""}>Reventa oficial</option>
+              <option value="seatshare" ${ui.anOrgChannel === "seatshare" ? "selected" : ""}>SeatShare / Abonos</option>
+            </select>
+          </div>
+          <div class="an-toolbar-group">
+            ${dateRangePickerHtml()}
+            <label class="row small" style="gap:6px"><input type="checkbox" id="anCmp" ${ui.compare ? "checked" : ""}/>Comparar ${tipHtml("Comparativa automática", "Superpone la curva y variación del tramo inmediatamente anterior.", "right")}</label>
+          </div>
+        </div>
+        <div class="an-bento-grid ${editing ? "is-editing" : ""}" data-an-grid="organizer">
+          ${activeView.items.map((item, idx) => wrapAnPanel(item, idx, activeView.items.length, editing, "organizer", renderOrgPanel(item))).join("")}
+          ${policy.canCustomize ? `
+            <button class="an-add-widget-card an-span-12" id="addWdgSlotBtn" data-an-scope="organizer" type="button">
+              <span class="an-add-plus">+</span>
+              <span class="small" style="font-weight:600">Añadir o quitar paneles en «${esc(activeView.name)}» (${activeView.items.length}/${AN_PANEL_CATALOG.length})</span>
+            </button>
+          ` : ""}
+        </div>
       `;
     } else if (ui.tab === "org-events") {
       const evs = state.events.filter(e => e.orgId === org.id);
@@ -3972,7 +4175,7 @@
         <div class="page-head">
           <div><h1>Analítica e ingresos</h1><p class="small muted" style="margin-top:2px">Reparto de entradas, royalties de reventa y comunidad activa de ${esc(art.name)}.</p></div>
           <div class="row">
-            <button class="btn btn-sm" id="openWdgBtn" type="button">+ Personalizar</button>
+            <button class="btn btn-sm" id="openWdgBtn" data-an-scope="artist" type="button">+ Añadir panel</button>
             <button class="btn btn-sm file-btn" id="artCsv" type="button">${fileIconSvg("csv")}<span>CSV</span></button>
           </div>
         </div>
@@ -4106,16 +4309,140 @@
       const gPct = gmvP ? `+${(((gmv - gmvP) / gmvP) * 100).toFixed(1).replace(".", ",")}%` : "";
       const rPct = revP ? `+${(((rev - revP) / revP) * 100).toFixed(1).replace(".", ",")}%` : "";
       const northStarPct = Math.round((state.fans.filter(f => f.eventsAttended >= 2).length / Math.max(1, state.fans.length)) * 100);
-      const w = ui.anWidgets;
+      const policy = getAnalyticsPolicy("admin", null);
+      const activeView = getActiveAnView("admin", policy);
+      const editing = ui.anEditMode;
+      const renderAdmPanel = (item) => {
+        const fl = item.fields || {};
+        if (item.id === "gauge") {
+          return `
+            <section class="an-hero-gauge">
+              ${fl.leftKpi !== false ? `
+                <div class="an-hero-side">
+                  <span class="an-hero-kicker">Volumen total (GMV)</span>
+                  <div class="an-hero-big">${eur(gmv)}</div>
+                  ${fl.trendPill !== false ? `<span class="an-hero-pill pos">↑ ${gPct || "+16,8%"} vs tramo previo</span>` : ""}
+                  <div class="xs" style="color:#B3AEC2">${Math.round(tixM * ser.months).toLocaleString("es-ES")} entradas procesadas</div>
+                </div>
+              ` : `<div></div>`}
+              ${anRadialGaugeSvg(northStarPct, "Recurrencia 90d", "0%", "100%")}
+              ${fl.rightKpi !== false ? `
+                <div class="an-hero-side right">
+                  <span class="an-hero-kicker">Margen operativo neto</span>
+                  <div class="an-hero-big">${eur(margin)}</div>
+                  ${fl.trendPill !== false ? `<span class="an-hero-pill ${margin >= 0 ? "pos" : ""}">Ingresos ${eur(rev)} (${rPct || "+20%"})</span>` : ""}
+                  <div class="xs" style="color:#B3AEC2">Coste variable + paymaster: ${eur(cost)}</div>
+                </div>
+              ` : `<div></div>`}
+            </section>
+          `;
+        }
+        if (item.id === "kpis") {
+          const cards = [
+            fl.gross !== false ? kpiCardHtml({ label: "Volumen total (GMV)", val: eur(gmv), trend: ui.compare ? gPct : "", positive: true, icon: mobIconSvg("analytics"), pts: ser.curr }) : "",
+            fl.tickets !== false ? kpiCardHtml({ label: "Ingresos KROWD", val: eur(rev), trend: ui.compare ? rPct : "", positive: true, icon: mobIconSvg("plan"), pts: [22, 28, 31, 42] }) : "",
+            fl.avgTicket !== false ? kpiCardHtml({ label: "Costes variables", val: eur(cost), sub: "Pagos + paymaster", icon: mobIconSvg("rules"), pts: [12, 14, 15, 17] }) : "",
+            fl.escrow !== false ? kpiCardHtml({ label: "Margen operativo", val: eur(margin), trend: margin >= 0 ? "Positivo" : "Negativo", positive: margin >= 0, icon: mobIconSvg("tickets"), pts: [10, 14, 16, 25] }) : ""
+          ].filter(Boolean);
+          return `<div class="kpi-grid" style="margin:0">${cards.join("") || `<p class="xs muted">Activa al menos un KPI en Métricas.</p>`}</div>`;
+        }
+        if (item.id === "spline") {
+          return `
+            <div class="an-card" style="height:100%">
+              <div class="row-between">
+                <div><h3>Ingresos netos KROWD</h3><div class="xs muted">${esc(ser.label)} · Comisiones + suscripciones SaaS</div></div>
+                <div class="row xs muted" style="gap:12px">
+                  <span class="row" style="gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:var(--accent)"></span>Actual</span>
+                  ${ui.compare ? `<span class="row" style="gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:var(--secondary-deep)"></span>Anterior</span>` : ""}
+                </div>
+              </div>
+              ${anDualSplineSvg(ser.labels, ser.curr, ser.prev, ui.compare, "€")}
+            </div>
+          `;
+        }
+        if (item.id === "heatmap") {
+          return `
+            <div class="an-card" style="height:100%">
+              <div class="row-between"><div><h3>Actividad de plataforma</h3><div class="xs muted">Volumen de transacciones por franja</div></div><span class="tag tag-sky">Pico Vie 20h</span></div>
+              ${anHeatmapHtml(1)}
+            </div>
+          `;
+        }
+        if (item.id === "channels") {
+          return `
+            <div class="an-card" style="height:100%">
+              <div class="row-between"><h3>Mix de ingresos KROWD</h3><span class="mono xs muted">Modelo freemium</span></div>
+              <div class="an-seg-bar">
+                <div class="an-seg-piece an-seg-c1" style="width:62%" title="Fees primaria: 62%"></div>
+                <div class="an-seg-piece an-seg-c2" style="width:26%" title="Suscripciones SaaS: 26%"></div>
+                <div class="an-seg-piece an-seg-c3" style="width:12%" title="Fees reventa y SeatShare: 12%"></div>
+              </div>
+              <div class="row xs muted" style="gap:16px">
+                <span class="row" style="gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:var(--accent)"></span>Fees primaria <strong>62%</strong></span>
+                <span class="row" style="gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:var(--secondary-deep)"></span>SaaS Pro/Ent. <strong>26%</strong></span>
+                <span class="row" style="gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:#15803D"></span>Reventa oficial <strong>12%</strong></span>
+              </div>
+              <div class="an-mini-kpis">
+                ${fl.mini1 !== false ? `<div class="an-mini-kpi"><span class="xs muted">Reventa interna</span><span class="an-mini-kpi-val">96%</span><span class="xs muted">Prima media 1,00×</span></div>` : ""}
+                ${fl.mini2 !== false ? `<div class="an-mini-kpi"><span class="xs muted">Canje $KWD</span><span class="an-mini-kpi-val">41%</span><span class="xs muted">Salud economía</span></div>` : ""}
+                ${fl.mini3 !== false ? `<div class="an-mini-kpi"><span class="xs muted">Gas / entrada</span><span class="an-mini-kpi-val">0,018 €</span><span class="xs muted">Objetivo &lt; 0,05 €</span></div>` : ""}
+              </div>
+            </div>
+          `;
+        }
+        if (item.id === "funnel") {
+          return renderAnFunnelCard([
+            { label: "Sesiones públicas", val: 38400, pct: 100 },
+            { label: "Fans registrados (L0/L1)", val: 14200, pct: 37 },
+            { label: "Compradores verificados", val: 7820, pct: 20 },
+            { label: "Recurrentes (≥ 2 eventos)", val: 4910, pct: 13 }
+          ], fl.showWaitlist !== false);
+        }
+        if (item.id === "topList") {
+          return `
+            <div class="an-card" style="height:100%">
+              <div class="row-between"><h3>Salud de organizadores</h3><span class="xs muted">Reputación</span></div>
+              <div>
+                ${listOrgs.map(o => `
+                  <div class="an-ring-row">
+                    <div class="row" style="gap:10px;flex-wrap:nowrap">
+                      <img class="avatar avatar-sm" src="${orgImage(o)}" alt="${esc(o.name)}"/>
+                      <div>
+                        <div class="small name-with-badge" style="font-weight:600">${esc(o.name)} ${tierBadgeHtml(o.badge, { size: "sm", score: o.reputationScore })}</div>
+                        <div class="xs muted">Plan ${esc(o.plan)} · ${eur(o.financials.grossEur)} GMV</div>
+                      </div>
+                    </div>
+                    ${anRingSvg(o.reputationScore, o.reputationScore >= 90 ? "#15803D" : "var(--accent)")}
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          `;
+        }
+        return `
+          <div class="an-card" style="height:100%">
+            <h3>Organizadores activos (${listOrgs.length})</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Organizador</th><th>Plan</th><th>Volumen (GMV)</th>${fl.colFee !== false ? `<th>Comisiones</th>` : ""}${fl.colNet !== false ? `<th style="text-align:right">Garantía</th>` : ""}</tr></thead>
+                <tbody>
+                  ${listOrgs.map(o => `<tr><td><div class="row" style="gap:10px;flex-wrap:nowrap"><img class="avatar avatar-sm" src="${orgImage(o)}" alt="${esc(o.name)}"/><span class="name-with-badge"><strong>${esc(o.name)}</strong> ${tierBadgeHtml(o.badge, { size: "sm", score: o.reputationScore })}</span></div></td><td><span class="tag">${esc(o.plan)}</span></td><td class="mono small">${eur(o.financials.grossEur)}</td>${fl.colFee !== false ? `<td class="mono small">${eur(o.financials.feesPaidEur)}</td>` : ""}${fl.colNet !== false ? `<td class="mono small" style="text-align:right">${eur(o.financials.escrowHeldEur)}</td>` : ""}</tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      };
       body = `
         <div class="page-head">
-          <div><h1>Analítica y finanzas</h1><p class="small muted" style="margin-top:2px">Visión consolidada de GMV, North Star de recurrencia, ingresos SaaS y margen.</p></div>
+          <div><h1>Analítica y finanzas</h1><p class="small muted" style="margin-top:2px">Visión consolidada y personalizable de GMV, recurrencia, ingresos SaaS y margen.</p></div>
           <div class="row">
-            <button class="btn btn-sm" id="openWdgBtn" type="button">+ Personalizar</button>
+            <button class="btn btn-sm" id="openWdgBtn" data-an-scope="admin" type="button">+ Añadir panel</button>
             <button class="btn btn-sm file-btn" id="admCsv" type="button">${fileIconSvg("csv")}<span>CSV</span></button>
             <button class="btn btn-sm file-btn" id="admJson" type="button">${fileIconSvg("json")}<span>JSON</span></button>
           </div>
         </div>
+        ${renderAnViewsHeader("admin", policy)}
         <div class="an-toolbar">
           <div class="an-toolbar-group">
             <select class="an-select" id="anAdmOrgSel" aria-label="Filtrar por organizador">
@@ -4134,109 +4461,13 @@
             <label class="row small" style="gap:6px"><input type="checkbox" id="anCmp" ${ui.compare ? "checked" : ""}/>Comparar ${tipHtml("Comparativa automática", "Compara GMV e ingresos del rango activo contra el tramo previo.", "right")}</label>
           </div>
         </div>
-
-        ${w.gauge !== false ? `
-          <section class="an-hero-gauge">
-            <div class="an-hero-side">
-              <span class="an-hero-kicker">Volumen total (GMV)</span>
-              <div class="an-hero-big">${eur(gmv)}</div>
-              <span class="an-hero-pill pos">↑ ${gPct || "+16,8%"} vs tramo previo</span>
-              <div class="xs" style="color:#B3AEC2">${Math.round(tixM * ser.months).toLocaleString("es-ES")} entradas procesadas</div>
-            </div>
-            ${anRadialGaugeSvg(northStarPct, "Recurrencia 90d", "0%", "100%")}
-            <div class="an-hero-side right">
-              <span class="an-hero-kicker">Margen operativo neto</span>
-              <div class="an-hero-big">${eur(margin)}</div>
-              <span class="an-hero-pill ${margin >= 0 ? "pos" : ""}">Ingresos ${eur(rev)} (${rPct || "+20%"})</span>
-              <div class="xs" style="color:#B3AEC2">Coste variable + paymaster: ${eur(cost)}</div>
-            </div>
-          </section>
-        ` : ""}
-
-        <div class="an-bento-grid">
-          ${w.spline !== false ? `
-            <div class="an-card an-span-8">
-              <div class="row-between">
-                <div><h3>Ingresos netos KROWD</h3><div class="xs muted">${esc(ser.label)} · Comisiones + suscripciones SaaS</div></div>
-                <div class="row xs muted" style="gap:12px">
-                  <span class="row" style="gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:var(--accent)"></span>Actual</span>
-                  ${ui.compare ? `<span class="row" style="gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:var(--secondary-deep)"></span>Anterior</span>` : ""}
-                </div>
-              </div>
-              ${anDualSplineSvg(ser.labels, ser.curr, ser.prev, ui.compare, "€")}
-            </div>
-          ` : ""}
-
-          ${w.heatmap !== false ? `
-            <div class="an-card an-span-4">
-              <div class="row-between">
-                <div><h3>Actividad de plataforma</h3><div class="xs muted">Volumen de transacciones por franja</div></div>
-                <span class="tag tag-sky">Pico Vie 20h</span>
-              </div>
-              ${anHeatmapHtml(1)}
-            </div>
-          ` : ""}
-
-          ${w.channels !== false ? `
-            <div class="an-card an-span-7">
-              <div class="row-between"><h3>Mix de ingresos KROWD</h3><span class="mono xs muted">Modelo freemium</span></div>
-              <div class="an-seg-bar">
-                <div class="an-seg-piece an-seg-c1" style="width:62%" title="Fees primaria: 62%"></div>
-                <div class="an-seg-piece an-seg-c2" style="width:26%" title="Suscripciones SaaS: 26%"></div>
-                <div class="an-seg-piece an-seg-c3" style="width:12%" title="Fees reventa y SeatShare: 12%"></div>
-              </div>
-              <div class="row xs muted" style="gap:16px">
-                <span class="row" style="gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:var(--accent)"></span>Fees primaria <strong>62%</strong></span>
-                <span class="row" style="gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:var(--secondary-deep)"></span>SaaS Pro/Ent. <strong>26%</strong></span>
-                <span class="row" style="gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:#15803D"></span>Reventa oficial <strong>12%</strong></span>
-              </div>
-              <div class="an-mini-kpis">
-                <div class="an-mini-kpi"><span class="xs muted">Reventa interna</span><span class="an-mini-kpi-val">96%</span><span class="xs muted">Prima media 1,00×</span></div>
-                <div class="an-mini-kpi"><span class="xs muted">Canje $KWD</span><span class="an-mini-kpi-val">41%</span><span class="xs muted">Salud economía</span></div>
-                <div class="an-mini-kpi"><span class="xs muted">Gas / entrada</span><span class="an-mini-kpi-val">0,018 €</span><span class="xs muted">Objetivo &lt; 0,05 €</span></div>
-              </div>
-            </div>
-          ` : ""}
-
-          ${w.topList !== false ? `
-            <div class="an-card an-span-5">
-              <div class="row-between"><h3>Salud de organizadores</h3><span class="xs muted">Reputación</span></div>
-              <div>
-                ${listOrgs.map(o => `
-                  <div class="an-ring-row">
-                    <div class="row" style="gap:10px;flex-wrap:nowrap">
-                      <img class="avatar avatar-sm" src="${orgImage(o)}" alt="${esc(o.name)}"/>
-                      <div>
-                        <div class="small name-with-badge" style="font-weight:600">${esc(o.name)} ${tierBadgeHtml(o.badge, { size: "sm", score: o.reputationScore })}</div>
-                        <div class="xs muted">Plan ${esc(o.plan)} · ${eur(o.financials.grossEur)} GMV</div>
-                      </div>
-                    </div>
-                    ${anRingSvg(o.reputationScore, o.reputationScore >= 90 ? "#15803D" : "var(--accent)")}
-                  </div>
-                `).join("")}
-              </div>
-            </div>
-          ` : ""}
-
-          <button class="an-add-widget-card an-span-12" id="addWdgSlotBtn" type="button">
+        <div class="an-bento-grid ${editing ? "is-editing" : ""}" data-an-grid="admin">
+          ${activeView.items.map((item, idx) => wrapAnPanel(item, idx, activeView.items.length, editing, "admin", renderAdmPanel(item))).join("")}
+          <button class="an-add-widget-card an-span-12" id="addWdgSlotBtn" data-an-scope="admin" type="button">
             <span class="an-add-plus">+</span>
-            <span class="small" style="font-weight:600">Personalizar widgets visibles (${Object.values(w).filter(v => v !== false).length}/6 activos)</span>
+            <span class="small" style="font-weight:600">Añadir o quitar paneles en «${esc(activeView.name)}» (${activeView.items.length}/${AN_PANEL_CATALOG.length})</span>
           </button>
         </div>
-
-        ${w.table !== false ? `
-          <div class="surface stack-sm">
-            <h3>Organizadores activos (${listOrgs.length})</h3>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Organizador</th><th>Plan</th><th>Volumen (GMV)</th><th>Comisiones</th><th style="text-align:right">Garantía</th></tr></thead>
-                <tbody>
-                  ${listOrgs.map(o => `<tr><td><div class="row" style="gap:10px;flex-wrap:nowrap"><img class="avatar avatar-sm" src="${orgImage(o)}" alt="${esc(o.name)}"/><span class="name-with-badge"><strong>${esc(o.name)}</strong> ${tierBadgeHtml(o.badge, { size: "sm", score: o.reputationScore })}</span></div></td><td><span class="tag">${esc(o.plan)}</span></td><td class="mono small">${eur(o.financials.grossEur)}</td><td class="mono small">${eur(o.financials.feesPaidEur)}</td><td class="mono small" style="text-align:right">${eur(o.financials.escrowHeldEur)}</td></tr>`).join("")}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        ` : ""}
       `;
     } else if (ui.tab === "adm-orgs") {
       body = `
@@ -5301,8 +5532,113 @@
     if ($("anAdmOrgSel")) $("anAdmOrgSel").onchange = (e) => { ui.anAdmOrgId = e.target.value; render(); };
     if ($("anAdmPlanSel")) $("anAdmPlanSel").onchange = (e) => { ui.anAdmPlan = e.target.value; render(); };
     if ($("anArtEvSel")) $("anArtEvSel").onchange = (e) => { ui.anArtEvId = e.target.value; render(); };
-    if ($("openWdgBtn")) $("openWdgBtn").onclick = openWidgetCustomizerModal;
-    if ($("addWdgSlotBtn")) $("addWdgSlotBtn").onclick = openWidgetCustomizerModal;
+    const anScopePolicy = (sc) => getAnalyticsPolicy(sc, sc === "organizer" ? getOrg() : null);
+    if ($("openWdgBtn")) $("openWdgBtn").onclick = () => { const sc = $("openWdgBtn").dataset.anScope || "organizer"; openPanelLibraryModal(sc, anScopePolicy(sc)); };
+    if ($("addWdgSlotBtn")) $("addWdgSlotBtn").onclick = () => { const sc = $("addWdgSlotBtn").dataset.anScope || "organizer"; openPanelLibraryModal(sc, anScopePolicy(sc)); };
+    if ($("toggleAnEditBtn")) $("toggleAnEditBtn").onclick = () => { ui.anEditMode = !ui.anEditMode; render(); };
+    document.querySelectorAll("[data-an-view]").forEach(b => {
+      b.onclick = () => { ui.anActiveView[b.dataset.anScope] = b.dataset.anView; render(); };
+    });
+    if ($("newAnViewBtn")) $("newAnViewBtn").onclick = () => {
+      const sc = $("newAnViewBtn").dataset.anScope || "organizer";
+      const pol = anScopePolicy(sc);
+      const views = state.anViews[sc] || defaultAnalyticsViews();
+      if (views.length >= pol.maxViews) {
+        toast(`Límite alcanzado: el plan ${pol.planName} permite hasta ${pol.maxViews} vistas guardadas.`);
+        return;
+      }
+      openModal(`
+        <form class="stack" id="newViewF">
+          <div class="row-between"><h3>Nueva vista personalizada</h3><button class="btn btn-ghost btn-sm" id="closeNvM" type="button">Cerrar</button></div>
+          <div class="field"><label for="nvName">Nombre de la vista</label><input class="input" id="nvName" required placeholder="Ej. Control de puerta y reventa" maxlength="32"/></div>
+          <button class="btn btn-primary" type="submit">Crear vista (${views.length + 1}/${pol.maxViews})</button>
+        </form>
+      `);
+      $("closeNvM").onclick = closeModal;
+      $("newViewF").onsubmit = (e) => {
+        e.preventDefault();
+        const name = ($("nvName").value || "").trim();
+        if (!name) return;
+        const curr = getActiveAnView(sc, pol);
+        const nv = { id: `v-${Date.now()}`, name, items: JSON.parse(JSON.stringify(curr.items)) };
+        views.push(nv);
+        ui.anActiveView[sc] = nv.id;
+        ui.anEditMode = true;
+        save(); closeModal(); toast(`Vista «${name}» guardada.`); render();
+      };
+    };
+    if ($("renAnViewBtn")) $("renAnViewBtn").onclick = () => {
+      const sc = $("renAnViewBtn").dataset.anScope || "organizer";
+      const pol = anScopePolicy(sc), v = getActiveAnView(sc, pol);
+      openModal(`
+        <form class="stack" id="renViewF">
+          <div class="row-between"><h3>Renombrar vista</h3><button class="btn btn-ghost btn-sm" id="closeRvM" type="button">Cerrar</button></div>
+          <div class="field"><label for="rvName">Nuevo nombre</label><input class="input" id="rvName" required value="${esc(v.name)}" maxlength="32"/></div>
+          <button class="btn btn-primary" type="submit">Guardar nombre</button>
+        </form>
+      `);
+      $("closeRvM").onclick = closeModal;
+      $("renViewF").onsubmit = (e) => { e.preventDefault(); v.name = ($("rvName").value || v.name).trim(); save(); closeModal(); render(); };
+    };
+    if ($("delAnViewBtn")) $("delAnViewBtn").onclick = () => {
+      const sc = $("delAnViewBtn").dataset.anScope || "organizer";
+      const views = state.anViews[sc];
+      if (!views || views.length <= 1) return;
+      const activeId = ui.anActiveView[sc];
+      state.anViews[sc] = views.filter(v => v.id !== activeId);
+      ui.anActiveView[sc] = state.anViews[sc][0].id;
+      save(); toast("Vista eliminada."); render();
+    };
+    document.querySelectorAll("[data-wdg-span]").forEach(b => {
+      b.onclick = () => {
+        const sc = b.dataset.anScope, v = getActiveAnView(sc, anScopePolicy(sc));
+        const it = v.items.find(x => x.id === b.dataset.wdgId);
+        if (it) { it.span = Number(b.dataset.wdgSpan); save(); render(); }
+      };
+    });
+    document.querySelectorAll("[data-wdg-move]").forEach(b => {
+      b.onclick = () => {
+        const sc = b.dataset.anScope, v = getActiveAnView(sc, anScopePolicy(sc));
+        const i = v.items.findIndex(x => x.id === b.dataset.wdgId);
+        const j = i + Number(b.dataset.wdgMove);
+        if (i >= 0 && j >= 0 && j < v.items.length) {
+          const [moved] = v.items.splice(i, 1);
+          v.items.splice(j, 0, moved);
+          save(); render();
+        }
+      };
+    });
+    document.querySelectorAll("[data-wdg-del]").forEach(b => {
+      b.onclick = () => {
+        const sc = b.dataset.anScope, v = getActiveAnView(sc, anScopePolicy(sc));
+        v.items = v.items.filter(x => x.id !== b.dataset.wdgDel);
+        save(); toast("Panel quitado de esta vista."); render();
+      };
+    });
+    document.querySelectorAll("[data-wdg-fields]").forEach(b => {
+      b.onclick = () => openPanelFieldsModal(b.dataset.anScope, anScopePolicy(b.dataset.anScope), b.dataset.wdgFields);
+    });
+    let dragWdgId = null;
+    document.querySelectorAll(".an-wdg-wrap[draggable='true']").forEach(el => {
+      el.ondragstart = (e) => { dragWdgId = el.dataset.wdgWrap; el.classList.add("is-dragging"); e.dataTransfer.effectAllowed = "move"; };
+      el.ondragend = () => { el.classList.remove("is-dragging"); document.querySelectorAll(".an-drop-over").forEach(x => x.classList.remove("an-drop-over")); };
+      el.ondragover = (e) => { e.preventDefault(); if (dragWdgId && dragWdgId !== el.dataset.wdgWrap) el.classList.add("an-drop-over"); };
+      el.ondragleave = () => el.classList.remove("an-drop-over");
+      el.ondrop = (e) => {
+        e.preventDefault();
+        el.classList.remove("an-drop-over");
+        const targetId = el.dataset.wdgWrap;
+        if (!dragWdgId || dragWdgId === targetId) return;
+        const sc = el.dataset.anScope, v = getActiveAnView(sc, anScopePolicy(sc));
+        const fromIdx = v.items.findIndex(x => x.id === dragWdgId);
+        const toIdx = v.items.findIndex(x => x.id === targetId);
+        if (fromIdx >= 0 && toIdx >= 0) {
+          const [moved] = v.items.splice(fromIdx, 1);
+          v.items.splice(toIdx, 0, moved);
+          save(); render();
+        }
+      };
+    });
     if ($("artCsv")) $("artCsv").onclick = () => withButtonLoading($("artCsv"), "Descargando", () => { const a = getArtist(); downloadCsv(`krowd-${a.id}-${ui.dateFrom}_${ui.dateTo}.csv`, ["Evento", "Split Primaria %", "Split Secundario %"], a.splits.map(sp => [getEvent(sp.eventId)?.title || sp.eventId, sp.primaryPct, sp.secondaryPct])); }, "end");
     if ($("orgCsv")) $("orgCsv").onclick = () => withButtonLoading($("orgCsv"), "Descargando", () => { const o = getOrg(), pl = getPlan(o.plan); downloadCsv(`krowd-${o.id}-${ui.dateFrom}_${ui.dateTo}.csv`, ["Evento", "Vendidas", "Bruto", "Fee"], state.events.filter(e => e.orgId === o.id).map(ev => { const s = ev.ticketTypes.reduce((a, b) => a + b.sold, 0), g = ev.ticketTypes.reduce((a, b) => a + b.sold * b.price, 0); return [ev.title, s, g, +(g * (pl.feePct / 100) + s * pl.feeFixedEur).toFixed(2)]; })); }, "end");
     if ($("orgJson")) $("orgJson").onclick = () => withButtonLoading($("orgJson"), "Generando", () => { downloadFile(`krowd-${getOrg().id}-${ui.dateFrom}_${ui.dateTo}.json`, JSON.stringify({ range: { from: ui.dateFrom, to: ui.dateTo }, ...getOrg().financials }, null, 2), "application/json"); toast("JSON descargado."); }, "start");
