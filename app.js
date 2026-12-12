@@ -704,7 +704,7 @@
       return `<div class="surface" style="text-align:center;padding:36px"><p class="muted">No hay eventos que coincidan con tu búsqueda.</p></div>`;
     }
     return `
-      <div class="ev-cat-frame">
+      <div class="ev-cat-frame sub-stage">
         <div class="ev-cat-head">
           <span class="small" style="font-weight:700">${esc(catTitle)}</span>
           <span class="xs mono muted">Mostrando ${list.length} de ${totalPub} eventos</span>
@@ -1029,7 +1029,7 @@
           </div>
 
           ${ui.resaleTab === "auctions" ? `
-            <div class="grid-3">
+            <div class="grid-3 sub-stage">
               ${auctions.map(a => {
                 const ev = getEvent(a.eventId) || state.events[0];
                 return `
@@ -1056,7 +1056,7 @@
               }).join("")}
             </div>
           ` : `
-            <div class="grid-3">
+            <div class="grid-3 sub-stage">
               ${resales.map(rt => {
                 const ev = getEvent(rt.eventId);
                 const seller = getFan(rt.ownerFanId);
@@ -2255,7 +2255,7 @@
       </div>
 
       ${ui.sub === "mems" ? `
-        <div class="stack">
+        <div class="stack sub-stage">
           ${myMems.map(m => {
             const org = getOrg(m.orgId);
             return `
@@ -2296,7 +2296,7 @@
           }).join("")}
         </div>
       ` : `
-        <div class="passes-grid">
+        <div class="passes-grid sub-stage">
           ${myTix.map(t => {
             const ev = getEvent(t.eventId), org = getOrg(ev.orgId), qr = qrMatrix(t.id, ui.qrTick);
             const stPill = t.checkedIn ? `<span class="status-dot-pill">Validada</span>` : (t.listedForResale ? `<span class="status-dot-pill status-dot-warn">En reventa</span>` : `<span class="status-dot-pill status-dot-ok">Válida</span>`);
@@ -3754,15 +3754,20 @@
   initFlickeringGrid();
 
   let lastRouteKey = "";
+  let lastSubKey = "";
   function render() {
     const routeKey = [state.sessionRole || "pub", ui.pubPage, ui.tab, ui.eventId || "", ui.orgPublicId || "", ui.fanPublicId || ""].join("|");
+    const subKey = [ui.resaleTab, ui.sub, ui.profTab, ui.pubFanTab, ui.category, ui.rkPeriod, ui.commFilter].join("|");
     const isRouteChange = routeKey !== lastRouteKey;
+    const isSubChange = !isRouteChange && subKey !== lastSubKey;
     lastRouteKey = routeKey;
+    lastSubKey = subKey;
     const isAuth = Boolean(state.sessionRole);
     const isWs = isAuth && state.sessionRole !== "fan";
     document.body.classList.toggle("krowd-auth-mode", isAuth);
     document.body.classList.toggle("krowd-ws-mode", isWs);
     document.body.classList.toggle("krowd-no-enter", !isRouteChange);
+    document.body.classList.toggle("krowd-no-sub-enter", !isRouteChange && !isSubChange);
     let html = "";
     if (!state.sessionRole) html = renderLanding();
     else if (state.sessionRole === "fan") html = renderFanShell();

@@ -168,11 +168,51 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.view-enter {
-  animation: viewEnter 220ms var(--ease-out) both;
+@keyframes pageGlide {
+  0% { opacity: 0; transform: translateY(12px) scale(0.992); filter: blur(4px); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
 }
 
+@keyframes subGlide {
+  0% { opacity: 0; transform: translateY(10px); filter: blur(2px); }
+  100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+@keyframes cardStagger {
+  0% { opacity: 0; transform: translateY(12px) scale(0.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.view-enter {
+  animation: pageGlide 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity, filter;
+}
+
+.sub-stage {
+  animation: subGlide 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity, filter;
+}
+
+.sub-stage > .resale-card,
+.sub-stage > .wallet-pass,
+.sub-stage > .venue-card,
+.sub-stage .ev-rich-card {
+  animation: cardStagger 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.sub-stage > :nth-child(2), .sub-stage .ev-rich-card:nth-child(2) { animation-delay: 35ms; }
+.sub-stage > :nth-child(3), .sub-stage .ev-rich-card:nth-child(3) { animation-delay: 70ms; }
+.sub-stage > :nth-child(4), .sub-stage .ev-rich-card:nth-child(4) { animation-delay: 105ms; }
+.sub-stage > :nth-child(5), .sub-stage .ev-rich-card:nth-child(5) { animation-delay: 140ms; }
+.sub-stage > :nth-child(6), .sub-stage .ev-rich-card:nth-child(6) { animation-delay: 175ms; }
+
 body.krowd-no-enter .view-enter {
+  animation: none !important;
+}
+
+body.krowd-no-sub-enter .sub-stage,
+body.krowd-no-sub-enter .sub-stage > *,
+body.krowd-no-sub-enter .sub-stage .ev-rich-card {
   animation: none !important;
 }
 
@@ -4340,6 +4380,15 @@ body.krowd-ws-mode .krowd-frame-rails {
 
 .pgc-feat-row td {
   font-size: 0.84rem;
+}
+
+@keyframes pgcRowIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.pgc-feat-row {
+  animation: pgcRowIn 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .pgc-feat-row:hover td:not(.pgc-col-featured) {
