@@ -3085,8 +3085,8 @@
         <div class="prof-top-split">
           <div class="stack" style="gap:16px">
             <div>
-              <h1 class="name-with-badge">${esc(f.name)} ${tierBadgeHtml(tInfo.badge, { size: "lg" })}</h1>
-              <div class="small muted">${esc(f.handle)} · ${esc(f.city)} · Nivel ${esc(tInfo.name)} (${esc(tInfo.badge)})</div>
+              <h1 class="name-with-badge" id="profNameHeading">${esc(f.name)} ${tierBadgeHtml(tInfo.badge, { size: "lg" })}</h1>
+              <div class="small muted" id="profTierSub">${esc(f.handle)} · ${esc(f.city)} · Nivel ${esc(tInfo.name)} (${esc(tInfo.badge)})</div>
               <div class="prof-social-meta">
                 <span><strong>${soc.followers}</strong> seguidores</span>
                 <span><strong>${soc.following}</strong> seguidos</span>
@@ -3113,23 +3113,24 @@
               Elite: "Preventas 24 h antes y votaciones de comunidad",
               Insider: "Pruebas de sonido, Meet & Greet y drops privados"
             };
-            const targetPts = tInfo.next ? tInfo.next.minLocked : 600;
+            const maxTierPts = FAN_TIERS[FAN_TIERS.length - 1].minLocked;
+            const overallPct = Math.min(100, Math.round((f.kwdLocked / maxTierPts) * 1000) / 10);
             return `
               <aside class="tier-v-card" aria-label="Escalera de nivel">
                 <div>
                   <div class="row-between">
                     <h3 style="font-size:1.05rem;font-weight:800">Sube de nivel</h3>
-                    <span class="xs mono muted">${f.kwdBalance} pts disp.</span>
+                    <span class="xs mono muted" id="tierBalLabel">${f.kwdBalance} pts disp.</span>
                   </div>
                   <p class="xs muted" style="margin-top:3px">Bloquea puntos sin gastarlos para desbloquear ventajas.</p>
                 </div>
 
                 <div class="stack-sm" style="gap:6px">
                   <div class="tier-v-prog-row">
-                    <div class="bar-track" style="height:6px;flex:1"><div class="bar-fill" style="width:${tInfo.pct}%"></div></div>
-                    <span class="xs mono" style="font-weight:600;white-space:nowrap">${f.kwdLocked} / ${targetPts} pts</span>
+                    <div class="tier-v-bar-track"><div class="tier-v-bar-fill" id="tierBarFill" style="width:${overallPct}%"></div></div>
+                    <span class="xs mono" id="tierPtsLabel" style="font-weight:600;white-space:nowrap">${f.kwdLocked} / ${maxTierPts} pts</span>
                   </div>
-                  <div class="xs muted">${tInfo.next ? `${tInfo.needed} pts más desbloquean: ${esc(tInfo.next.name)} (${esc(tInfo.next.badge)}).` : "Nivel máximo Insider alcanzado."}</div>
+                  <div class="xs muted" id="tierNextHint">${tInfo.next ? `${tInfo.needed} pts más desbloquean: ${esc(tInfo.next.name)} (${esc(tInfo.next.badge)}).` : "Nivel máximo Insider alcanzado."}</div>
                 </div>
 
                 <div class="tier-v-list">
@@ -3137,7 +3138,7 @@
                     const reached = f.kwdLocked >= t.minLocked;
                     const isNext = tInfo.next && tInfo.next.name === t.name;
                     return `
-                      <div class="tier-v-rung ${reached ? "reached" : ""} ${isNext ? "next-up" : ""}">
+                      <div class="tier-v-rung ${reached ? "reached" : ""} ${isNext ? "next-up" : ""}" data-tier-idx="${idx}">
                         <div class="tier-v-rail" aria-hidden="true">
                           <span class="tier-v-node">${reached ? "✓" : idx + 1}</span>
                           <span class="tier-v-line"></span>
@@ -4328,26 +4329,94 @@
     document.querySelectorAll("[data-feed-ev]").forEach(b => { b.onclick = () => { ui.tab = "events"; ui.fanPublicId = null; ui.eventId = b.dataset.feedEv; window.scrollTo(0, 0); render(); }; });
     if ($("newPostBtn")) $("newPostBtn").onclick = openNewPostModal;
     if ($("upKycBtn")) $("upKycBtn").onclick = () => requireKycL2("subir a L2", () => {});
+    const updateTierLadderSmooth = (f, prevLocked, prevBal) => {
+      const after = getFanTierInfo(f);
+      const maxTierPts = FAN_TIERS[FAN_TIERS.length - 1].minLocked;
+      const overallPct = Math.min(100, Math.round((f.kwdLocked / maxTierPts) * 1000) / 10);
+      const barFill = $("tierBarFill");
+      if (barFill) {
+        barFill.classList.remove("is-animating");
+        void barFill.offsetWidth;
+        barFill.style.width = `${overallPct}%`;
+        barFill.classList.add("is-animating");
+      }
+      // Smooth numeric interpolation for locked and available points
+      if (window._krowdTierAnimRaf) cancelAnimationFrame(window._krowdTierAnimRaf);
+      const ptsEl = $("tierPtsLabel");
+      const balEl = $("tierBalLabel");
+      const startTime = performance.now();
+      const duration = 520;
+      const tickNums = (now) => {
+        const p = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const curLocked = Math.round(prevLocked + (f.kwdLocked - prevLocked) * eased);
+        const curBal = Math.round(prevBal + (f.kwdBalance - prevBal) * eased);
+        if (ptsEl) ptsEl.textContent = `${curLocked} / ${maxTierPts} pts`;
+        if (balEl) balEl.textContent = `${curBal} pts disp.`;
+        if (p < 1) window._krowdTierAnimRaf = requestAnimationFrame(tickNums);
+      };
+      window._krowdTierAnimRaf = requestAnimationFrame(tickNums);
+
+      if ($("tierNextHint")) {
+        $("tierNextHint").textContent = after.next
+          ? `${after.needed} pts más desbloquean: ${after.next.name} (${after.next.badge}).`
+          : "Nivel máximo Insider alcanzado.";
+      }
+      document.querySelectorAll(".tier-v-rung[data-tier-idx]").forEach(rung => {
+        const idx = Number(rung.dataset.tierIdx);
+        const t = FAN_TIERS[idx];
+        if (!t) return;
+        const wasReached = prevLocked >= t.minLocked;
+        const reached = f.kwdLocked >= t.minLocked;
+        const isNext = after.next && after.next.name === t.name;
+        rung.classList.toggle("reached", reached);
+        rung.classList.toggle("next-up", !!isNext);
+        rung.classList.remove("just-unlocked");
+        if (reached && !wasReached) {
+          void rung.offsetWidth;
+          rung.classList.add("just-unlocked");
+        }
+        const node = rung.querySelector(".tier-v-node");
+        if (node) node.textContent = reached ? "✓" : String(idx + 1);
+      });
+      if ($("unlockKwd")) $("unlockKwd").disabled = f.kwdLocked < 100;
+      if ($("lockKwd")) $("lockKwd").disabled = f.kwdBalance < 100;
+      if ($("profNameHeading")) $("profNameHeading").innerHTML = `${esc(f.name)} ${tierBadgeHtml(after.badge, { size: "lg" })}`;
+      if ($("profTierSub")) $("profTierSub").textContent = `${f.handle} · ${f.city} · Nivel ${after.name} (${after.badge})`;
+      const selOpt = document.querySelector(`#fanAccountSel option[value="${f.id}"]`);
+      if (selOpt) selOpt.textContent = `Ver como: ${f.name} (${after.badge})`;
+      const navBadge = document.querySelector("#userMenuBtn .k-seal");
+      if (navBadge) navBadge.outerHTML = tierBadgeHtml(after.badge, { size: "sm" });
+      document.querySelectorAll("[data-redeem]").forEach(btn => {
+        const r = state.rewards.find(x => x.id === btn.dataset.redeem);
+        if (!r) return;
+        const canRedeem = f.kwdBalance >= r.costKwd && r.stock > 0;
+        btn.disabled = !canRedeem;
+        btn.classList.toggle("btn-primary", f.kwdBalance >= r.costKwd);
+      });
+    };
     if ($("lockKwd")) $("lockKwd").onclick = () => {
       const f = getFan();
       if (f.kwdBalance >= 100) {
+        const prevLocked = f.kwdLocked, prevBal = f.kwdBalance;
         const before = getFanTierInfo(f).badge;
         f.kwdBalance -= 100; f.kwdLocked += 100;
         const after = getFanTierInfo(f);
         save();
+        updateTierLadderSmooth(f, prevLocked, prevBal);
         toast(after.badge !== before ? `Has subido a nivel ${after.name} (${after.badge}).` : `+100 pts bloqueados (${f.kwdLocked} total).`);
-        render();
       }
     };
     if ($("unlockKwd")) $("unlockKwd").onclick = () => {
       const f = getFan();
       if (f.kwdLocked >= 100) {
+        const prevLocked = f.kwdLocked, prevBal = f.kwdBalance;
         const before = getFanTierInfo(f).badge;
         f.kwdLocked -= 100; f.kwdBalance += 100;
         const after = getFanTierInfo(f);
         save();
+        updateTierLadderSmooth(f, prevLocked, prevBal);
         toast(after.badge !== before ? `Nivel actualizado a ${after.name} (${after.badge}).` : `100 pts liberados a tu saldo.`);
-        render();
       }
     };
     document.querySelectorAll("[data-redeem]").forEach(b => { b.onclick = () => { const r = state.rewards.find(x => x.id === b.dataset.redeem), f = getFan(); if (f.kwdBalance >= r.costKwd && r.stock > 0) { f.kwdBalance -= r.costKwd; r.stock -= 1; save(); toast(`Canjeado: ${r.title}`); render(); } }; });

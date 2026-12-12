@@ -5472,6 +5472,52 @@ html.theme-fading *::after {
   gap: 12px;
 }
 
+.tier-v-bar-track {
+  position: relative;
+  flex: 1;
+  height: 7px;
+  border-radius: var(--r-full);
+  background-color: var(--bg-subtle);
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(21, 19, 28, 0.06);
+}
+
+.tier-v-bar-fill {
+  position: relative;
+  height: 100%;
+  border-radius: var(--r-full);
+  background: linear-gradient(90deg, var(--accent) 0%, #7C5CE6 68%, var(--secondary-deep) 100%);
+  will-change: width;
+  transition: width 680ms cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+}
+
+.tier-v-bar-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.42) 50%, transparent 100%);
+  transform: translateX(-120%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tier-v-bar-fill.is-animating::after {
+  animation: tierBarSheen 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes tierBarSheen {
+  0%   { transform: translateX(-120%); opacity: 0; }
+  25%  { opacity: 1; }
+  100% { transform: translateX(120%); opacity: 0; }
+}
+
+@keyframes tierNodePop {
+  0%   { transform: scale(1); }
+  45%  { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
 .tier-v-list {
   display: flex;
   flex-direction: column;
@@ -5506,13 +5552,21 @@ html.theme-fading *::after {
   font-size: 0.72rem;
   font-weight: 700;
   flex-shrink: 0;
-  transition: all 0.22s var(--ease-out);
+  transition:
+    background-color 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 320ms ease,
+    transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .tier-v-rung.reached .tier-v-node {
   border-color: var(--accent);
   background-color: var(--accent);
   color: var(--ink-on-accent);
+}
+
+.tier-v-rung.just-unlocked .tier-v-node {
+  animation: tierNodePop 460ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .tier-v-rung.next-up .tier-v-node {
@@ -5527,6 +5581,7 @@ html.theme-fading *::after {
   margin: 4px 0;
   background-color: var(--border-strong);
   border-radius: 2px;
+  transition: background-color 480ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tier-v-rung.reached .tier-v-line {
@@ -5543,6 +5598,7 @@ html.theme-fading *::after {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tier-v-rung:last-child .tier-v-text {
