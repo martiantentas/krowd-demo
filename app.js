@@ -79,6 +79,7 @@
     anSnapshot: null,
     anSnapshotScope: null,
     openDd: null,
+    openMobGroup: null,
     anActiveView: { organizer: "v-general", admin: "v-general", artist: "v-general" },
     anWidgets: { gauge: true, spline: true, channels: true, heatmap: true, topList: true, table: true },
     qrTick: 0,
@@ -818,6 +819,52 @@
           <span>Entradas verificadas directamente con el recinto.</span>
           <span class="mono xs">Acceso QR dinámico · 15 s</span>
         </div>
+      </div>
+    `;
+  }
+
+  function renderSwipeDeck(events, opts = {}) {
+    const id = opts.id || "swipeDeck";
+    if (!events || !events.length) return `<p class="small muted">Sin eventos disponibles actualmente.</p>`;
+    return `
+      <div class="k-swipe-viewport" data-swipe-wrap="${id}">
+        <div class="k-swipe-track" id="${id}" data-swipe-deck="${id}" role="region" aria-label="${esc(opts.ariaLabel || "Carrusel de eventos")}">
+          ${events.map((ev, idx) => {
+            const org = getOrg(ev.orgId);
+            const minP = Math.min(...ev.ticketTypes.map(t => t.price));
+            const sold = ev.ticketTypes.reduce((a, b) => a + b.sold, 0);
+            const quota = Math.max(1, ev.ticketTypes.reduce((a, b) => a + b.quota, 0));
+            const pct = Math.round((sold / quota) * 100);
+            const stText = ev.status === "sold_out" ? "Agotado" : (pct >= 80 ? "Últimas plazas" : "A la venta");
+            const stCls = ev.status === "sold_out" || pct >= 80 ? "warn" : "ok";
+            return `
+              <div class="k-swipe-slide ${idx === 0 ? "is-center" : ""}" data-swipe-idx="${idx}">
+                <button class="k-swipe-card" data-open-ev="${ev.id}" type="button">
+                  <img class="k-swipe-img" src="${eventImage(ev)}" alt="${esc(ev.title)}" loading="lazy" draggable="false"/>
+                  <div class="k-swipe-scrim" aria-hidden="true"></div>
+                  <div class="k-swipe-top">
+                    <span class="k-swipe-glass-pill">${esc(ev.date)}${ev.time ? ` · ${esc(ev.time)}` : ""}</span>
+                    <span class="k-swipe-glass-pill ${stCls}">${stText}</span>
+                  </div>
+                  <div class="k-swipe-body">
+                    <span class="k-swipe-kicker">${esc(ev.category)}</span>
+                    <div class="k-swipe-title">${esc(ev.title)}</div>
+                    <div class="k-swipe-venue">${esc(org ? org.name : "")} · ${esc(org ? org.city : "Barcelona")}</div>
+                    <div class="k-swipe-foot">
+                      <span class="k-swipe-price">Desde ${eur(minP)}</span>
+                      <span class="k-swipe-cta">Ver entradas <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+                    </div>
+                  </div>
+                </button>
+              </div>
+            `;
+          }).join("")}
+        </div>
+        ${events.length > 1 ? `
+          <div class="k-swipe-dots" data-swipe-dots="${id}" role="tablist" aria-label="Indicadores de carrusel">
+            ${events.map((ev, idx) => `<button class="k-swipe-dot ${idx === 0 ? "active" : ""}" data-swipe-go="${id}:${idx}" type="button" aria-label="Ver ${esc(ev.title)}"></button>`).join("")}
+          </div>
+        ` : ""}
       </div>
     `;
   }
@@ -1577,35 +1624,7 @@
             <button class="btn btn-outline btn-sm" data-pub="events" type="button">Ver todos</button>
           </div>
         </div>
-        <div class="carousel-wrap">
-          <div class="carousel-track" id="homeCarousel">
-            ${featured.map(ev => {
-              const org = getOrg(ev.orgId);
-              const minP = Math.min(...ev.ticketTypes.map(t => t.price));
-              return `
-                <div class="carousel-slide">
-                  <button class="event-card" data-open-ev="${ev.id}" type="button">
-                    <div class="event-poster ${posterClass(ev.category)}">
-                      <img class="event-poster-img" src="${eventImage(ev)}" alt="${esc(ev.title)}" loading="lazy"/>
-                      <div class="row-between">
-                        <span class="date-chip">${esc(ev.date)}</span>
-                        ${ev.status === "sold_out" ? `<span class="tag tag-warn">Agotado</span>` : ""}
-                      </div>
-                      <div>
-                        <div class="poster-title-overlay">${esc(ev.title)}</div>
-                        <div class="poster-venue" style="margin-top:4px">${esc(org.name)}</div>
-                      </div>
-                    </div>
-                    <div class="row-between">
-                      <span class="small muted">${esc(ev.category)}</span>
-                      <span class="mono small" style="font-weight:600">Desde ${eur(minP)}</span>
-                    </div>
-                  </button>
-                </div>
-              `;
-            }).join("")}
-          </div>
-        </div>
+        ${renderSwipeDeck(featured, { id: "homeCarousel", ariaLabel: "Novedades esta semana" })}
       </section>
 
       <section class="land-section reveal-up">
@@ -2251,16 +2270,8 @@
         </div>
         <div class="stack-sm" style="margin-top:12px">
           <h2 class="section-accent">Próxima programación</h2>
-          <div class="grid-3" style="margin-top:12px">
-            ${evs.map(ev => `
-              <button class="event-card" data-open-ev="${ev.id}" type="button">
-                <div class="event-poster ${posterClass(ev.category)}">
-                  <img class="event-poster-img" src="${eventImage(ev)}" alt="${esc(ev.title)}" loading="lazy"/>
-                  <div class="row-between"><span class="date-chip">${esc(ev.date)}</span>${statusTag(ev.status)}</div>
-                  <div class="poster-title-overlay">${esc(ev.title)}</div>
-                </div>
-              </button>
-            `).join("")}
+          <div style="margin-top:8px">
+            ${renderSwipeDeck(evs, { id: "venueCarousel", ariaLabel: "Próxima programación del recinto" })}
           </div>
         </div>
       </div>
@@ -2306,16 +2317,8 @@
         </div>
         <div class="stack-sm">
           <h2 class="section-accent">Próximas fechas (${evs.length})</h2>
-          <div class="grid-3" style="margin-top:12px">
-            ${evs.map(ev => `
-              <button class="event-card" data-open-ev="${ev.id}" type="button">
-                <div class="event-poster ${posterClass(ev.category)}">
-                  <img class="event-poster-img" src="${eventImage(ev)}" alt="${esc(ev.title)}" loading="lazy"/>
-                  <div class="row-between"><span class="date-chip">${esc(ev.date)}</span>${statusTag(ev.status)}</div>
-                  <div class="poster-title-overlay">${esc(ev.title)}</div>
-                </div>
-              </button>
-            `).join("") || `<p class="small muted">Sin fechas anunciadas actualmente.</p>`}
+          <div style="margin-top:8px">
+            ${evs.length ? renderSwipeDeck(evs, { id: "artistCarousel", ariaLabel: "Próximas fechas del artista" }) : `<p class="small muted">Sin fechas anunciadas actualmente.</p>`}
           </div>
         </div>
       </div>
@@ -3469,7 +3472,35 @@
     return map[label] || label;
   }
 
-  function renderWorkspace(roleLabel, contextSelectHtml, navItems, contentHtml) {
+  function renderWorkspace(roleLabel, contextSelectHtml, navItems, contentHtml, mobGroups = null) {
+    const caretUpSvg = `<svg class="mob-tab-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>`;
+    const mobBarHtml = mobGroups ? mobGroups.map(g => {
+      if (!g.items) {
+        return `<button class="mob-tab ${ui.tab === g.id ? "active" : ""}" data-tab="${g.id}" type="button">${wsMobIcon(g.icon || g.id)}<span class="mob-tab-lbl">${esc(g.label)}</span></button>`;
+      }
+      const isOpen = ui.openMobGroup === g.groupId;
+      const hasActive = g.items.some(it => it.id === ui.tab);
+      return `
+        <div class="mob-tab-wrap" data-mob-wrap="${g.groupId}">
+          ${isOpen ? `
+            <div class="mob-dropup ${g.align === "right" ? "align-right" : ""}" role="menu" aria-label="${esc(g.label)}">
+              <div class="mob-dropup-head">${esc(g.label)}</div>
+              ${g.items.map(it => `
+                <button class="mob-dropup-item ${ui.tab === it.id ? "active" : ""}" data-tab="${it.id}" role="menuitem" type="button">
+                  <span class="mob-dropup-item-left">${wsMobIcon(it.id)}<span>${esc(it.label)}</span></span>
+                  ${ui.tab === it.id ? `<span class="mob-dropup-dot" aria-hidden="true"></span>` : ""}
+                </button>
+              `).join("")}
+            </div>
+          ` : ""}
+          <button class="mob-tab ${hasActive || isOpen ? "active" : ""} ${isOpen ? "is-open" : ""}" data-mob-group="${g.groupId}" aria-expanded="${isOpen}" aria-haspopup="menu" type="button">
+            ${caretUpSvg}
+            ${wsMobIcon(g.icon || g.items[0].id)}
+            <span class="mob-tab-lbl">${esc(g.label)}</span>
+          </button>
+        </div>
+      `;
+    }).join("") : navItems.map(n => `<button class="mob-tab ${ui.tab === n.id ? "active" : ""}" data-tab="${n.id}" type="button">${wsMobIcon(n.id)}${n.count ? `<span class="mob-tab-badge">${n.count}</span>` : ""}<span>${esc(wsShortLabel(n.label))}</span></button>`).join("");
     return `
       <div class="ws-shell">
         <aside class="ws-sidebar">
@@ -3491,8 +3522,8 @@
         </aside>
         <main class="ws-main view-enter">${contentHtml}</main>
       </div>
-      <nav class="mobile-tabbar ${navItems.length > 5 ? "scrollable" : ""}" aria-label="Menú inferior ${esc(roleLabel)}">
-        ${navItems.map(n => `<button class="mob-tab ${ui.tab === n.id ? "active" : ""}" data-tab="${n.id}" type="button">${wsMobIcon(n.id)}${n.count ? `<span class="mob-tab-badge">${n.count}</span>` : ""}<span>${esc(wsShortLabel(n.label))}</span></button>`).join("")}
+      <nav class="mobile-tabbar ${!mobGroups && navItems.length > 5 ? "scrollable" : ""}" aria-label="Menú inferior ${esc(roleLabel)}">
+        ${mobBarHtml}
       </nav>
     `;
   }
@@ -4476,7 +4507,34 @@
         </div>
       `;
     }
-    return renderWorkspace("Organizer", sel, nav, body);
+    const orgMobGroups = [
+      { id: "org-overview", label: "Resumen", icon: "org-overview" },
+      { id: "org-analytics", label: "Analítica", icon: "org-analytics" },
+      { id: "org-events", label: "Eventos", icon: "org-events" },
+      {
+        groupId: "org-grp-comm",
+        label: "Comunidad",
+        icon: "org-comm",
+        align: "right",
+        items: [
+          { id: "org-comm", label: "Comunidad" },
+          { id: "org-rewards", label: "Recompensas y recuerdos" },
+          { id: "org-crm", label: "CRM y seguridad" }
+        ]
+      },
+      {
+        groupId: "org-grp-cfg",
+        label: "Config.",
+        icon: "org-rules",
+        align: "right",
+        items: [
+          { id: "org-rules", label: "Reventa, subastas y abonos" },
+          { id: "org-team", label: "Equipo y artistas" },
+          { id: "org-plan", label: "Plan y facturación" }
+        ]
+      }
+    ];
+    return renderWorkspace("Organizer", sel, nav, body, orgMobGroups);
   }
 
   function renderArtistApp() {
@@ -5322,21 +5380,129 @@
     document.querySelectorAll("[data-login-role]").forEach(b => { b.onclick = () => loginAs(b.dataset.loginRole); });
     document.querySelectorAll("[data-land-enter-ev]").forEach(b => { b.onclick = () => { state.sessionRole = "fan"; ui.tab = "events"; ui.eventId = b.dataset.landEnterEv; save(); render(); }; });
 
-    // Interactive Horizontal Carousel (arrows + mouse drag)
-    const car = $("homeCarousel");
-    if (car) {
-      if ($("carPrev")) $("carPrev").onclick = () => car.scrollBy({ left: -350, behavior: "smooth" });
-      if ($("carNext")) $("carNext").onclick = () => car.scrollBy({ left: 350, behavior: "smooth" });
-      let isDown = false, startX = 0, scrollStart = 0;
-      car.addEventListener("mousedown", (e) => { isDown = true; car.classList.add("dragging"); startX = e.pageX - car.offsetLeft; scrollStart = car.scrollLeft; });
-      const stopDrag = () => { isDown = false; car.classList.remove("dragging"); };
-      car.addEventListener("mouseleave", stopDrag);
-      car.addEventListener("mouseup", stopDrag);
-      car.addEventListener("mousemove", (e) => { if (!isDown) return; e.preventDefault(); car.scrollLeft = scrollStart - (e.pageX - car.offsetLeft - startX) * 1.25; });
+    // 3D Center-Focus Perspective Swipe Carousels (touch swipe + mouse drag + arrows + dots)
+    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.querySelectorAll("[data-swipe-deck]").forEach(track => {
+      const deckId = track.dataset.swipeDeck;
+      const slides = [...track.querySelectorAll(".k-swipe-slide")];
+      const dots = [...document.querySelectorAll(`[data-swipe-dots="${deckId}"] .k-swipe-dot`)];
+      if (!slides.length) return;
+
+      const updatePerspective = () => {
+        const trackRect = track.getBoundingClientRect();
+        const centerX = trackRect.left + trackRect.width / 2;
+        const stepW = (slides[0].offsetWidth || 320) + 20;
+        let closestIdx = 0;
+        let minAbs = Infinity;
+        slides.forEach((sl, idx) => {
+          const r = sl.getBoundingClientRect();
+          const slCenter = r.left + r.width / 2;
+          const rawD = (slCenter - centerX) / stepW;
+          const clampedD = Math.max(-1.6, Math.min(1.6, rawD));
+          const absD = Math.min(1.3, Math.abs(rawD));
+          if (!reducedMotion) {
+            sl.style.setProperty("--d", clampedD.toFixed(3));
+            sl.style.setProperty("--abs-d", absD.toFixed(3));
+          }
+          if (Math.abs(rawD) < minAbs) {
+            minAbs = Math.abs(rawD);
+            closestIdx = idx;
+          }
+        });
+        slides.forEach((sl, idx) => sl.classList.toggle("is-center", idx === closestIdx));
+        dots.forEach((dt, idx) => dt.classList.toggle("active", idx === closestIdx));
+        track.dataset.activeIdx = String(closestIdx);
+      };
+
+      const scrollToIdx = (idx, smooth = true) => {
+        const clamped = Math.max(0, Math.min(slides.length - 1, idx));
+        const sl = slides[clamped];
+        if (!sl) return;
+        const targetLeft = sl.offsetLeft - (track.clientWidth - sl.offsetWidth) / 2;
+        track.scrollTo({ left: Math.max(0, targetLeft), behavior: smooth ? "smooth" : "auto" });
+      };
+
+      let rafPending = false;
+      track.addEventListener("scroll", () => {
+        if (rafPending) return;
+        rafPending = true;
+        requestAnimationFrame(() => {
+          rafPending = false;
+          updatePerspective();
+        });
+      }, { passive: true });
+
+      if (deckId === "homeCarousel") {
+        if ($("carPrev")) $("carPrev").onclick = () => scrollToIdx(Number(track.dataset.activeIdx || 0) - 1, true);
+        if ($("carNext")) $("carNext").onclick = () => scrollToIdx(Number(track.dataset.activeIdx || 0) + 1, true);
+      }
+
+      dots.forEach((dt, idx) => {
+        dt.onclick = () => scrollToIdx(idx, true);
+      });
+
+      // Desktop mouse drag (distinguishes drag vs click so cards open cleanly)
+      let isDown = false, startX = 0, scrollStart = 0, movedPx = 0;
+      track.addEventListener("mousedown", (e) => {
+        isDown = true;
+        movedPx = 0;
+        track.classList.add("dragging");
+        startX = e.pageX;
+        scrollStart = track.scrollLeft;
+      });
+      const stopDrag = () => {
+        if (!isDown) return;
+        isDown = false;
+        track.classList.remove("dragging");
+        if (movedPx > 8) {
+          scrollToIdx(Number(track.dataset.activeIdx || 0), true);
+        }
+      };
+      track.addEventListener("mouseleave", stopDrag);
+      track.addEventListener("mouseup", stopDrag);
+      track.addEventListener("mousemove", (e) => {
+        if (!isDown) return;
+        e.preventDefault();
+        const dx = e.pageX - startX;
+        movedPx = Math.max(movedPx, Math.abs(dx));
+        track.scrollLeft = scrollStart - dx * 1.15;
+      });
+      track.addEventListener("click", (e) => {
+        if (movedPx > 8) {
+          e.preventDefault();
+          e.stopPropagation();
+          movedPx = 0;
+        }
+      }, true);
+
+      // Center initial showcase card (index 1 on desktop with 3+ items so left & right cards flank it)
+      const initIdx = (slides.length >= 3 && window.innerWidth > 680) ? 1 : 0;
+      requestAnimationFrame(() => {
+        scrollToIdx(initIdx, false);
+        updatePerspective();
+      });
+    });
+
+    // Mobile 5-tab inverse drop-up menus
+    document.querySelectorAll("[data-mob-group]").forEach(btn => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const gid = btn.dataset.mobGroup;
+        ui.openMobGroup = ui.openMobGroup === gid ? null : gid;
+        render();
+      };
+    });
+    if (!window.__krowdMobGrpDocBound) {
+      window.__krowdMobGrpDocBound = true;
+      document.addEventListener("click", (e) => {
+        if (ui.openMobGroup && !e.target.closest("[data-mob-wrap]")) {
+          ui.openMobGroup = null;
+          render();
+        }
+      });
     }
 
     // Multi-Plane Parallax + Specular Sheen on Hero Ticket Stack
-    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const heroWow = $("heroWow");
     const heroBg = $("heroParallaxBg");
     const ticketCard = $("heroTicketCard");
@@ -5379,7 +5545,7 @@
       }
     }
 
-    document.querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => guardUnsavedAnalytics(() => { ui.tab = b.dataset.tab; ui.sub = "list"; ui.eventId = null; ui.orgPublicId = null; ui.artistPublicId = null; ui.fanPublicId = null; ui.momentId = null; ui.notifOpen = false; ui.openDd = null; render(); }); });
+    document.querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => guardUnsavedAnalytics(() => { ui.tab = b.dataset.tab; ui.sub = "list"; ui.eventId = null; ui.orgPublicId = null; ui.artistPublicId = null; ui.fanPublicId = null; ui.momentId = null; ui.notifOpen = false; ui.openDd = null; ui.openMobGroup = null; render(); }); });
     document.querySelectorAll("[data-sub]").forEach(b => { b.onclick = () => { ui.sub = b.dataset.sub; render(); }; });
     document.querySelectorAll("[data-cat]").forEach(b => { b.onclick = () => { ui.category = b.dataset.cat; render(); }; });
     if ($("evSearch")) $("evSearch").oninput = (e) => { ui.search = e.target.value; render(); $("evSearch")?.focus(); };
