@@ -50,6 +50,8 @@
     seatId: null,
     ticketTypeId: null,
     qty: 1,
+    sessionDayIdx: 0,
+    sessionSlot: null,
     staffEventId: "evt-7",
     staffOffline: false,
     staffRandomDni: true,
@@ -1878,6 +1880,64 @@
               </div>
             ` : ""}
 
+            ${(ev.id === "evt-6" || ev.id === "evt-1") && ev.status === "on_sale" ? (() => {
+              const sched = ev.id === "evt-6"
+                ? [
+                    { lbl: "Vie", num: "15", full: "Vie 15 ene", slots: [{ t: "18:00", free: false }, { t: "20:00", free: true }, { t: "22:00", free: true }] },
+                    { lbl: "Sáb", num: "16", full: "Sáb 16 ene", slots: [{ t: "17:30", free: true }, { t: "20:00", free: false }, { t: "22:15", free: true }] },
+                    { lbl: "Dom", num: "17", full: "Dom 17 ene", slots: [{ t: "12:00", free: true }, { t: "18:00", free: true }, { t: "20:30", free: false }] },
+                    { lbl: "Jue", num: "21", full: "Jue 21 ene", slots: [{ t: "19:30", free: true }, { t: "21:30", free: true }, { t: "23:00", free: false }] }
+                  ]
+                : [
+                    { lbl: "Sáb", num: "19", full: "Sáb 19 dic", slots: [{ t: "20:00", free: false }, { t: "21:00", free: true }, { t: "23:30", free: true }] },
+                    { lbl: "Dom", num: "20", full: "Dom 20 dic", slots: [{ t: "19:30", free: true }, { t: "21:00", free: true }, { t: "23:00", free: false }] }
+                  ];
+              const dIdx = Math.min(sched.length - 1, ui.sessionDayIdx || 0);
+              const dayObj = sched[dIdx];
+              const freeCount = dayObj.slots.filter(s => s.free).length;
+              const activeSlot = (ui.sessionSlot && dayObj.slots.some(s => s.t === ui.sessionSlot && s.free))
+                ? ui.sessionSlot
+                : (dayObj.slots.find(s => s.free)?.t || ev.time);
+              return `
+                <div class="session-picker-card" aria-label="Selector de fecha y pase">
+                  <div class="session-picker-grid">
+                    <div class="session-picker-left">
+                      <div>
+                        <h3>Elige fecha</h3>
+                        <p class="xs muted" style="margin-top:2px">Varias funciones disponibles en ${esc(venue ? venue.name : org.name)}.</p>
+                      </div>
+                      <div class="session-day-row" style="grid-template-columns:repeat(${sched.length}, minmax(0,1fr))">
+                        ${sched.map((d, i) => `
+                          <button class="session-day-btn ${i === dIdx ? "active" : ""}" data-sess-day="${i}" type="button">
+                            <span class="day-lbl">${esc(d.lbl)}</span>
+                            <span class="day-num">${esc(d.num)}</span>
+                          </button>
+                        `).join("")}
+                      </div>
+                    </div>
+                    <div class="session-picker-right">
+                      <div>
+                        <h3>Horarios · ${esc(dayObj.full)}</h3>
+                        <p class="xs muted" style="margin-top:2px">${freeCount} de ${dayObj.slots.length} pases disponibles</p>
+                      </div>
+                      <div class="session-slot-grid">
+                        ${dayObj.slots.map(s => `
+                          <button class="session-slot-btn ${s.t === activeSlot ? "active" : ""}" data-sess-slot="${esc(s.t)}" ${s.free ? "" : "disabled"} type="button">
+                            <span class="mono small" style="font-weight:700">${esc(s.t)}</span>
+                            <span class="xs" style="opacity:0.8">${s.free ? "Libre" : "Completo"}</span>
+                          </button>
+                        `).join("")}
+                      </div>
+                    </div>
+                  </div>
+                  <div class="session-picker-foot">
+                    <span class="muted">Sesión seleccionada</span>
+                    <strong class="mono">${esc(dayObj.full)} · ${esc(activeSlot)} h</strong>
+                  </div>
+                </div>
+              `;
+            })() : ""}
+
             ${isSeated && ev.status === "on_sale" ? `
               <div class="surface stack">
                 <div class="row-between">
@@ -3043,30 +3103,62 @@
           </div>
         </div>
         <p class="secondary" style="max-width:68ch">${esc(f.bio || "")}</p>
-        <div class="tier-progress-card">
-          <div class="row-between">
-            <div class="row" style="gap:10px">
-              ${tierBadgeHtml(tInfo.badge, { size: "lg" })}
-              <div>
-                <div style="font-weight:700">Nivel ${esc(tInfo.name)} · Sello ${esc(tInfo.badge)} <span class="xs mono muted" style="font-weight:500;margin-left:6px">(${f.kwdBalance} pts disp. · ${f.kwdLocked} blq.)</span></div>
-                <div class="xs muted">${tInfo.next ? `Bloquea ${tInfo.needed} pts más para subir a ${esc(tInfo.next.name)} (${esc(tInfo.next.badge)}).` : "Has alcanzado el nivel máximo de la plataforma."}</div>
+        ${(() => {
+          const tierPerks = {
+            Explorer: ["Historial verificado de asistencias y recuerdos", "Reventa oficial al precio nominal y recompensas básicas"],
+            Fan: ["Prioridad en listas de espera y drops de comunidad", "Descuentos en renovación de abonos y SeatShare"],
+            Elite: ["Preventas anticipadas 24 h antes y votaciones de comunidad", "Acceso a experiencias y merch en edición limitada"],
+            Insider: ["Pruebas de sonido privadas y Meet & Greet exclusivos", "Subastas privadas y máxima prioridad en toda la plataforma"]
+          };
+          return `
+            <div class="tier-v-card" aria-label="Escalera vertical de niveles">
+              <div class="tier-v-head">
+                <div class="row" style="gap:10px">
+                  ${tierBadgeHtml(tInfo.badge, { size: "lg" })}
+                  <div>
+                    <div style="font-weight:800;font-size:1.05rem">Tu escalera de nivel · ${esc(tInfo.name)}</div>
+                    <div class="xs muted">${tInfo.next ? `Bloquea ${tInfo.needed} pts más para desbloquear ${esc(tInfo.next.name)} (${esc(tInfo.next.badge)}).` : "Has alcanzado el nivel máximo de KROWD."}</div>
+                  </div>
+                </div>
+                <span class="tag tag-accent mono">${f.kwdBalance} pts disp. · ${f.kwdLocked} blq.</span>
+              </div>
+
+              <div class="tier-v-list">
+                ${FAN_TIERS.map((t, idx) => {
+                  const reached = f.kwdLocked >= t.minLocked;
+                  const isCurrent = tInfo.name === t.name;
+                  const missing = Math.max(0, t.minLocked - f.kwdLocked);
+                  const statusLabel = isCurrent ? `<span class="tag tag-accent">Nivel actual</span>` : (reached ? `<span class="tag tag-ok">Desbloqueado</span>` : `<span class="xs mono muted">Faltan ${missing} pts</span>`);
+                  return `
+                    <div class="tier-v-rung ${reached ? "reached" : ""} ${isCurrent ? "current" : ""}">
+                      <div class="tier-v-rail" aria-hidden="true">
+                        <span class="tier-v-node">${reached ? "✓" : idx + 1}</span>
+                        <span class="tier-v-line"></span>
+                      </div>
+                      <div class="tier-v-body">
+                        <div class="row-between" style="flex-wrap:wrap;gap:8px">
+                          <span class="name-with-badge">${tierBadgeHtml(t.badge, { size: "sm" })}<strong>${esc(t.name)}</strong><span class="xs mono muted">· ${t.minLocked}+ pts</span></span>
+                          ${statusLabel}
+                        </div>
+                        <ul class="tier-v-perks">
+                          ${(tierPerks[t.name] || []).map(pk => `<li>${esc(pk)}</li>`).join("")}
+                        </ul>
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+
+              <div class="tier-v-foot">
+                <div class="xs muted">Los puntos bloqueados no se gastan: puedes liberarlos cuando quieras y tu nivel se ajusta al momento.</div>
+                <div class="row" style="gap:8px">
+                  <button class="btn btn-sm" id="unlockKwd" ${f.kwdLocked < 100 ? "disabled" : ""} type="button">Desbloquear -100 pts</button>
+                  <button class="btn btn-primary btn-sm" id="lockKwd" ${f.kwdBalance < 100 ? "disabled" : ""} type="button">Bloquear +100 pts</button>
+                </div>
               </div>
             </div>
-            <div class="row">
-              <button class="btn btn-primary btn-sm" id="lockKwd" ${f.kwdBalance < 100 ? "disabled" : ""} type="button">Bloquear +100 pts</button>
-              <button class="btn btn-sm" id="unlockKwd" ${f.kwdLocked < 100 ? "disabled" : ""} type="button">Liberar -100 pts</button>
-            </div>
-          </div>
-          <div class="bar-track" style="height:8px"><div class="bar-fill" style="width:${tInfo.pct}%"></div></div>
-          <div class="tier-ladder">
-            ${FAN_TIERS.map(t => `
-              <div class="tier-step ${f.kwdLocked >= t.minLocked ? "reached" : ""}">
-                <span class="name-with-badge">${tierBadgeHtml(t.badge, { size: "sm" })}<strong>${esc(t.name)}</strong></span>
-                <span class="mono xs muted">${t.minLocked}+ pts</span>
-              </div>
-            `).join("")}
-          </div>
-        </div>
+          `;
+        })()}
         <div class="line-tabs" role="tablist">
           <button class="line-tab ${ui.profTab !== "memories" ? "active" : ""}" data-prof-tab="rewards" type="button">Recompensas <span class="line-tab-count">${state.rewards.length}</span></button>
           <button class="line-tab ${ui.profTab === "memories" ? "active" : ""}" data-prof-tab="memories" type="button">Recuerdos y Momentos <span class="line-tab-count">${f.poaps.length + f.moments.length}</span></button>
@@ -4144,6 +4236,8 @@
         save(); render();
       };
     });
+    document.querySelectorAll("[data-sess-day]").forEach(b => { b.onclick = () => { ui.sessionDayIdx = Number(b.dataset.sessDay); ui.sessionSlot = null; render(); }; });
+    document.querySelectorAll("[data-sess-slot]").forEach(b => { b.onclick = () => { ui.sessionSlot = b.dataset.sessSlot; render(); }; });
     document.querySelectorAll("[data-seat]").forEach(b => { b.onclick = () => { ui.seatId = ui.seatId === b.dataset.seat ? null : b.dataset.seat; render(); }; });
 
     if ($("buyBtn")) $("buyBtn").onclick = () => {

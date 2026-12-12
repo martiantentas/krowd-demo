@@ -5443,3 +5443,266 @@ html.theme-fading *::after {
   }
   .prof-stat-sep { display: none; }
 }
+
+/* =========================================================================
+   VERTICAL TIER LADDER (Fan Profile Loyalty Progression)
+   ========================================================================= */
+.tier-v-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.tier-v-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tier-v-list {
+  position: relative;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.tier-v-rung {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 16px;
+  padding-bottom: 20px;
+}
+
+.tier-v-rung:last-child {
+  padding-bottom: 0;
+}
+
+.tier-v-rail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.tier-v-line {
+  position: absolute;
+  top: 24px;
+  bottom: -4px;
+  width: 2px;
+  background-color: var(--border-strong);
+  transition: background-color 0.3s var(--ease-out);
+}
+
+.tier-v-rung:last-child .tier-v-line {
+  display: none;
+}
+
+.tier-v-rung.reached .tier-v-line {
+  background-color: var(--accent);
+}
+
+.tier-v-node {
+  position: relative;
+  z-index: 2;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-full);
+  border: 2px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 800;
+  transition: all 0.25s var(--ease-out);
+}
+
+.tier-v-rung.reached .tier-v-node {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  color: var(--ink-on-accent);
+}
+
+.tier-v-rung.current .tier-v-node {
+  box-shadow: 0 0 0 5px var(--accent-soft);
+}
+
+.tier-v-body {
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background-color: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 0.25s var(--ease-out), background-color 0.25s var(--ease-out);
+}
+
+.tier-v-rung.current .tier-v-body {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+}
+
+.tier-v-rung:not(.reached) .tier-v-body {
+  opacity: 0.72;
+}
+
+.tier-v-perks {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+}
+
+.tier-v-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  background-color: var(--bg-subtle);
+}
+
+/* =========================================================================
+   MULTI-SESSION DATE & TIME PICKER CARD (Event Detail — Ref 1 Architecture)
+   ========================================================================= */
+.session-picker-card {
+  position: relative;
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  background-color: var(--bg-surface);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.session-picker-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+}
+
+.session-picker-left {
+  padding: 20px;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.session-picker-right {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.session-day-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.session-day-btn {
+  padding: 10px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-subtle);
+  color: var(--ink-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  transition: all var(--t-fast) var(--ease-out);
+}
+
+.session-day-btn:hover {
+  border-color: var(--accent);
+}
+
+.session-day-btn.active {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--ink-on-accent);
+}
+
+.session-day-btn .day-lbl {
+  font-size: 0.7rem;
+  opacity: 0.8;
+}
+
+.session-day-btn .day-num {
+  font-family: var(--font-mono);
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.session-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.session-slot-btn {
+  padding: 10px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-subtle);
+  color: var(--ink-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  transition: all var(--t-fast) var(--ease-out);
+}
+
+.session-slot-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.session-slot-btn.active {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--ink-on-accent);
+}
+
+.session-slot-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
+.session-picker-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
+  background-color: var(--bg-subtle);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 720px) {
+  .session-picker-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .session-picker-left {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+}
