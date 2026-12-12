@@ -3029,27 +3029,17 @@
             <div class="prof-social-meta">
               <span><strong>${soc.followers}</strong> seguidores</span>
               <span><strong>${soc.following}</strong> seguidos</span>
+              <span><strong>${f.eventsAttended}</strong> asistencias</span>
             </div>
           </div>
-          <div class="stack-sm" style="align-items:flex-end">
-            <div class="row">
-              <select class="select" id="fanAccountSel" aria-label="Cambiar perfil de prueba" style="width:auto;height:34px;font-size:0.84rem">
-                ${demoFans.map(df => {
-                  const di = getFanTierInfo(df);
-                  return `<option value="${df.id}" ${df.id === f.id ? "selected" : ""}>Ver como: ${esc(df.name)} (${esc(di.badge)})</option>`;
-                }).join("")}
-              </select>
-              <button class="btn btn-sm" id="openSettingsBtn" type="button" aria-label="Configuración">${gearSvg}<span>Configuración</span></button>
-            </div>
-            <div class="prof-stats-compact" aria-label="Resumen de puntos y actividad">
-              <span class="prof-stat-chip"><strong>${f.eventsAttended}</strong> asistencias</span>
-              <span class="prof-stat-sep" aria-hidden="true"></span>
-              <span class="prof-stat-chip"><strong>${f.kwdBalance}</strong> pts disp.</span>
-              <span class="prof-stat-sep" aria-hidden="true"></span>
-              <span class="prof-stat-chip"><strong>${f.kwdLocked}</strong> pts blq.</span>
-              <span class="prof-stat-sep" aria-hidden="true"></span>
-              <span class="prof-stat-chip"><strong>${esc(tInfo.badge)}</strong> sello</span>
-            </div>
+          <div class="row">
+            <select class="select" id="fanAccountSel" aria-label="Cambiar perfil de prueba" style="width:auto;height:34px;font-size:0.84rem">
+              ${demoFans.map(df => {
+                const di = getFanTierInfo(df);
+                return `<option value="${df.id}" ${df.id === f.id ? "selected" : ""}>Ver como: ${esc(df.name)} (${esc(di.badge)})</option>`;
+              }).join("")}
+            </select>
+            <button class="btn btn-sm" id="openSettingsBtn" type="button" aria-label="Configuración">${gearSvg}<span>Configuración</span></button>
           </div>
         </div>
         <p class="secondary" style="max-width:68ch">${esc(f.bio || "")}</p>
@@ -3058,7 +3048,7 @@
             <div class="row" style="gap:10px">
               ${tierBadgeHtml(tInfo.badge, { size: "lg" })}
               <div>
-                <div style="font-weight:700">Nivel ${esc(tInfo.name)} · Sello ${esc(tInfo.badge)}</div>
+                <div style="font-weight:700">Nivel ${esc(tInfo.name)} · Sello ${esc(tInfo.badge)} <span class="xs mono muted" style="font-weight:500;margin-left:6px">(${f.kwdBalance} pts disp. · ${f.kwdLocked} blq.)</span></div>
                 <div class="xs muted">${tInfo.next ? `Bloquea ${tInfo.needed} pts más para subir a ${esc(tInfo.next.name)} (${esc(tInfo.next.badge)}).` : "Has alcanzado el nivel máximo de la plataforma."}</div>
               </div>
             </div>
