@@ -5167,11 +5167,6 @@ body.krowd-ws-mode .krowd-frame-rails {
   background-color: #0274b3;
 }
 
-.k-social-link[data-social="github"] .k-social-fill,
-.k-social-link[data-social="github"] ~ .k-social-tip {
-  background-color: #24262a;
-}
-
 .k-social-link[data-social="instagram"] .k-social-fill,
 .k-social-link[data-social="instagram"] ~ .k-social-tip {
   background: linear-gradient(45deg, #405de6, #5b51db, #b33ab4, #c135b4, #e1306c, #fd1f1f);

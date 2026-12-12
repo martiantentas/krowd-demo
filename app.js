@@ -896,13 +896,6 @@
                   <span class="k-social-tip">LinkedIn</span>
                 </li>
                 <li class="k-social-item">
-                  <a class="k-social-link" data-social="github" aria-label="GitHub" href="https://github.com/" target="_blank" rel="noopener noreferrer">
-                    <span class="k-social-fill" aria-hidden="true"></span>
-                    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>
-                  </a>
-                  <span class="k-social-tip">GitHub</span>
-                </li>
-                <li class="k-social-item">
                   <a class="k-social-link" data-social="instagram" aria-label="Instagram" href="https://instagram.com/" target="_blank" rel="noopener noreferrer">
                     <span class="k-social-fill" aria-hidden="true"></span>
                     <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C5.829 0 5.556.01 4.703.048 3.85.088 3.269.222 2.76.42a3.9 3.9 0 0 0-1.417.923A3.9 3.9 0 0 0 .42 2.76C.222 3.268.087 3.85.048 4.7.01 5.555 0 5.827 0 8.001c0 2.172.01 2.444.048 3.297.04.852.174 1.433.372 1.942.205.526.478.972.923 1.417.444.445.89.719 1.416.923.51.198 1.09.333 1.942.372C5.555 15.99 5.827 16 8 16s2.444-.01 3.298-.048c.851-.04 1.434-.174 1.943-.372a3.9 3.9 0 0 0 1.416-.923c.445-.445.718-.891.923-1.417.197-.509.332-1.09.372-1.942C15.99 10.445 16 10.173 16 8s-.01-2.445-.048-3.299c-.04-.851-.175-1.433-.372-1.941a3.9 3.9 0 0 0-.923-1.417A3.9 3.9 0 0 0 13.24.42c-.51-.198-1.092-.333-1.943-.372C10.443.01 10.172 0 7.998 0zm-.717 1.442h.718c2.136 0 2.389.007 3.232.046.78.035 1.204.166 1.486.275.373.145.64.319.92.599s.453.546.598.92c.11.281.24.705.275 1.485.039.843.047 1.096.047 3.231s-.008 2.389-.047 3.232c-.035.78-.166 1.203-.275 1.485a2.5 2.5 0 0 1-.599.919c-.28.28-.546.453-.92.598-.28.11-.704.24-1.485.276-.843.038-1.096.047-3.232.047s-2.39-.009-3.233-.047c-.78-.036-1.203-.166-1.485-.276a2.5 2.5 0 0 1-.92-.598 2.5 2.5 0 0 1-.6-.92c-.109-.281-.24-.705-.275-1.485-.038-.843-.046-1.096-.046-3.233s.008-2.388.046-3.231c.036-.78.166-1.204.276-1.486.145-.373.319-.64.599-.92s.546-.453.92-.598c.282-.11.705-.24 1.485-.276.738-.034 1.024-.044 2.515-.045zm4.988 1.328a.96.96 0 1 0 0 1.92.96.96 0 0 0 0-1.92m-4.27 1.122a4.109 4.109 0 1 0 0 8.217 4.109 4.109 0 0 0 0-8.217m0 1.441a2.667 2.667 0 1 1 0 5.334 2.667 2.667 0 0 1 0-5.334"/></svg>
@@ -3448,9 +3441,9 @@
   function wsMobIcon(tabId) {
     if (tabId.includes("analytics")) return mobIconSvg("analytics");
     if (tabId.includes("events") || tabId.includes("splits")) return mobIconSvg("events");
-    if (tabId.includes("rules") || tabId.includes("disputes")) return mobIconSvg("rules");
+    if (tabId.includes("rules") || tabId.includes("disputes") || tabId.includes("crm")) return mobIconSvg("rules");
     if (tabId.includes("comm") || tabId.includes("feed")) return mobIconSvg("community");
-    if (tabId.includes("plan")) return mobIconSvg("plan");
+    if (tabId.includes("plan") || tabId.includes("rewards")) return mobIconSvg("plan");
     if (tabId.includes("orgs") || tabId.includes("team")) return mobIconSvg("venues");
     return mobIconSvg("home");
   }
@@ -3461,7 +3454,10 @@
       "Analítica y finanzas": "Analítica",
       "Eventos y plano": "Eventos",
       "Reventa y abonos": "Reglas",
+      "Reventa, subastas y abonos": "Reglas",
+      "Recompensas y recuerdos": "Premios",
       "Comunidad": "Comunidad",
+      "CRM y seguridad": "CRM",
       "Equipo y artistas": "Equipo",
       "Plan": "Plan",
       "Eventos y reparto": "Eventos",
@@ -3905,8 +3901,10 @@
       { id: "org-overview", label: "Resumen" },
       { id: "org-analytics", label: "Analítica y finanzas" },
       { id: "org-events", label: "Eventos y plano" },
-      { id: "org-rules", label: "Reventa y abonos" },
+      { id: "org-rules", label: "Reventa, subastas y abonos" },
+      { id: "org-rewards", label: "Recompensas y recuerdos" },
       { id: "org-comm", label: "Comunidad" },
+      { id: "org-crm", label: "CRM y seguridad" },
       { id: "org-team", label: "Equipo y artistas" },
       { id: "org-plan", label: "Plan" }
     ];
@@ -3915,16 +3913,48 @@
       const pl = getPlan(org.plan);
       const pct = Math.min(100, Math.round((org.ticketsThisMonth / pl.limitTicketsMonth) * 100));
       const evs = state.events.filter(e => e.orgId === org.id);
+      const liveEv = evs.find(e => e.status === "on_sale" || e.status === "live") || evs[0];
+      const liveTix = liveEv ? state.tickets.filter(t => t.eventId === liveEv.id) : [];
+      const liveIn = liveTix.filter(t => t.checkedIn).length;
+      const kybDone = org.kybStatus !== "pending";
       body = `
         <div class="page-head">
           <div><h1 class="name-with-badge">${esc(org.name)} ${tierBadgeHtml(org.badge, { size: "lg", score: org.reputationScore })}</h1><div class="small muted">Nivel ${esc(org.badge)} (${org.reputationScore}/100) · Cobro inmediato ${org.escrowInstantPct}% · Plan ${esc(pl.name)}</div></div>
-          <button class="btn btn-primary btn-sm" id="goNewEv" type="button">Crear evento</button>
+          <div class="row">
+            <button class="btn btn-sm" id="openKybBtn" type="button">${kybDone ? "Verificación KYB (Verificada)" : "Completar verificación KYB"}</button>
+            <button class="btn btn-primary btn-sm" id="goNewEv" type="button">Crear evento</button>
+          </div>
         </div>
+        ${org.badge === "Bronze" || !kybDone ? `
+          <div class="an-plan-lock-banner">
+            <div class="small"><strong>Verificación de empresa (KYB):</strong> ${kybDone ? "Completada (Nivel Bronze · cobro anticipado del 30 %). Completa 5 eventos sin incidencias para subir a Silver (50 %)." : "Pendiente. Tus fondos se retienen al 100 % hasta finalizar el evento."}</div>
+            <button class="btn btn-primary btn-sm" id="openKybBannerBtn" type="button">Revisar KYB y cobros</button>
+          </div>
+        ` : ""}
         <div class="kpi-grid">
           ${kpiCardHtml({ label: "Ventas brutas", val: eur(org.financials.grossEur), trend: "+18,4%", positive: true, icon: mobIconSvg("analytics"), pts: [38, 44, 41, 56, 62, 74] })}
           ${kpiCardHtml({ label: "Saldo en garantía", val: eur(org.financials.escrowHeldEur), trend: `${org.escrowInstantPct}% inst.`, positive: true, icon: mobIconSvg("rules"), pts: [20, 20, 18, 16, 15, 14] })}
           ${kpiCardHtml({ label: "Ingresos reventa", val: eur(org.financials.royaltiesEarnedEur), trend: "+11,2%", positive: true, icon: mobIconSvg("resale"), pts: [12, 16, 15, 22, 26, 31] })}
           ${kpiCardHtml({ label: `Plan ${pl.name}`, val: `${pct}%`, sub: `${org.ticketsThisMonth.toLocaleString("es-ES")} / ${pl.limitTicketsMonth.toLocaleString("es-ES")}`, icon: mobIconSvg("plan"), pts: [24, 30, 38, 45, 52, pct] })}
+        </div>
+        <div class="grid-2" style="margin-bottom:20px">
+          <div class="surface stack-sm">
+            <div class="row-between"><h3>Control de acceso en vivo</h3><span class="status-dot-pill status-dot-ok">Puertas listas</span></div>
+            <div class="small muted">${liveEv ? esc(liveEv.title) : "Sin evento activo"}</div>
+            <div class="an-mini-kpis">
+              <div class="an-mini-kpi"><span class="xs muted">Escaneadas</span><span class="an-mini-kpi-val">${liveIn + 142}</span><span class="xs muted">de ${liveTix.length + 210} hoy</span></div>
+              <div class="an-mini-kpi"><span class="xs muted">Ritmo puerta</span><span class="an-mini-kpi-val">28/min</span><span class="xs muted">2 accesos activos</span></div>
+              <div class="an-mini-kpi"><span class="xs muted">Incidencias</span><span class="an-mini-kpi-val">0</span><span class="xs muted">0 duplicados</span></div>
+            </div>
+          </div>
+          <div class="surface stack-sm">
+            <div class="row-between"><h3>Estado de liquidación y garantía</h3><span class="tag tag-sky">${esc(org.badge)}</span></div>
+            <div class="list-clean small">
+              <div class="list-row"><span>Cuenta de cobro (Stripe Connect)</span><span class="status-dot-pill status-dot-ok">Conectada</span></div>
+              <div class="list-row"><span>Cobro anticipado permitido</span><strong class="mono">${org.escrowInstantPct}%</strong></div>
+              <div class="list-row"><span>Liberación automática tras evento</span><strong class="mono">48 horas</strong></div>
+            </div>
+          </div>
         </div>
         <div class="surface stack-sm">
           <div class="row-between"><h3>Eventos activos (${evs.length})</h3><button class="btn btn-ghost btn-sm" data-tab="org-analytics" type="button">Ver analítica completa</button></div>
@@ -3936,8 +3966,8 @@
                   const s = ev.ticketTypes.reduce((a, b) => a + b.sold, 0), q = ev.ticketTypes.reduce((a, b) => a + b.quota, 0);
                   const occ = Math.round((s / Math.max(1, q)) * 100);
                   const gr = ev.ticketTypes.reduce((a, b) => a + b.sold * b.price, 0);
-                  const dotCls = ev.status === "on_sale" ? "status-dot-ok" : (ev.status === "sold_out" ? "status-dot-warn" : (ev.status === "cancelled" ? "status-dot-danger" : ""));
-                  const stLabel = ev.status === "on_sale" ? "A la venta" : (ev.status === "sold_out" ? "Agotado" : (ev.status === "draft" ? "Borrador" : (ev.status === "finished" ? "Finalizado" : (ev.status === "cancelled" ? "Cancelado" : esc(ev.status)))));
+                  const dotCls = ev.status === "on_sale" ? "status-dot-ok" : (ev.status === "sold_out" || ev.status === "postponed" ? "status-dot-warn" : (ev.status === "cancelled" ? "status-dot-danger" : ""));
+                  const stLabel = ev.status === "on_sale" ? "A la venta" : (ev.status === "sold_out" ? "Agotado" : (ev.status === "draft" ? "Borrador" : (ev.status === "finished" ? "Finalizado" : (ev.status === "postponed" ? "Aplazado" : (ev.status === "cancelled" ? "Cancelado" : esc(ev.status))))));
                   return `<tr><td><div style="font-weight:600">${esc(ev.title)}</div><div class="xs mono muted">${esc(ev.date)}</div></td><td><span class="status-dot-pill ${dotCls}">${stLabel}</span></td><td style="min-width:140px"><div class="row-between xs mono"><span>${s}/${q}</span><span>${occ}%</span></div><div class="bar-track" style="margin-top:4px"><div class="bar-fill" style="width:${occ}%"></div></div></td><td class="mono small" style="text-align:right"><strong>${eur(gr)}</strong></td></tr>`;
                 }).join("")}
               </tbody>
@@ -4158,38 +4188,74 @@
       `;
     } else if (ui.tab === "org-events") {
       const evs = state.events.filter(e => e.orgId === org.id);
-      const map = state.seatMaps[org.venues[0].mapId];
+      const activeVenue = org.venues.find(v => v.id === ui.orgVenueId) || org.venues[0];
+      const map = state.seatMaps[activeVenue.mapId];
       body = `
         <div class="page-head">
           <h1>Eventos y plano</h1>
           <div class="seg-tabs">
             <button class="seg-btn ${ui.sub !== "map" ? "active" : ""}" data-sub="list" type="button">Eventos (${evs.length})</button>
-            <button class="seg-btn ${ui.sub === "map" ? "active" : ""}" data-sub="map" type="button">Plano del recinto</button>
+            <button class="seg-btn ${ui.sub === "map" ? "active" : ""}" data-sub="map" type="button">Editor de plano</button>
           </div>
         </div>
         ${ui.sub === "map" ? `
-          <div class="surface stack">
-            <h3>${esc(map.name)}</h3>
-            <div class="stage-bar">Escenario / Pista</div>
-            ${map.mode === "seated" ? map.zones.map(z => `
-              <div class="seat-zone">
-                <div class="row-between small"><strong>${esc(z.name)}</strong><span class="mono">${eur(z.price)}</span></div>
-                <div class="seat-grid" style="grid-template-columns:repeat(${z.cols}, minmax(0,1fr))">
-                  ${map.seats.filter(s => s.zoneId === z.id).map(s => `<button class="seat-btn ${s.status !== "available" ? s.status : ""}" data-edit-seat="${s.id}" type="button">${s.row}${s.num}</button>`).join("")}
-                </div>
+          <div class="split-main">
+            <div class="surface stack">
+              <div class="row-between">
+                <div><h3>${esc(map.name)}</h3><div class="xs muted">${esc(activeVenue.name)} · Aforo ${activeVenue.capacity} · Pulsa asientos para cambiar disponibilidad</div></div>
+                ${org.venues.length > 1 ? `<select class="select" id="orgMapVenueSel" style="width:auto;height:34px;font-size:0.82rem">${org.venues.map(v => `<option value="${v.id}" ${v.id === activeVenue.id ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select>` : ""}
               </div>
-            `).join("") : `<div class="list-clean">${map.zones.map(z => `<div class="list-row"><strong>${esc(z.name)}</strong><span class="mono small">${z.capacity} plazas · ${eur(z.price)}</span></div>`).join("")}</div>`}
+              <div class="stage-bar">Escenario / Pista</div>
+              ${map.mode === "seated" ? map.zones.map(z => `
+                <div class="seat-zone">
+                  <div class="row-between small"><strong>${esc(z.name)}</strong><span class="mono">${eur(z.price)}</span></div>
+                  <div class="seat-grid" style="grid-template-columns:repeat(${z.cols}, minmax(0,1fr))">
+                    ${map.seats.filter(s => s.zoneId === z.id).map(s => `<button class="seat-btn ${s.status !== "available" ? s.status : ""}" data-edit-seat="${s.id}" type="button">${s.row}${s.num}</button>`).join("")}
+                  </div>
+                </div>
+              `).join("") : `<div class="list-clean">${map.zones.map((z, zi) => `<div class="list-row"><div><strong>${esc(z.name)}</strong><div class="xs muted">${z.capacity} plazas</div></div><div class="row" style="gap:8px"><span class="mono small">${eur(z.price)}</span><button class="btn btn-ghost btn-sm" data-zprice="${zi}" type="button">+2 €</button></div></div>`).join("")}</div>`}
+            </div>
+            <form class="surface stack" id="addZoneForm">
+              <h3>Añadir zona al plano</h3>
+              <p class="xs muted">Los planos se guardan por recinto y se reutilizan en futuros eventos.</p>
+              <div class="field"><label for="znName">Nombre de la zona</label><input class="input" id="znName" required placeholder="Ej. Palco VIP / Grada Norte"/></div>
+              <div class="grid-2">
+                <div class="field"><label for="znCap">Plazas</label><input class="input mono" id="znCap" type="number" min="10" value="120"/></div>
+                <div class="field"><label for="znPr">Precio base (€)</label><input class="input mono" id="znPr" type="number" min="1" value="35"/></div>
+              </div>
+              <button class="btn btn-primary" type="submit">Guardar zona en recinto</button>
+            </form>
           </div>
         ` : `
           <div class="split-main">
             <div class="list-clean">
-              ${evs.map(ev => `<div class="list-row"><div><strong>${esc(ev.title)}</strong><div class="xs muted mono">${esc(ev.date)} · ${ev.standard === "ERC-721" ? "Asiento numerado" : "Admisión general / zonas"}</div></div><div class="row">${statusTag(ev.status)}${ev.status === "on_sale" ? `<button class="btn btn-danger btn-sm" data-cancel-ev="${ev.id}" type="button">Cancelar</button>` : ""}</div></div>`).join("")}
+              ${evs.map(ev => `<div class="list-row"><div><strong>${esc(ev.title)}</strong><div class="xs muted mono">${esc(ev.date)} ${esc(ev.time || "")} · ${ev.standard === "ERC-721" ? "Asiento numerado" : "Admisión general / zonas"}</div></div><div class="row">${statusTag(ev.status)}${ev.status === "on_sale" ? `<button class="btn btn-sm" data-postpone-ev="${ev.id}" type="button">Aplazar</button><button class="btn btn-danger btn-sm" data-cancel-ev="${ev.id}" type="button">Cancelar</button>` : ""}</div></div>`).join("")}
             </div>
             <form class="surface stack" id="newEvForm">
-              <h3>Nuevo evento</h3>
-              <div class="field"><label for="neT">Título</label><input class="input" id="neT" required placeholder="Nombre del evento"/></div>
-              <div class="grid-2"><div class="field"><label for="neD">Fecha</label><input class="input mono" id="neD" type="date" value="2027-02-20"/></div><div class="field"><label for="neP">Precio (€)</label><input class="input mono" id="neP" type="number" value="22"/></div></div>
-              <button class="btn btn-primary" type="submit">Publicar</button>
+              <h3>Asistente: nuevo evento</h3>
+              <div class="field"><label for="neT">Título del evento</label><input class="input" id="neT" required placeholder="Ej. Concierto Fin de Gira"/></div>
+              <div class="grid-2">
+                <div class="field"><label for="neCat">Categoría</label><select class="select" id="neCat"><option value="Música">Música</option><option value="Deporte">Deporte</option><option value="Cultura">Cultura</option><option value="Otros">Otros</option></select></div>
+                <div class="field"><label for="neVenue">Recinto</label><select class="select" id="neVenue">${org.venues.map(v => `<option value="${v.id}">${esc(v.name)}</option>`).join("")}</select></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label for="neD">Fecha</label><input class="input mono" id="neD" type="date" value="2027-02-20"/></div>
+                <div class="field"><label for="neTime">Hora</label><input class="input mono" id="neTime" type="time" value="21:00"/></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label for="neTtName">Tipo de entrada</label><input class="input" id="neTtName" value="Pista General"/></div>
+                <div class="field"><label for="neP">Precio (€)</label><input class="input mono" id="neP" type="number" min="0" value="24"/></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label for="neQuota">Cupo total</label><input class="input mono" id="neQuota" type="number" min="10" value="400"/></div>
+                <div class="field"><label for="neLim">Límite / persona</label><input class="input mono" id="neLim" type="number" min="1" max="10" value="6"/></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label for="neVis">Visibilidad</label><select class="select" id="neVis"><option value="public">Pública</option><option value="presale">Preventa Fan+</option><option value="hidden">Oculta con enlace</option></select></div>
+                <div class="field"><label for="neArt">Artista vinculado</label><select class="select" id="neArt"><option value="">Sin artista</option>${state.artists.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select></div>
+              </div>
+              <label class="row small" style="gap:8px"><input type="checkbox" id="neNom"/> Entrada nominal (requiere DNI verificado)</label>
+              <button class="btn btn-primary" type="submit">Publicar evento</button>
             </form>
           </div>
         `}
@@ -4197,14 +4263,27 @@
     } else if (ui.tab === "org-rules") {
       const p = org.defaultPolicy, sim = calcSplit(ui.simNom, ui.simRes, org);
       const mems = state.memberships.filter(m => m.orgId === org.id);
+      const orgAucs = state.auctions.filter(a => a.orgId === org.id);
+      const memWaitlist = state.memWaitlist || [
+        { id: "mw-1", fanId: "fan-3", name: "Pau Vidal", tier: "Explorer", since: "Nov 2026" },
+        { id: "mw-2", fanId: "fan-6", name: "Núria Martí", tier: "Insider", since: "Oct 2026" }
+      ];
       body = `
-        <div class="page-head"><h1>Reventa, simulador y abonos</h1></div>
+        <div class="page-head"><h1>Reventa, subastas y abonos</h1></div>
         <div class="split-main">
-          <div class="list-clean">
-            <label class="list-row"><span>Reventa oficial activa ${tipHtml("Reventa controlada", "Permite a tus fans revender dentro de KROWD respetando tus límites de precio y royalties automáticos.", "left")}</span><input type="checkbox" data-pol="resaleEnabled" ${p.resaleEnabled ? "checked" : ""}/></label>
-            <label class="list-row"><span>Regalo a contactos ${tipHtml("Transferencia sin coste", "Autoriza ceder una entrada gratis a un amigo verificado sin pasar por el mercado secundario.", "left")}</span><input type="checkbox" data-pol="giftEnabled" ${p.giftEnabled ? "checked" : ""}/></label>
-            <label class="list-row"><span>Comisión abusiva por tramos ${tipHtml("Freno anti-especulación", "Si alguien intenta revender por encima del precio nominal, la comisión escala de forma punitiva para que revender no salga rentable.", "left")}</span><input type="checkbox" data-pol="tieredPenalty" ${p.tieredPenalty ? "checked" : ""}/></label>
-            <label class="list-row"><span>Devolución voluntaria al organizer ${tipHtml("Retorno a taquilla", "Opción desactivada por defecto que permite al comprador devolver la entrada al organizador para reasignarla.", "left")}</span><input type="checkbox" data-pol="returnToOrgEnabled" ${p.returnToOrgEnabled ? "checked" : ""}/></label>
+          <div class="surface stack-sm">
+            <h3>Reglas anti-especulación por defecto</h3>
+            <div class="list-clean">
+              <label class="list-row"><span>Reventa oficial activa ${tipHtml("Reventa controlada", "Permite a tus fans revender dentro de KROWD respetando tus límites de precio y royalties automáticos.", "left")}</span><input type="checkbox" data-pol="resaleEnabled" ${p.resaleEnabled ? "checked" : ""}/></label>
+              <label class="list-row"><span>Regalo a contactos ${tipHtml("Transferencia sin coste", "Autoriza ceder una entrada gratis a un amigo verificado sin pasar por el mercado secundario.", "left")}</span><input type="checkbox" data-pol="giftEnabled" ${p.giftEnabled ? "checked" : ""}/></label>
+              <label class="list-row"><span>Comisión abusiva por tramos ${tipHtml("Freno anti-especulación", "Si alguien intenta revender por encima del precio nominal, la comisión escala de forma punitiva.", "left")}</span><input type="checkbox" data-pol="tieredPenalty" ${p.tieredPenalty ? "checked" : ""}/></label>
+              <label class="list-row"><span>Devolución voluntaria al organizer ${tipHtml("Retorno a taquilla", "Permite al comprador devolver la entrada al organizador (85 %) para recolocarla.", "left")}</span><input type="checkbox" data-pol="returnToOrgEnabled" ${p.returnToOrgEnabled ? "checked" : ""}/></label>
+              <label class="list-row"><span>Lista de espera exclusiva (Fan+)</span><input type="checkbox" data-pol="exclusiveListEnabled" ${p.exclusiveListEnabled ? "checked" : ""}/></label>
+            </div>
+            <div class="grid-2" style="padding-top:8px">
+              <div class="field"><label for="polMaxPct">Tope máximo de reventa</label><select class="select" id="polMaxPct"><option value="100" ${(p.maxResalePct || 100) === 100 ? "selected" : ""}>100 % (precio nominal)</option><option value="110" ${p.maxResalePct === 110 ? "selected" : ""}>110 % (+10 %)</option><option value="120" ${p.maxResalePct === 120 ? "selected" : ""}>120 % (+20 %)</option></select></div>
+              <div class="field"><label for="polLockH">Bloqueo antes del evento</label><select class="select" id="polLockH"><option value="12" ${p.lockHoursBefore === 12 ? "selected" : ""}>12 horas antes</option><option value="24" ${(p.lockHoursBefore || 24) === 24 ? "selected" : ""}>24 horas antes</option><option value="48" ${p.lockHoursBefore === 48 ? "selected" : ""}>48 horas antes</option></select></div>
+            </div>
           </div>
           <div class="surface stack">
             <h3>Simulador de reventa</h3>
@@ -4219,14 +4298,165 @@
             </div>
           </div>
         </div>
-        ${mems.length ? `<h3 style="margin:28px 0 8px">Abonos de socio (${mems.length})</h3><div class="list-clean">${mems.map(m => `<div class="list-row"><div><strong>${esc(getFan(m.ownerFanId).name)}</strong> <span class="xs muted mono">${esc(m.id)} · ${esc(m.status)}</span></div><div class="row">${m.status === "active" ? `<button class="btn btn-sm" data-mact="retain" data-mid="${m.id}" type="button">Retirar</button>` : `<button class="btn btn-primary btn-sm" data-mact="restore" data-mid="${m.id}" type="button">Devolver</button>`}<button class="btn btn-danger btn-sm" data-mact="burn" data-mid="${m.id}" type="button">Quemar</button></div></div>`).join("")}</div>` : ""}
+
+        <div class="split-main" style="margin-top:24px">
+          <div class="surface stack-sm">
+            <h3>Subastas activas (${orgAucs.length})</h3>
+            <div class="list-clean">
+              ${orgAucs.map(a => `<div class="list-row"><div><strong>${esc(a.title)}</strong><div class="xs muted">${esc(a.format)} · ${esc(a.currency)} · ${a.bids.length} pujas</div></div><span class="mono small">${a.currency === "EUR" ? eur(a.currentBid ?? a.startPrice) : `${a.currentBid ?? a.startPrice} $KWD`}</span></div>`).join("") || `<p class="xs muted">Aún no has creado subastas.</p>`}
+            </div>
+          </div>
+          <form class="surface stack" id="newAucForm">
+            <h3>Crear nueva subasta</h3>
+            <div class="field"><label for="naTitle">Artículo o experiencia</label><input class="input" id="naTitle" required placeholder="Ej. Acceso backstage + 2 entradas VIP"/></div>
+            <div class="grid-2">
+              <div class="field"><label for="naFmt">Formato</label><select class="select" id="naFmt"><option value="english">Inglesa (ascendente)</option><option value="dutch">Holandesa (descendente)</option><option value="sealed">Sellada (puja oculta)</option></select></div>
+              <div class="field"><label for="naCur">Moneda</label><select class="select" id="naCur"><option value="EUR">Euros (€)</option><option value="KWD">Puntos $KWD</option></select></div>
+            </div>
+            <div class="field"><label for="naPrice">Precio inicial</label><input class="input mono" id="naPrice" type="number" min="1" value="90"/></div>
+            <button class="btn btn-primary" type="submit">Publicar subasta</button>
+          </form>
+        </div>
+
+        <div class="split-main" style="margin-top:24px">
+          <div class="surface stack-sm">
+            <h3>Abonos de socio (${mems.length})</h3>
+            <div class="list-clean">
+              ${mems.map(m => `<div class="list-row"><div><strong>${esc(getFan(m.ownerFanId).name)}</strong> <span class="xs muted mono">${esc(m.id)} · ${esc(m.seatLabel)} · ${esc(m.status)}</span></div><div class="row">${m.status === "active" ? `<button class="btn btn-sm" data-mact="retain" data-mid="${m.id}" type="button">Retirar</button>` : `<button class="btn btn-primary btn-sm" data-mact="restore" data-mid="${m.id}" type="button">Devolver</button>`}<button class="btn btn-danger btn-sm" data-mact="burn" data-mid="${m.id}" type="button">Quemar</button></div></div>`).join("") || `<p class="xs muted">Este recinto aún no tiene abonos emitidos.</p>`}
+            </div>
+            <h4 style="margin-top:14px">Lista de espera de abonos (${memWaitlist.length})</h4>
+            <div class="list-clean">
+              ${memWaitlist.map(w => `<div class="list-row small"><div><strong>${esc(w.name)}</strong> <span class="tag">${esc(w.tier)}</span><div class="xs muted">En espera desde ${esc(w.since)}</div></div><button class="btn btn-primary btn-sm" data-assign-mem="${w.id}" type="button">Asignar abono</button></div>`).join("")}
+            </div>
+          </div>
+          <form class="surface stack" id="newMemForm">
+            <h3>Emitir nuevo abono</h3>
+            <div class="field"><label for="nmName">Nombre del abono</label><input class="input" id="nmName" required value="Abono Temporada 2026-27"/></div>
+            <div class="field"><label for="nmSeat">Localidad fija</label><input class="input" id="nmSeat" required placeholder="Ej. Tribuna Central · Fila C · Asiento 12"/></div>
+            <div class="grid-2">
+              <div class="field"><label for="nmPer">Periodicidad</label><select class="select" id="nmPer"><option value="Anual">Anual (30 d gracia)</option><option value="Mensual">Mensual (7 d gracia)</option></select></div>
+              <div class="field"><label for="nmFee">Cuota (€)</label><input class="input mono" id="nmFee" type="number" min="10" value="195"/></div>
+            </div>
+            <button class="btn btn-primary" type="submit">Emitir abono al socio</button>
+          </form>
+        </div>
+      `;
+    } else if (ui.tab === "org-rewards") {
+      const orgRews = state.rewards.filter(r => r.providerId === org.id || r.providerName === org.name);
+      const orgEvs = state.events.filter(e => e.orgId === org.id);
+      body = `
+        <div class="page-head"><h1>Recompensas, recuerdos y momentos</h1></div>
+        <div class="split-main">
+          <div class="surface stack-sm">
+            <h3>Catálogo activo de ${esc(org.name)} (${orgRews.length})</h3>
+            <div class="list-clean">
+              ${orgRews.map(r => `<div class="list-row"><div><strong>${esc(r.title)}</strong><div class="xs muted">${esc(r.kind || "Recompensa")} · Nivel ${esc(r.minTier)}+ · Quedan ${r.stock}</div></div><span class="mono small">${r.costKwd} $KWD</span></div>`).join("") || `<p class="xs muted">Publica tu primera recompensa para premiar la recurrencia.</p>`}
+            </div>
+          </div>
+          <form class="surface stack" id="orgRewForm">
+            <h3>Publicar recompensa ($KWD)</h3>
+            <div class="field"><label for="orTitle">Título</label><input class="input" id="orTitle" required placeholder="Ej. Acceso rápido sin cola para 2"/></div>
+            <div class="grid-2">
+              <div class="field"><label for="orKind">Tipo</label><select class="select" id="orKind"><option value="Acceso exclusivo">Acceso exclusivo</option><option value="Descuento">Descuento</option><option value="Objeto físico">Objeto físico</option><option value="Experiencia">Experiencia</option><option value="Coleccionable">Coleccionable</option></select></div>
+              <div class="field"><label for="orTier">Nivel mínimo</label><select class="select" id="orTier"><option value="Explorer">Explorer+</option><option value="Fan">Fan+</option><option value="Elite">Elite+</option><option value="Insider">Insider</option></select></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label for="orCost">Coste ($KWD)</label><input class="input mono" id="orCost" type="number" min="10" value="150"/></div>
+              <div class="field"><label for="orStock">Unidades</label><input class="input mono" id="orStock" type="number" min="1" value="30"/></div>
+            </div>
+            <button class="btn btn-primary" type="submit">Publicar en catálogo</button>
+          </form>
+        </div>
+        <form class="surface stack" id="orgColForm" style="margin-top:24px;max-width:760px">
+          <h3>Subir recuerdo de asistencia o momento coleccionable</h3>
+          <p class="xs muted">KROWD guarda la imagen y la entrega automáticamente a los asistentes validados en puerta, sin pasos técnicos.</p>
+          <div class="grid-2">
+            <div class="field"><label for="ocType">Formato</label><select class="select" id="ocType"><option value="poap">Recuerdo de asistencia (para todos los asistentes)</option><option value="moment">Momento edición limitada (sorteo o venta con royalty)</option></select></div>
+            <div class="field"><label for="ocEv">Evento asociado</label><select class="select" id="ocEv">${orgEvs.map(e => `<option value="${e.id}">${esc(e.title)}</option>`).join("")}</select></div>
+          </div>
+          <div class="field"><label for="ocTitle">Título del recuerdo o momento</label><input class="input" id="ocTitle" required placeholder="Ej. Bis acústico en directo · Sala Apolo"/></div>
+          <label class="row small" style="gap:8px"><input type="checkbox" required/> Declaro contar con los derechos de imagen necesarios para publicar este contenido.</label>
+          <button class="btn btn-primary" type="submit" style="width:fit-content">Guardar recuerdo en el evento</button>
+        </form>
+      `;
+    } else if (ui.tab === "org-crm") {
+      const bl = org.blacklist || [{ id: "bl-1", name: "Cuenta bot #8912", reason: "Intento de compra masiva automatizada", date: "2026-11-28" }];
+      const antiSw = org.antiSeatWaste !== false;
+      body = `
+        <div class="page-head"><h1>CRM agregado y seguridad del recinto</h1></div>
+        <div class="kpi-grid">
+          ${kpiCardHtml({ label: "Asistentes únicos", val: "3.420", trend: "+14%", positive: true, icon: mobIconSvg("community"), pts: [22, 26, 30, 34] })}
+          ${kpiCardHtml({ label: "Recurrencia 90d", val: "64%", trend: "+6%", positive: true, icon: mobIconSvg("analytics"), pts: [48, 54, 59, 64] })}
+          ${kpiCardHtml({ label: "Consentimiento marketing", val: "71%", sub: "RGPD revocable", icon: mobIconSvg("plan"), pts: [65, 67, 69, 71] })}
+          ${kpiCardHtml({ label: "Tasa no-show", val: "4,8%", trend: "-2,1%", positive: true, icon: mobIconSvg("rules"), pts: [9, 7, 6, 5] })}
+        </div>
+        <div class="grid-2">
+          <div class="surface stack-sm">
+            <h3>Demografía agregada (sin exponer datos privados)</h3>
+            <div class="list-clean small">
+              <div class="list-row"><span>18 – 24 años</span><strong class="mono">34 %</strong></div>
+              <div class="list-row"><span>25 – 34 años</span><strong class="mono">42 %</strong></div>
+              <div class="list-row"><span>35 – 44 años</span><strong class="mono">17 %</strong></div>
+              <div class="list-row"><span>45+ años</span><strong class="mono">7 %</strong></div>
+              <div class="list-row"><span>Ciudad principal</span><strong>Barcelona (78 %) · Girona (9 %) · Madrid (6 %)</strong></div>
+            </div>
+            <label class="list-row" style="margin-top:10px;border-top:1px solid var(--border);padding-top:12px">
+              <span><strong>Control anti-seat-waste</strong><div class="xs muted">Reduce prioridad en preventas tras 2 ausencias injustificadas seguidas.</div></span>
+              <input type="checkbox" id="orgAntiSw" ${antiSw ? "checked" : ""}/>
+            </label>
+          </div>
+          <div class="surface stack">
+            <h3>Blacklist del recinto (${bl.length})</h3>
+            <p class="xs muted">Las cuentas bloqueadas no pueden comprar entradas ni acceder por puerta en ${esc(org.name)}.</p>
+            <div class="list-clean">
+              ${bl.map(b => `<div class="list-row small"><div><strong>${esc(b.name)}</strong><div class="xs muted">${esc(b.reason)} · ${esc(b.date)}</div></div><button class="btn btn-ghost btn-sm" data-unban="${b.id}" type="button">Quitar</button></div>`).join("") || `<p class="xs muted">Ninguna cuenta bloqueada.</p>`}
+            </div>
+            <form class="stack-sm" id="addBanForm" style="padding-top:8px;border-top:1px solid var(--border)">
+              <div class="grid-2">
+                <input class="input" id="banName" required placeholder="Usuario o correo"/>
+                <input class="input" id="banReason" required placeholder="Motivo (ej. conducta indebida)"/>
+              </div>
+              <button class="btn btn-danger btn-sm" type="submit" style="width:fit-content">Bloquear en este recinto</button>
+            </form>
+          </div>
+        </div>
       `;
     } else if (ui.tab === "org-team") {
+      const orgEvs = state.events.filter(e => e.orgId === org.id);
       body = `
         <div class="page-head"><h1>Equipo y artistas</h1></div>
         <div class="grid-2">
-          <div class="list-clean">${org.team.map(m => `<div class="list-row"><div><strong>${esc(m.name)}</strong><div class="xs muted">${esc(m.email)}</div></div><span class="tag">${esc(m.role)}</span></div>`).join("")}</div>
-          <div class="list-clean">${state.artists.map(a => `<div class="list-row"><div><strong>${esc(a.name)}</strong><div class="xs muted">${a.splits[0].externalPayout ? "Pago externo" : `${a.splits[0].primaryPct}% / ${a.splits[0].secondaryPct}%`}</div></div><span class="tag ${a.splits[0].accepted ? "tag-ok" : "tag-warn"}">${a.splits[0].accepted ? "Aceptado" : "Pendiente"}</span></div>`).join("")}</div>
+          <div class="surface stack">
+            <h3>Miembros del equipo (${org.team.length})</h3>
+            <div class="list-clean">${org.team.map(m => `<div class="list-row"><div><strong>${esc(m.name)}</strong><div class="xs muted">${esc(m.email)}</div></div><span class="tag">${esc(m.role)}</span></div>`).join("")}</div>
+            <form class="stack-sm" id="inviteTeamForm" style="padding-top:10px;border-top:1px solid var(--border)">
+              <div class="small" style="font-weight:700">Invitar miembro</div>
+              <div class="grid-2">
+                <input class="input" id="tmName" required placeholder="Nombre"/>
+                <input class="input" id="tmMail" type="email" required placeholder="correo@recinto.com"/>
+              </div>
+              <div class="row" style="gap:8px">
+                <select class="select" id="tmRole" style="flex:1"><option value="Admin">Admin</option><option value="Finanzas">Finanzas</option><option value="Marketing">Marketing</option><option value="Staff">Staff de puerta</option></select>
+                <button class="btn btn-primary btn-sm" type="submit">Enviar invitación</button>
+              </div>
+            </form>
+          </div>
+          <div class="surface stack">
+            <h3>Artistas y acuerdos de reparto</h3>
+            <div class="list-clean">${state.artists.map(a => `<div class="list-row"><div><strong>${esc(a.name)}</strong><div class="xs muted">${a.splits[0].externalPayout ? "Pago externo" : `${a.splits[0].primaryPct}% primaria · ${a.splits[0].secondaryPct}% secundario`}</div></div><span class="tag ${a.splits[0].accepted ? "tag-ok" : "tag-warn"}">${a.splits[0].accepted ? "Aceptado" : "Pendiente"}</span></div>`).join("")}</div>
+            <form class="stack-sm" id="inviteArtForm" style="padding-top:10px;border-top:1px solid var(--border)">
+              <div class="small" style="font-weight:700">Invitar artista a un evento</div>
+              <div class="grid-2">
+                <select class="select" id="iaArt">${state.artists.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select>
+                <select class="select" id="iaEv">${orgEvs.map(e => `<option value="${e.id}">${esc(e.title)}</option>`).join("")}</select>
+              </div>
+              <div class="grid-2">
+                <input class="input mono" id="iaPrim" type="number" min="0" max="95" value="65" placeholder="% primaria"/>
+                <input class="input mono" id="iaSec" type="number" min="0" max="50" value="10" placeholder="% secundario"/>
+              </div>
+              <button class="btn btn-primary btn-sm" type="submit">Enviar propuesta de reparto</button>
+            </form>
+          </div>
         </div>
       `;
     } else if (ui.tab === "org-comm") {
@@ -5927,12 +6157,319 @@
     if ($("admCsv")) $("admCsv").onclick = () => withButtonLoading($("admCsv"), "Descargando", () => downloadCsv(`krowd-admin-${ui.dateFrom}_${ui.dateTo}.csv`, ["Organizer", "Plan", "GMV", "Fees", "Escrow"], state.organizers.map(o => [o.name, o.plan, o.financials.grossEur, o.financials.feesPaidEur, o.financials.escrowHeldEur])), "end");
     if ($("admJson")) $("admJson").onclick = () => withButtonLoading($("admJson"), "Generando", () => { downloadFile(`krowd-admin.json`, JSON.stringify(state.organizers.map(o => ({ name: o.name, financials: o.financials })), null, 2), "application/json"); toast("JSON descargado."); }, "start");
 
-    if ($("newEvForm")) $("newEvForm").onsubmit = (e) => { e.preventDefault(); const o = getOrg(), v = o.venues[0]; state.events.unshift({ id: `evt-${Date.now()}`, title: $("neT").value, category: "Música", orgId: o.id, venueId: v.id, mapId: v.mapId, artistIds: ["art-1"], date: $("neD").value, time: "21:00", status: "on_sale", description: "Evento publicado.", standard: "ERC-1155", policy: { ...o.defaultPolicy }, ticketTypes: [{ id: `tt-${Date.now()}`, name: "General", price: Number($("neP").value), nominal: false, quota: 300, sold: 0 }] }); save(); toast("Evento publicado."); render(); };
+    const openKybModal = (org) => {
+      const kybDone = org.kybStatus !== "pending";
+      openModal(`
+        <form class="stack" id="kybForm">
+          <div class="row-between">
+            <div>
+              <h3>Verificación de empresa (KYB) y cobros</h3>
+              <p class="xs muted" style="margin-top:2px">Obligatoria para publicar eventos de pago y habilitar liquidaciones automáticas vía Stripe Connect.</p>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="closeKybM" type="button">Cerrar</button>
+          </div>
+          <div class="list-clean small">
+            <div class="list-row"><span>Estado actual</span><span class="status-dot-pill ${kybDone ? "status-dot-ok" : "status-dot-warn"}">${kybDone ? "Verificada" : "Pendiente"}</span></div>
+            <div class="list-row"><span>Nivel de confianza</span><strong>${esc(org.badge)} (${org.reputationScore}/100)</strong></div>
+            <div class="list-row"><span>Cobro anticipado permitido</span><strong class="mono">${org.escrowInstantPct}%</strong></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label for="kybCif">CIF / NIF empresa</label><input class="input mono" id="kybCif" required value="${esc(org.cif || "B64829104")}"/></div>
+            <div class="field"><label for="kybRep">Representante legal</label><input class="input" id="kybRep" required value="${esc(org.legalRep || (org.team[0]?.name || "Dirección General"))}"/></div>
+          </div>
+          <div class="field"><label for="kybIban">Cuenta bancaria de liquidación (IBAN)</label><input class="input mono" id="kybIban" required value="${esc(org.iban || "ES91 2100 0418 4502 0005 1332")}"/></div>
+          <div class="row-between">
+            <span class="xs muted">Bronze: 30% inst. · Silver: 50% inst. · Gold: 100% inst.</span>
+            <button class="btn btn-primary" type="submit">${kybDone ? "Actualizar datos KYB" : "Confirmar verificación KYB"}</button>
+          </div>
+        </form>
+      `);
+      $("closeKybM").onclick = closeModal;
+      $("kybForm").onsubmit = (e) => {
+        e.preventDefault();
+        org.cif = ($("kybCif").value || "").trim();
+        org.legalRep = ($("kybRep").value || "").trim();
+        org.iban = ($("kybIban").value || "").trim();
+        org.kybStatus = "verified";
+        if (org.escrowInstantPct < 30) org.escrowInstantPct = 30;
+        save();
+        closeModal();
+        toast("Verificación KYB y cuenta Stripe Connect actualizadas.");
+        render();
+      };
+    };
+    if ($("openKybBtn")) $("openKybBtn").onclick = () => openKybModal(getOrg());
+    if ($("openKybBannerBtn")) $("openKybBannerBtn").onclick = () => openKybModal(getOrg());
+
+    if ($("newEvForm")) $("newEvForm").onsubmit = (e) => {
+      e.preventDefault();
+      const o = getOrg();
+      const vId = $("neVenue") ? $("neVenue").value : o.venues[0].id;
+      const v = o.venues.find(x => x.id === vId) || o.venues[0];
+      const map = state.seatMaps[v.mapId];
+      const artId = $("neArt") && $("neArt").value ? [$("neArt").value] : [];
+      const price = Math.max(0, Number($("neP").value || 0));
+      const quota = Math.max(10, Number($("neQuota") ? $("neQuota").value : 300));
+      const ttName = ($("neTtName") && $("neTtName").value.trim()) || "General";
+      const nominal = !!($("neNom") && $("neNom").checked);
+      state.events.unshift({
+        id: `evt-${Date.now()}`,
+        title: ($("neT").value || "").trim(),
+        category: $("neCat") ? $("neCat").value : "Música",
+        orgId: o.id,
+        venueId: v.id,
+        mapId: v.mapId,
+        artistIds: artId,
+        date: $("neD").value,
+        time: $("neTime") ? $("neTime").value : "21:00",
+        status: "on_sale",
+        visibility: $("neVis") ? $("neVis").value : "public",
+        maxPerUser: Number($("neLim") ? $("neLim").value : 6),
+        description: `Evento publicado en ${v.name} con política anti-especulación activa.`,
+        image: "./assets/venue-apolo.jpg",
+        standard: map && map.mode === "seated" ? "ERC-721" : "ERC-1155",
+        policy: { ...o.defaultPolicy },
+        ticketTypes: [{ id: `tt-${Date.now()}`, name: ttName, price, nominal, quota, sold: 0 }]
+      });
+      save();
+      toast("Evento publicado y visible en cartelera.");
+      render();
+    };
+    document.querySelectorAll("[data-postpone-ev]").forEach(b => {
+      b.onclick = () => {
+        const ev = getEvent(b.dataset.postponeEv);
+        if (!ev) return;
+        ev.status = "postponed";
+        save();
+        toast(`Evento «${ev.title}» aplazado. Se ha abierto ventana de reembolso de 14 días a compradores.`);
+        render();
+      };
+    });
     document.querySelectorAll("[data-cancel-ev]").forEach(b => { b.onclick = () => { getEvent(b.dataset.cancelEv).status = "cancelled"; save(); toast("Evento cancelado. Reembolso automático disparado."); render(); }; });
-    document.querySelectorAll("[data-edit-seat]").forEach(b => { b.onclick = () => { const s = state.seatMaps[getOrg().venues[0].mapId].seats.find(x => x.id === b.dataset.editSeat); const ord = ["available", "subscriber", "sold"]; s.status = ord[(ord.indexOf(s.status) + 1) % ord.length]; save(); render(); }; });
+    if ($("orgMapVenueSel")) $("orgMapVenueSel").onchange = (e) => { ui.orgVenueId = e.target.value; render(); };
+    document.querySelectorAll("[data-edit-seat]").forEach(b => {
+      b.onclick = () => {
+        const o = getOrg();
+        const activeVenue = o.venues.find(v => v.id === ui.orgVenueId) || o.venues[0];
+        const s = state.seatMaps[activeVenue.mapId]?.seats?.find(x => x.id === b.dataset.editSeat);
+        if (!s) return;
+        const ord = ["available", "subscriber", "sold"];
+        s.status = ord[(ord.indexOf(s.status) + 1) % ord.length];
+        save(); render();
+      };
+    });
+    document.querySelectorAll("[data-zprice]").forEach(b => {
+      b.onclick = () => {
+        const o = getOrg();
+        const activeVenue = o.venues.find(v => v.id === ui.orgVenueId) || o.venues[0];
+        const map = state.seatMaps[activeVenue.mapId];
+        const z = map?.zones?.[Number(b.dataset.zprice)];
+        if (z) { z.price = Number(z.price || 0) + 2; save(); toast(`Precio de «${z.name}» actualizado a ${eur(z.price)}.`); render(); }
+      };
+    });
+    if ($("addZoneForm")) $("addZoneForm").onsubmit = (e) => {
+      e.preventDefault();
+      const o = getOrg();
+      const activeVenue = o.venues.find(v => v.id === ui.orgVenueId) || o.venues[0];
+      const map = state.seatMaps[activeVenue.mapId];
+      const name = ($("znName").value || "").trim();
+      const cap = Math.max(10, Number($("znCap").value || 100));
+      const price = Math.max(1, Number($("znPr").value || 30));
+      if (!map || !name) return;
+      const zid = `z-${Date.now()}`;
+      if (map.mode === "seated") {
+        const cols = Math.min(8, Math.max(4, Math.round(cap / 20)));
+        map.zones.push({ id: zid, name, cols, price, capacity: cap });
+        const rowLetter = String.fromCharCode(65 + map.zones.length);
+        for (let i = 1; i <= cols; i++) {
+          map.seats.push({ id: `${zid}-${rowLetter}${i}`, zoneId: zid, row: rowLetter, num: i, status: "available" });
+        }
+      } else {
+        map.zones.push({ id: zid, name, capacity: cap, price });
+      }
+      activeVenue.capacity = Number(activeVenue.capacity || 0) + cap;
+      save();
+      toast(`Zona «${name}» añadida a ${activeVenue.name}.`);
+      render();
+    };
     document.querySelectorAll("[data-pol]").forEach(cb => { cb.onchange = () => { getOrg().defaultPolicy[cb.dataset.pol] = cb.checked; save(); render(); }; });
+    if ($("polMaxPct")) $("polMaxPct").onchange = (e) => { getOrg().defaultPolicy.maxResalePct = Number(e.target.value); save(); toast(`Tope de reventa fijado al ${e.target.value} %.`); render(); };
+    if ($("polLockH")) $("polLockH").onchange = (e) => { getOrg().defaultPolicy.lockHoursBefore = Number(e.target.value); save(); toast(`Bloqueo de transferencias fijado a ${e.target.value} h antes.`); render(); };
     if ($("sNom")) $("sNom").oninput = (e) => { ui.simNom = Number(e.target.value || 1); render(); };
     if ($("sRes")) $("sRes").oninput = (e) => { ui.simRes = Number(e.target.value || 1); render(); };
+    if ($("newAucForm")) $("newAucForm").onsubmit = (e) => {
+      e.preventDefault();
+      const o = getOrg();
+      const title = ($("naTitle").value || "").trim();
+      const format = $("naFmt").value;
+      const currency = $("naCur").value;
+      const startPrice = Math.max(1, Number($("naPrice").value || 50));
+      state.auctions.unshift({
+        id: `auc-${Date.now()}`,
+        orgId: o.id,
+        eventId: state.events.find(ev => ev.orgId === o.id)?.id || "evt-1",
+        title,
+        format,
+        currency,
+        startPrice,
+        currentBid: format === "dutch" ? startPrice : null,
+        nominalCapEur: currency === "EUR" ? Math.min(startPrice, 120) : 60,
+        endsIn: "48h",
+        eligibleTiers: ["Explorer", "Fan", "Elite", "Insider"],
+        status: "active",
+        bids: []
+      });
+      save();
+      toast(`Subasta «${title}» publicada en el mercado oficial.`);
+      render();
+    };
+    if ($("newMemForm")) $("newMemForm").onsubmit = (e) => {
+      e.preventDefault();
+      const o = getOrg();
+      const seatLabel = ($("nmSeat").value || "").trim();
+      const period = $("nmPer").value;
+      const feeEur = Math.max(10, Number($("nmFee").value || 180));
+      const targetFan = state.fans[0];
+      state.memberships.unshift({
+        id: `MEM-${String(Date.now()).slice(-4)}`,
+        orgId: o.id,
+        venueName: o.venues[0]?.name || o.name,
+        ownerFanId: targetFan.id,
+        name: ($("nmName").value || "Abono Temporada").trim(),
+        seatLabel,
+        period,
+        graceDays: period === "Anual" ? 30 : 7,
+        feeEur,
+        status: "active",
+        seatSharePriceRange: [Math.round(feeEur * 0.08), Math.round(feeEur * 0.22)],
+        nextRenewal: "2027-09-01"
+      });
+      save();
+      toast(`Abono emitido para ${targetFan.name} (${seatLabel}).`);
+      render();
+    };
+    document.querySelectorAll("[data-assign-mem]").forEach(b => {
+      b.onclick = () => {
+        const o = getOrg();
+        if (!state.memWaitlist) {
+          state.memWaitlist = [
+            { id: "mw-1", fanId: "fan-3", name: "Pau Vidal", tier: "Explorer", since: "Nov 2026" },
+            { id: "mw-2", fanId: "fan-6", name: "Núria Martí", tier: "Insider", since: "Oct 2026" }
+          ];
+        }
+        const entry = state.memWaitlist.find(w => w.id === b.dataset.assignMem);
+        if (!entry) return;
+        state.memberships.unshift({
+          id: `MEM-${String(Date.now()).slice(-4)}`,
+          orgId: o.id,
+          venueName: o.venues[0]?.name || o.name,
+          ownerFanId: entry.fanId,
+          name: `Abono Temporada ${o.name}`,
+          seatLabel: "Grada Preferente · Fila D · Asiento 14",
+          period: "Anual",
+          graceDays: 30,
+          feeEur: 195,
+          status: "active",
+          seatSharePriceRange: [15, 35],
+          nextRenewal: "2027-09-01"
+        });
+        state.memWaitlist = state.memWaitlist.filter(w => w.id !== entry.id);
+        save();
+        toast(`Abono asignado a ${entry.name} desde la lista de espera.`);
+        render();
+      };
+    });
+    if ($("orgRewForm")) $("orgRewForm").onsubmit = (e) => {
+      e.preventDefault();
+      const o = getOrg();
+      const title = ($("orTitle").value || "").trim();
+      state.rewards.unshift({
+        id: `rew-${Date.now()}`,
+        providerId: o.id,
+        providerName: o.name,
+        title,
+        kind: $("orKind").value,
+        minTier: $("orTier").value,
+        costKwd: Math.max(10, Number($("orCost").value || 150)),
+        stock: Math.max(1, Number($("orStock").value || 20)),
+        desc: `Ventaja oficial emitida por ${o.name} para miembros verificados.`,
+        img: "./assets/venue-apolo.jpg"
+      });
+      save();
+      toast(`Recompensa «${title}» publicada en el catálogo de fans.`);
+      render();
+    };
+    if ($("orgColForm")) $("orgColForm").onsubmit = (e) => {
+      e.preventDefault();
+      const o = getOrg();
+      const type = $("ocType").value;
+      const ev = getEvent($("ocEv").value);
+      const title = ($("ocTitle").value || "").trim();
+      if (type === "moment") {
+        const f = getFan();
+        f.moments.unshift({
+          id: `mom-${Date.now()}`,
+          title,
+          venue: o.name,
+          edition: "#01 / 25",
+          img: "./assets/crowd-community.jpg"
+        });
+      }
+      save();
+      toast(type === "poap"
+        ? `Recuerdo de asistencia «${title}» vinculado a ${ev ? ev.title : o.name}. Se entregará al validar en puerta.`
+        : `Momento edición limitada «${title}» guardado y listo para sorteo entre asistentes.`);
+      $("ocTitle").value = "";
+    };
+    if ($("orgAntiSw")) $("orgAntiSw").onchange = (e) => {
+      getOrg().antiSeatWaste = e.target.checked;
+      save();
+      toast(e.target.checked ? "Control anti-seat-waste activado." : "Control anti-seat-waste desactivado.");
+    };
+    if ($("addBanForm")) $("addBanForm").onsubmit = (e) => {
+      e.preventDefault();
+      const o = getOrg();
+      if (!o.blacklist) o.blacklist = [{ id: "bl-1", name: "Cuenta bot #8912", reason: "Intento de compra masiva automatizada", date: "2026-11-28" }];
+      const name = ($("banName").value || "").trim();
+      const reason = ($("banReason").value || "").trim();
+      o.blacklist.unshift({ id: `bl-${Date.now()}`, name, reason, date: new Date().toISOString().slice(0, 10) });
+      save();
+      toast(`«${name}» bloqueado en ${o.name}.`);
+      render();
+    };
+    document.querySelectorAll("[data-unban]").forEach(b => {
+      b.onclick = () => {
+        const o = getOrg();
+        if (!o.blacklist) o.blacklist = [{ id: "bl-1", name: "Cuenta bot #8912", reason: "Intento de compra masiva automatizada", date: "2026-11-28" }];
+        o.blacklist = o.blacklist.filter(x => x.id !== b.dataset.unban);
+        save();
+        toast("Cuenta retirada de la blacklist del recinto.");
+        render();
+      };
+    });
+    if ($("inviteTeamForm")) $("inviteTeamForm").onsubmit = (e) => {
+      e.preventDefault();
+      const o = getOrg();
+      const name = ($("tmName").value || "").trim();
+      const email = ($("tmMail").value || "").trim();
+      const role = $("tmRole").value;
+      o.team.push({ name, email, role });
+      save();
+      toast(`Invitación enviada a ${name} (${role}).`);
+      render();
+    };
+    if ($("inviteArtForm")) $("inviteArtForm").onsubmit = (e) => {
+      e.preventDefault();
+      const a = getArtist($("iaArt").value);
+      const evId = $("iaEv").value;
+      const primaryPct = Math.max(0, Math.min(95, Number($("iaPrim").value || 65)));
+      const secondaryPct = Math.max(0, Math.min(50, Number($("iaSec").value || 10)));
+      if (!a) return;
+      a.splits.unshift({ eventId: evId, primaryPct, secondaryPct, accepted: false, externalPayout: false });
+      save();
+      toast(`Propuesta de reparto (${primaryPct}% / ${secondaryPct}%) enviada a ${a.name}.`);
+      render();
+    };
     document.querySelectorAll("[data-mact]").forEach(b => { b.onclick = () => { const m = state.memberships.find(x => x.id === b.dataset.mid); m.status = b.dataset.mact === "retain" ? "retained" : (b.dataset.mact === "restore" ? "active" : "burned"); save(); render(); }; });
     document.querySelectorAll("[data-pplan]").forEach(b => { b.onclick = () => { getOrg().plan = b.dataset.pplan; save(); toast("Plan actualizado."); render(); }; });
 
