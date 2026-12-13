@@ -83,6 +83,7 @@
     evView: "list", // list | calendar | map
     evCalMonth: "2026-12",
     evCalDay: null,
+    evCalMineOnly: false,
     evMapOrgId: null,
     evMapRadius: "all", // all | near
     anActiveView: { organizer: "v-general", admin: "v-general", artist: "v-general" },
@@ -995,172 +996,259 @@
     `;
   }
 
-  function renderEventsCalendarView(list) {
+  function getMyPersonalCalendarItems(fan) {
+    if (!fan) return [];
+    const items = [];
+    const seenKeys = new Set();
+    const myTix = state.tickets.filter(t => t.ownerFanId === fan.id);
+    myTix.forEach(t => {
+      const ev = getEvent(t.eventId);
+      if (!ev) return;
+      const org = getOrg(ev.orgId);
+      const isPast = t.checkedIn || ev.status === "finished";
+      const key = `${ev.date}::${ev.title}`;
+      seenKeys.add(key);
+      items.push({
+        id: ev.id,
+        ticketId: t.id,
+        date: ev.date,
+        time: ev.time || "21:00",
+        title: ev.title,
+        category: ev.category || "Directo",
+        venue: org ? org.name : "KROWD",
+        city: org ? org.city : "Barcelona",
+        seatLabel: t.seatLabel,
+        img: eventImage(ev),
+        kind: isPast ? "attended" : "upcoming",
+        minPrice: Math.min(...ev.ticketTypes.map(x => x.price))
+      });
+    });
+    (fan.poaps || []).forEach(p => {
+      const ev = state.events.find(e => e.title === p.eventTitle);
+      const date = p.date || (ev ? ev.date : "2026-10-18");
+      const key = `${date}::${p.eventTitle}`;
+      if (seenKeys.has(key)) return;
+      seenKeys.add(key);
+      items.push({
+        id: ev ? ev.id : null,
+        ticketId: null,
+        date,
+        time: ev ? (ev.time || "21:00") : "21:00",
+        title: p.eventTitle,
+        category: "Recuerdo verificado",
+        venue: p.venue || "KROWD",
+        city: "Barcelona",
+        seatLabel: "Asistencia validada",
+        img: p.img || (ev ? eventImage(ev) : "./assets/crowd-community.jpg"),
+        kind: "attended",
+        minPrice: null
+      });
+    });
+    return items.sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  function renderEventsCalendarView(list, opts = {}) {
+    const isPersonal = !!opts.personalMode;
+    const isFan = state.sessionRole === "fan";
+    const fan = isFan ? getFan() : null;
+    const mineActive = isPersonal || (isFan && ui.evCalMineOnly);
+    const items = mineActive ? getMyPersonalCalendarItems(fan) : list.map(ev => {
+      const org = getOrg(ev.orgId);
+      return {
+        id: ev.id,
+        ticketId: null,
+        date: ev.date,
+        time: ev.time || "21:00",
+        title: ev.title,
+        category: ev.category,
+        venue: org ? org.name : "",
+        city: org ? org.city : "Barcelona",
+        seatLabel: null,
+        img: eventImage(ev),
+        kind: ev.status === "finished" ? "attended" : "upcoming",
+        status: ev.status,
+        minPrice: Math.min(...ev.ticketTypes.map(t => t.price))
+      };
+    });
+
     const [yr, mo] = (ui.evCalMonth || "2026-12").split("-").map(Number);
     const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
     const dowNames = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
     const firstDow = (new Date(yr, mo - 1, 1).getDay() + 6) % 7;
     const daysInMonth = new Date(yr, mo, 0).getDate();
     const byDate = {};
-    list.forEach(ev => {
-      if (!byDate[ev.date]) byDate[ev.date] = [];
-      byDate[ev.date].push(ev);
+    items.forEach(it => {
+      if (!byDate[it.date]) byDate[it.date] = [];
+      byDate[it.date].push(it);
     });
     const monthPrefix = `${yr}-${String(mo).padStart(2, "0")}`;
-    const monthEvs = list.filter(ev => ev.date.startsWith(monthPrefix)).sort((a, b) => a.date.localeCompare(b.date));
-    const shownEvs = ui.evCalDay ? (byDate[ui.evCalDay] || []) : monthEvs;
+    const monthItems = items.filter(it => it.date.startsWith(monthPrefix)).sort((a, b) => a.date.localeCompare(b.date));
+    const shownItems = ui.evCalDay ? (byDate[ui.evCalDay] || []) : monthItems;
     const grouped = [];
-    shownEvs.forEach(ev => {
-      let g = grouped.find(x => x.date === ev.date);
-      if (!g) { g = { date: ev.date, items: [] }; grouped.push(g); }
-      g.items.push(ev);
+    shownItems.forEach(it => {
+      let g = grouped.find(x => x.date === it.date);
+      if (!g) { g = { date: it.date, items: [] }; grouped.push(g); }
+      g.items.push(it);
     });
-    const monthsWithEvs = [...new Set(list.map(e => e.date.slice(0, 7)))].sort();
+    const monthsWithEvs = [...new Set(items.map(e => e.date.slice(0, 7)))].sort();
+    const nextUp = items.find(it => it.kind === "upcoming");
+    const pastCount = items.filter(it => it.kind === "attended").length;
+    const upCount = items.filter(it => it.kind === "upcoming").length;
+
     let cells = "";
     for (let i = 0; i < firstDow; i++) cells += `<span class="ev-cal-cell empty"></span>`;
     for (let d = 1; d <= daysInMonth; d++) {
       const iso = `${monthPrefix}-${String(d).padStart(2, "0")}`;
       const dayEvs = byDate[iso] || [];
       const isSel = ui.evCalDay === iso;
+      const allPast = dayEvs.length > 0 && dayEvs.every(x => x.kind === "attended");
       cells += `
-        <button class="ev-cal-cell ${dayEvs.length ? "has-ev" : ""} ${isSel ? "selected" : ""}" data-evcal-day="${iso}" type="button" aria-label="${d} de ${monthNames[mo - 1]}${dayEvs.length ? `, ${dayEvs.length} evento(s)` : ""}">
-          ${dayEvs.length ? `<img class="ev-cal-cell-thumb" src="${eventImage(dayEvs[0])}" alt="" aria-hidden="true"/>` : ""}
+        <button class="ev-cal-cell ${dayEvs.length ? "has-ev" : ""} ${allPast ? "is-past" : ""} ${isSel ? "selected" : ""}" data-evcal-day="${iso}" type="button" aria-label="${d} de ${monthNames[mo - 1]}${dayEvs.length ? `, ${dayEvs.length} evento(s)` : ""}">
+          ${dayEvs.length ? `<img class="ev-cal-cell-thumb" src="${dayEvs[0].img}" alt="" aria-hidden="true"/>` : ""}
           <span class="ev-cal-cell-num">${d}</span>
           ${dayEvs.length ? `<span class="ev-cal-cell-dot" aria-hidden="true"></span>` : ""}
         </button>
       `;
     }
     return `
-      <div class="ev-cal-layout sub-stage">
-        <aside class="ev-cal-panel">
-          <div class="ev-cal-head">
-            <button class="icon-btn" data-evcal-nav="-1" type="button" aria-label="Mes anterior">‹</button>
-            <div class="ev-cal-month-title">${monthNames[mo - 1]} ${yr}</div>
-            <button class="icon-btn" data-evcal-nav="1" type="button" aria-label="Mes siguiente">›</button>
-          </div>
-          <div class="ev-cal-dow"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
-          <div class="ev-cal-grid">${cells}</div>
-          <div class="row-between" style="padding-top:8px;border-top:1px solid var(--border)">
-            <span class="xs muted">${monthEvs.length} ${monthEvs.length === 1 ? "fecha" : "fechas"} en ${monthNames[mo - 1].toLowerCase()}</span>
-            ${ui.evCalDay ? `<button class="btn btn-ghost btn-sm" id="evCalClearDay" type="button">Ver todo el mes</button>` : ""}
-          </div>
-          ${monthsWithEvs.length > 1 ? `
-            <div class="row" style="gap:6px">
-              ${monthsWithEvs.map(ym => {
-                const [y2, m2] = ym.split("-").map(Number);
-                return `<button class="btn btn-sm ${ym === monthPrefix ? "btn-primary" : "btn-ghost"}" data-evcal-jump="${ym}" type="button">${monthNames[m2 - 1].slice(0, 3)} ${String(y2).slice(2)}</button>`;
-              }).join("")}
+      <div class="stack sub-stage">
+        ${mineActive ? `
+          <div class="grid-2">
+            <div class="surface row-between" style="padding:16px 20px">
+              <div>
+                <div class="xs mono" style="color:var(--accent)">PRÓXIMO EVENTO</div>
+                <div style="font-weight:700;font-size:1rem;margin-top:2px">${nextUp ? esc(nextUp.title) : "Sin entradas próximas"}</div>
+                <div class="xs muted">${nextUp ? `${esc(nextUp.date)} · ${esc(nextUp.time)} · ${esc(nextUp.venue)}` : "Explora la cartelera para tu próxima cita."}</div>
+              </div>
+              ${nextUp && nextUp.ticketId ? `<button class="btn btn-primary btn-sm" data-open-qr="${nextUp.ticketId}" type="button">Ver QR</button>` : ""}
             </div>
-          ` : ""}
-        </aside>
-        <div class="ev-cal-agenda">
-          <div class="row-between">
-            <div>
-              <h3>${ui.evCalDay ? `Agenda del ${ui.evCalDay}` : `Próximas citas en ${monthNames[mo - 1]}`}</h3>
-              <p class="xs muted" style="margin-top:2px">Pulsa cualquier fecha en el calendario o abre directamente un evento.</p>
-            </div>
-            <span class="tag">${shownEvs.length} ${shownEvs.length === 1 ? "evento" : "eventos"}</span>
-          </div>
-          ${grouped.length ? grouped.map(g => {
-            const dt = new Date(`${g.date}T12:00:00`);
-            const dayNum = String(dt.getDate()).padStart(2, "0");
-            const dow = dowNames[dt.getDay()];
-            return `
-              <div class="ev-agenda-day">
-                <div class="ev-agenda-date">
-                  <span class="ev-agenda-num">${dayNum}</span>
-                  <span class="ev-agenda-dow">${dow}</span>
-                </div>
-                <div class="ev-agenda-cards">
-                  ${g.items.map(ev => {
-                    const org = getOrg(ev.orgId);
-                    const minP = Math.min(...ev.ticketTypes.map(t => t.price));
-                    return `
-                      <button class="ev-agenda-row" data-open-ev="${ev.id}" type="button">
-                        <div class="row" style="gap:12px;flex-wrap:nowrap;min-width:0">
-                          <img class="ev-agenda-thumb" src="${eventImage(ev)}" alt="${esc(ev.title)}" loading="lazy"/>
-                          <div style="min-width:0">
-                            <div class="xs mono muted">${esc(ev.time || "21:00")} · ${esc(ev.category)}</div>
-                            <div style="font-weight:700;font-size:0.96rem;margin-top:2px">${esc(ev.title)}</div>
-                            <div class="xs muted">${esc(org ? org.name : "")} · ${esc(org ? org.city : "Barcelona")}</div>
-                          </div>
-                        </div>
-                        <div class="row" style="gap:10px;flex-shrink:0">
-                          ${statusTag(ev.status)}
-                          <span class="mono small" style="font-weight:700">Desde ${eur(minP)}</span>
-                        </div>
-                      </button>
-                    `;
-                  }).join("")}
+            <div class="surface row-between" style="padding:16px 20px">
+              <div>
+                <div class="xs mono muted">TU HISTORIAL EN KROWD</div>
+                <div style="font-weight:700;font-size:1rem;margin-top:2px">${upCount} ${upCount === 1 ? "próximo" : "próximos"} · ${pastCount} ${pastCount === 1 ? "asistido" : "asistidos"}</div>
+                <div class="ev-cal-legend" style="margin-top:4px">
+                  <span><i class="ev-cal-legend-dot" style="background:var(--accent)"></i>Próximo</span>
+                  <span><i class="ev-cal-legend-dot" style="background:var(--ok)"></i>Asistido</span>
                 </div>
               </div>
-            `;
-          }).join("") : `
-            <div class="surface stack-sm" style="text-align:center;padding:36px 20px">
-              <strong>Sin eventos en ${ui.evCalDay ? ui.evCalDay : monthNames[mo - 1]}</strong>
-              <p class="small muted">Prueba otro día o salta a un mes con programación activa.</p>
-              ${monthsWithEvs.length ? `<div style="margin-top:6px"><button class="btn btn-primary btn-sm" data-evcal-jump="${monthsWithEvs[0]}" type="button">Ir a ${monthNames[Number(monthsWithEvs[0].split("-")[1]) - 1]}</button></div>` : ""}
             </div>
-          `}
+          </div>
+        ` : ""}
+        <div class="ev-cal-layout">
+          <aside class="ev-cal-panel">
+            <div class="ev-cal-head">
+              <button class="icon-btn" data-evcal-nav="-1" type="button" aria-label="Mes anterior">‹</button>
+              <div class="ev-cal-month-title">${monthNames[mo - 1]} ${yr}</div>
+              <button class="icon-btn" data-evcal-nav="1" type="button" aria-label="Mes siguiente">›</button>
+            </div>
+            <div class="ev-cal-dow"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+            <div class="ev-cal-grid">${cells}</div>
+            <div class="row-between" style="padding-top:8px;border-top:1px solid var(--border)">
+              <span class="xs muted">${monthItems.length} ${monthItems.length === 1 ? "cita" : "citas"} en ${monthNames[mo - 1].toLowerCase()}</span>
+              ${ui.evCalDay ? `<button class="btn btn-ghost btn-sm" id="evCalClearDay" type="button">Ver todo el mes</button>` : ""}
+            </div>
+            ${!isPersonal && isFan ? `
+              <label class="row small" style="gap:8px;padding-top:6px;border-top:1px solid var(--border);cursor:pointer">
+                <input type="checkbox" id="evCalMineToggle" ${ui.evCalMineOnly ? "checked" : ""}/>
+                <span><strong>Solo mis eventos</strong> (comprados y asistidos)</span>
+              </label>
+            ` : ""}
+            ${monthsWithEvs.length > 0 ? `
+              <div class="row" style="gap:6px">
+                ${monthsWithEvs.map(ym => {
+                  const [y2, m2] = ym.split("-").map(Number);
+                  return `<button class="btn btn-sm ${ym === monthPrefix ? "btn-primary" : "btn-ghost"}" data-evcal-jump="${ym}" type="button">${monthNames[m2 - 1].slice(0, 3)} ${String(y2).slice(2)}</button>`;
+                }).join("")}
+              </div>
+            ` : ""}
+          </aside>
+          <div class="ev-cal-agenda">
+            <div class="row-between">
+              <div>
+                <h3>${ui.evCalDay ? `Agenda del ${ui.evCalDay}` : (mineActive ? `Tus eventos en ${monthNames[mo - 1]}` : `Próximas citas en ${monthNames[mo - 1]}`)}</h3>
+                <p class="xs muted" style="margin-top:2px">${mineActive ? "Tus entradas compradas y conciertos o partidos a los que ya has asistido." : "Pulsa cualquier fecha en el calendario o abre directamente un evento."}</p>
+              </div>
+              <span class="tag">${shownItems.length} ${shownItems.length === 1 ? "evento" : "eventos"}</span>
+            </div>
+            ${grouped.length ? grouped.map(g => {
+              const dt = new Date(`${g.date}T12:00:00`);
+              const dayNum = String(dt.getDate()).padStart(2, "0");
+              const dow = dowNames[dt.getDay()];
+              return `
+                <div class="ev-agenda-day">
+                  <div class="ev-agenda-date">
+                    <span class="ev-agenda-num">${dayNum}</span>
+                    <span class="ev-agenda-dow">${dow}</span>
+                  </div>
+                  <div class="ev-agenda-cards">
+                    ${g.items.map(it => `
+                      <div class="ev-agenda-row" ${it.id ? `data-open-ev="${it.id}"` : ""} role="button" tabindex="0">
+                        <div class="row" style="gap:12px;flex-wrap:nowrap;min-width:0">
+                          <img class="ev-agenda-thumb" src="${it.img}" alt="${esc(it.title)}" loading="lazy"/>
+                          <div style="min-width:0">
+                            <div class="xs mono muted">${esc(it.time)} · ${esc(it.category)}</div>
+                            <div style="font-weight:700;font-size:0.96rem;margin-top:2px">${esc(it.title)}</div>
+                            <div class="xs muted">${esc(it.venue)} · ${esc(it.seatLabel || it.city)}</div>
+                          </div>
+                        </div>
+                        <div class="row" style="gap:8px;flex-shrink:0">
+                          ${mineActive
+                            ? (it.kind === "attended"
+                              ? `<span class="status-dot-pill status-dot-ok">Asistido</span>`
+                              : (it.ticketId ? `<button class="btn btn-primary btn-sm" data-open-qr="${it.ticketId}" type="button">Ver QR</button>` : `<span class="tag tag-accent">Próximo</span>`))
+                            : `${statusTag(it.status)}<span class="mono small" style="font-weight:700">Desde ${eur(it.minPrice)}</span>`}
+                        </div>
+                      </div>
+                    `).join("")}
+                  </div>
+                </div>
+              `;
+            }).join("") : `
+              <div class="surface stack-sm" style="text-align:center;padding:36px 20px">
+                <strong>Sin eventos en ${ui.evCalDay ? ui.evCalDay : monthNames[mo - 1]}</strong>
+                <p class="small muted">Prueba otro día o salta a un mes con citas registradas.</p>
+                ${monthsWithEvs.length ? `<div style="margin-top:6px"><button class="btn btn-primary btn-sm" data-evcal-jump="${monthsWithEvs[0]}" type="button">Ir a ${monthNames[Number(monthsWithEvs[0].split("-")[1]) - 1]}</button></div>` : ""}
+              </div>
+            `}
+          </div>
         </div>
       </div>
     `;
   }
 
-  function renderEventsMapView(list) {
+  function getMapVenuePins(list) {
     const coords = {
-      "org-1": { x: 35, y: 65, distKm: 1.1, hood: "Poble-sec · Paral·lel" },
-      "org-2": { x: 52, y: 36, distKm: 1.8, hood: "Vila de Gràcia" },
-      "org-3": { x: 22, y: 77, distKm: 2.3, hood: "Montjuïc" }
+      "org-1": { lat: 41.3745, lng: 2.1695, distKm: 1.1, hood: "Poble-sec · Paral·lel" },
+      "org-2": { lat: 41.4036, lng: 2.1565, distKm: 1.8, hood: "Vila de Gràcia" },
+      "org-3": { lat: 41.3714, lng: 2.1575, distKm: 2.3, hood: "Montjuïc" }
     };
     const orgIds = [...new Set(list.map(e => e.orgId))];
     let pins = orgIds.map((oid, idx) => {
       const o = getOrg(oid);
       const evs = list.filter(e => e.orgId === oid);
-      const c = coords[oid] || { x: 64 + (idx % 3) * 10, y: 42 + (idx % 2) * 18, distKm: 2.6, hood: o?.city || "Barcelona" };
+      const c = coords[oid] || { lat: 41.39 + idx * 0.008, lng: 2.18 + idx * 0.008, distKm: 2.4, hood: o?.city || "Barcelona" };
       const minP = Math.min(...evs.flatMap(e => e.ticketTypes.map(t => t.price)));
       return { org: o, evs, minP, ...c };
     });
     if (ui.evMapRadius === "near") pins = pins.filter(p => p.distKm <= 2.0);
+    return { pins, totalOrgs: orgIds.length };
+  }
+
+  function renderEventsMapView(list) {
+    const { pins, totalOrgs } = getMapVenuePins(list);
     const activePin = pins.find(p => p.org.id === ui.evMapOrgId) || pins[0];
+    window.__krowdMapPayload = { pins, activeOrgId: activePin ? activePin.org.id : null };
     return `
       <div class="ev-map-layout sub-stage">
         <div class="k-city-map-card" role="region" aria-label="Mapa interactivo de eventos en Barcelona">
-          <svg class="k-city-map-svg" viewBox="0 0 800 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <defs>
-              <pattern id="eixampleGrid" width="36" height="36" patternUnits="userSpaceOnUse">
-                <path d="M 36 0 L 0 0 0 36" fill="none" stroke="currentColor" stroke-opacity="0.08" stroke-width="1"/>
-              </pattern>
-            </defs>
-            <rect width="800" height="520" fill="url(#eixampleGrid)"/>
-            <path d="M 560 520 C 620 430, 690 360, 800 265 L 800 520 Z" fill="var(--secondary-deep)" fill-opacity="0.14"/>
-            <ellipse cx="165" cy="405" rx="130" ry="72" fill="var(--accent)" fill-opacity="0.09"/>
-            <path d="M 0 185 L 800 270" stroke="var(--accent)" stroke-opacity="0.18" stroke-width="3"/>
-            <path d="M 110 345 L 430 340 L 605 245" stroke="currentColor" stroke-opacity="0.12" stroke-width="2" fill="none"/>
-            <text x="382" y="102" font-family="JetBrains Mono, monospace" font-size="11" fill="currentColor" fill-opacity="0.38">GRÀCIA</text>
-            <text x="395" y="218" font-family="JetBrains Mono, monospace" font-size="11" fill="currentColor" fill-opacity="0.34">EIXAMPLE</text>
-            <text x="240" y="325" font-family="JetBrains Mono, monospace" font-size="11" fill="currentColor" fill-opacity="0.34">POBLE-SEC</text>
-            <text x="115" y="425" font-family="JetBrains Mono, monospace" font-size="11" fill="currentColor" fill-opacity="0.34">MONTJUÏC</text>
-            <text x="615" y="215" font-family="JetBrains Mono, monospace" font-size="11" fill="currentColor" fill-opacity="0.34">POBLENOU</text>
-            <text x="650" y="455" font-family="JetBrains Mono, monospace" font-size="11" fill="var(--secondary-deep)" fill-opacity="0.55">MEDITERRÁNEO</text>
-          </svg>
+          <div id="krowdLeafletMap" class="k-leaflet-map"></div>
           <div class="k-map-top-bar">
             <div class="row" style="gap:6px">
-              <button class="k-map-chip ${ui.evMapRadius === "all" ? "active" : ""}" data-map-rad="all" type="button">Toda Barcelona (${orgIds.length})</button>
+              <button class="k-map-chip ${ui.evMapRadius === "all" ? "active" : ""}" data-map-rad="all" type="button">Toda Barcelona (${totalOrgs})</button>
               <button class="k-map-chip ${ui.evMapRadius === "near" ? "active" : ""}" data-map-rad="near" type="button">Cerca de ti (&lt; 2 km)</button>
             </div>
-            <span class="k-map-chip" style="cursor:default">Barcelona · ${list.length} eventos</span>
+            <button class="k-map-chip" id="mapRecenterBtn" type="button">Centrar mapa</button>
           </div>
-          <div class="k-map-me-dot">
-            <span class="k-map-me-pulse"></span>
-            <span class="k-map-me-lbl">Tú · Pl. Catalunya</span>
-          </div>
-          ${pins.map(p => `
-            <button class="k-map-pin ${activePin && activePin.org.id === p.org.id ? "active" : ""}" data-map-org="${p.org.id}" style="left:${p.x}%;top:${p.y}%" type="button">
-              <img class="k-map-pin-thumb" src="${orgImage(p.org)}" alt=""/>
-              <span>${eur(p.minP)} · ${p.evs.length} ev.</span>
-            </button>
-          `).join("")}
         </div>
         <aside class="k-map-drawer">
           ${activePin ? `
@@ -2665,12 +2753,13 @@
           <p class="small secondary" style="margin-top:4px">Tus pases digitales con código dinámico anti-duplicado, listos incluso sin cobertura.</p>
         </div>
         <div class="seg-tabs">
-          <button class="seg-btn ${ui.sub !== "mems" ? "active" : ""}" data-sub="tix" type="button">Entradas (${myTix.length})</button>
+          <button class="seg-btn ${ui.sub !== "mems" && ui.sub !== "cal" ? "active" : ""}" data-sub="tix" type="button">Entradas (${myTix.length})</button>
           <button class="seg-btn ${ui.sub === "mems" ? "active" : ""}" data-sub="mems" type="button">Abonos (${myMems.length})</button>
+          <button class="seg-btn ${ui.sub === "cal" ? "active" : ""}" data-sub="cal" type="button">Mi calendario</button>
         </div>
       </div>
 
-      ${ui.sub === "mems" ? `
+      ${ui.sub === "cal" ? renderEventsCalendarView([], { personalMode: true }) : ui.sub === "mems" ? `
         <div class="stack sub-stage">
           ${myMems.map(m => {
             const org = getOrg(m.orgId);
@@ -5997,8 +6086,68 @@
     document.querySelectorAll("[data-evcal-jump]").forEach(b => { b.onclick = () => { ui.evCalMonth = b.dataset.evcalJump; ui.evCalDay = null; render(); }; });
     document.querySelectorAll("[data-evcal-day]").forEach(b => { b.onclick = () => { ui.evCalDay = ui.evCalDay === b.dataset.evcalDay ? null : b.dataset.evcalDay; render(); }; });
     if ($("evCalClearDay")) $("evCalClearDay").onclick = () => { ui.evCalDay = null; render(); };
+    if ($("evCalMineToggle")) $("evCalMineToggle").onchange = (e) => { ui.evCalMineOnly = e.target.checked; ui.evCalDay = null; render(); };
     document.querySelectorAll("[data-map-org]").forEach(b => { b.onclick = () => { ui.evMapOrgId = b.dataset.mapOrg; render(); }; });
     document.querySelectorAll("[data-map-rad]").forEach(b => { b.onclick = () => { ui.evMapRadius = b.dataset.mapRad; render(); }; });
+
+    // Real Interactive Leaflet Map (zoom, pan, pinch, CARTO Voyager Light / Dark Matter tiles)
+    const mapEl = $("krowdLeafletMap");
+    if (window.__krowdMap) {
+      try { window.__krowdMap.remove(); } catch (e) {}
+      window.__krowdMap = null;
+    }
+    if (mapEl && window.L && window.__krowdMapPayload) {
+      const { pins, activeOrgId } = window.__krowdMapPayload;
+      const isDark = currentTheme === "dark";
+      const map = window.L.map(mapEl, {
+        center: [41.3855, 2.165],
+        zoom: 13,
+        zoomControl: true,
+        scrollWheelZoom: true
+      });
+      window.__krowdMap = map;
+      window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+      }).addTo(map);
+
+      // User location marker (Pl. Catalunya)
+      const meIcon = window.L.divIcon({
+        className: "k-leaflet-me-wrap",
+        html: `<div class="k-map-me-dot"><span class="k-map-me-pulse"></span><span class="k-map-me-lbl">Tú · Pl. Catalunya</span></div>`,
+        iconSize: [120, 40],
+        iconAnchor: [60, 20]
+      });
+      window.L.marker([41.3870, 2.1700], { icon: meIcon, interactive: false }).addTo(map);
+
+      // Venue interactive pins
+      const boundsPts = [[41.3870, 2.1700]];
+      pins.forEach(p => {
+        boundsPts.push([p.lat, p.lng]);
+        const isAct = p.org.id === activeOrgId;
+        const pinIcon = window.L.divIcon({
+          className: "k-leaflet-pin-wrap",
+          html: `<div class="k-map-pin ${isAct ? "active" : ""}"><img class="k-map-pin-thumb" src="${orgImage(p.org)}" alt=""/><span>${eur(p.minP)} · ${p.evs.length} ev.</span></div>`,
+          iconSize: [150, 42],
+          iconAnchor: [0, 0]
+        });
+        const mk = window.L.marker([p.lat, p.lng], { icon: pinIcon, zIndexOffset: isAct ? 600 : 100 }).addTo(map);
+        mk.on("click", () => {
+          ui.evMapOrgId = p.org.id;
+          render();
+        });
+      });
+
+      if (boundsPts.length > 1) {
+        map.fitBounds(boundsPts, { padding: [70, 56], maxZoom: 14 });
+      }
+      if ($("mapRecenterBtn")) {
+        $("mapRecenterBtn").onclick = () => {
+          if (boundsPts.length > 1) map.fitBounds(boundsPts, { padding: [70, 56], maxZoom: 14, animate: true });
+          else map.setView([41.3855, 2.165], 13, { animate: true });
+        };
+      }
+    }
     if ($("evSearch")) $("evSearch").oninput = (e) => { ui.search = e.target.value; render(); $("evSearch")?.focus(); };
 
     if ($("notifBtn")) $("notifBtn").onclick = (e) => { e.stopPropagation(); ui.notifOpen = !ui.notifOpen; ui.userMenuOpen = false; render(); };
@@ -6147,7 +6296,7 @@
       save(); toast("Momento añadido a tu perfil."); ui.momentId = null; render();
     };
 
-    document.querySelectorAll("[data-open-qr]").forEach(b => { b.onclick = () => openDoorPassModal(b.dataset.openQr); });
+    document.querySelectorAll("[data-open-qr]").forEach(b => { b.onclick = (e) => { e.stopPropagation(); openDoorPassModal(b.dataset.openQr); }; });
     document.querySelectorAll("[data-unresale]").forEach(b => {
       b.onclick = () => {
         const t = state.tickets.find(x => x.id === b.dataset.unresale);
