@@ -1234,6 +1234,39 @@
     return { pins, totalOrgs: orgIds.length };
   }
 
+  function renderMapDrawerInner(activePin) {
+    if (!activePin) return `<p class="small muted">No hay recintos en este radio con los filtros actuales.</p>`;
+    return `
+      <div class="row" style="gap:12px;flex-wrap:nowrap">
+        <img class="avatar avatar-lg" src="${orgImage(activePin.org)}" alt="${esc(activePin.org.name)}" style="border-radius:14px"/>
+        <div style="min-width:0">
+          <div class="xs mono" style="color:var(--accent)">A ${String(activePin.distKm).replace(".", ",")} km de ti · ${esc(activePin.hood)}</div>
+          <h3 class="name-with-badge" style="margin-top:2px">${esc(activePin.org.name)} ${tierBadgeHtml(activePin.org.badge, { size: "sm", score: activePin.org.reputationScore })}</h3>
+          <div class="xs muted">${esc(activePin.org.category)} · ${activePin.evs.length} ${activePin.evs.length === 1 ? "evento" : "eventos"} activos</div>
+        </div>
+      </div>
+      <div class="stack-sm" style="margin-top:4px">
+        ${activePin.evs.map(ev => {
+          const minP = Math.min(...ev.ticketTypes.map(t => t.price));
+          return `
+            <button class="ev-agenda-row" data-open-ev="${ev.id}" type="button">
+              <div class="row" style="gap:10px;flex-wrap:nowrap;min-width:0">
+                <img class="ev-agenda-thumb" src="${eventImage(ev)}" alt="${esc(ev.title)}" style="width:48px;height:48px"/>
+                <div style="min-width:0">
+                  <div class="xs mono muted">${esc(ev.date)} · ${esc(ev.time || "21:00")}</div>
+                  <div style="font-weight:700;font-size:0.9rem;color:var(--ink-primary)">${esc(ev.title)}</div>
+                  <div class="xs mono" style="color:var(--accent);font-weight:600">Desde ${eur(minP)}</div>
+                </div>
+              </div>
+              ${statusTag(ev.status)}
+            </button>
+          `;
+        }).join("")}
+      </div>
+      <button class="btn btn-sm" data-open-org="${activePin.org.id}" type="button" style="margin-top:auto">Ver ficha completa del recinto</button>
+    `;
+  }
+
   function renderEventsMapView(list) {
     const { pins, totalOrgs } = getMapVenuePins(list);
     const activePin = pins.find(p => p.org.id === ui.evMapOrgId) || pins[0];
@@ -1250,36 +1283,8 @@
             <button class="k-map-chip" id="mapRecenterBtn" type="button">Centrar mapa</button>
           </div>
         </div>
-        <aside class="k-map-drawer">
-          ${activePin ? `
-            <div class="row" style="gap:12px;flex-wrap:nowrap">
-              <img class="avatar avatar-lg" src="${orgImage(activePin.org)}" alt="${esc(activePin.org.name)}" style="border-radius:14px"/>
-              <div style="min-width:0">
-                <div class="xs mono" style="color:var(--accent)">A ${String(activePin.distKm).replace(".", ",")} km de ti · ${esc(activePin.hood)}</div>
-                <h3 class="name-with-badge" style="margin-top:2px">${esc(activePin.org.name)} ${tierBadgeHtml(activePin.org.badge, { size: "sm", score: activePin.org.reputationScore })}</h3>
-                <div class="xs muted">${esc(activePin.org.category)} · ${activePin.evs.length} ${activePin.evs.length === 1 ? "evento" : "eventos"} activos</div>
-              </div>
-            </div>
-            <div class="stack-sm" style="margin-top:4px">
-              ${activePin.evs.map(ev => {
-                const minP = Math.min(...ev.ticketTypes.map(t => t.price));
-                return `
-                  <button class="ev-agenda-row" data-open-ev="${ev.id}" type="button">
-                    <div class="row" style="gap:10px;flex-wrap:nowrap;min-width:0">
-                      <img class="ev-agenda-thumb" src="${eventImage(ev)}" alt="${esc(ev.title)}" style="width:48px;height:48px"/>
-                      <div style="min-width:0">
-                        <div class="xs mono muted">${esc(ev.date)} · ${esc(ev.time || "21:00")}</div>
-                        <div style="font-weight:700;font-size:0.9rem">${esc(ev.title)}</div>
-                        <div class="xs mono" style="color:var(--accent);font-weight:600">Desde ${eur(minP)}</div>
-                      </div>
-                    </div>
-                    ${statusTag(ev.status)}
-                  </button>
-                `;
-              }).join("")}
-            </div>
-            <button class="btn btn-sm" data-open-org="${activePin.org.id}" type="button" style="margin-top:auto">Ver ficha completa del recinto</button>
-          ` : `<p class="small muted">No hay recintos en este radio con los filtros actuales.</p>`}
+        <aside class="k-map-drawer" id="kMapDrawer">
+          ${renderMapDrawerInner(activePin)}
         </aside>
       </div>
     `;
@@ -6090,7 +6095,7 @@
     document.querySelectorAll("[data-map-org]").forEach(b => { b.onclick = () => { ui.evMapOrgId = b.dataset.mapOrg; render(); }; });
     document.querySelectorAll("[data-map-rad]").forEach(b => { b.onclick = () => { ui.evMapRadius = b.dataset.mapRad; render(); }; });
 
-    // Real Interactive Leaflet Map (zoom, pan, pinch, CARTO Voyager Light / Dark Matter tiles)
+    // Clean POI-Free Interactive Leaflet Map (Esri Light/Dark Gray Canvas + smooth in-place flyTo)
     const mapEl = $("krowdLeafletMap");
     if (window.__krowdMap) {
       try { window.__krowdMap.remove(); } catch (e) {}
@@ -6102,14 +6107,25 @@
       const map = window.L.map(mapEl, {
         center: [41.3855, 2.165],
         zoom: 13,
+        minZoom: 11,
+        maxZoom: 16,
         zoomControl: true,
-        scrollWheelZoom: true
+        scrollWheelZoom: true,
+        zoomAnimation: true,
+        fadeAnimation: true,
+        markerZoomAnimation: true,
+        inertia: true,
+        inertiaDeceleration: 2400
       });
       window.__krowdMap = map;
-      window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: "&copy; OpenStreetMap contributors"
-      }).addTo(map);
+      const baseLayer = isDark
+        ? "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+        : "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}";
+      const refLayer = isDark
+        ? "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
+        : "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}";
+      window.L.tileLayer(baseLayer, { maxZoom: 16, attribution: "&copy; Esri" }).addTo(map);
+      window.L.tileLayer(refLayer, { maxZoom: 16, pane: "overlayPane" }).addTo(map);
 
       // User location marker (Pl. Catalunya)
       const meIcon = window.L.divIcon({
@@ -6120,31 +6136,49 @@
       });
       window.L.marker([41.3870, 2.1700], { icon: meIcon, interactive: false }).addTo(map);
 
-      // Venue interactive pins
+      // Venue interactive pins (in-place update + smooth flyTo, zero map reload)
       const boundsPts = [[41.3870, 2.1700]];
+      const markerRefs = [];
+      const bindDrawerLinks = () => {
+        const drawer = $("kMapDrawer");
+        if (!drawer) return;
+        drawer.querySelectorAll("[data-open-ev]").forEach(b => { b.onclick = () => { ui.eventId = b.dataset.openEv; ui.orgPublicId = null; window.scrollTo(0, 0); render(); }; });
+        drawer.querySelectorAll("[data-open-org]").forEach(b => { b.onclick = () => { ui.orgPublicId = b.dataset.openOrg; ui.eventId = null; window.scrollTo(0, 0); render(); }; });
+      };
       pins.forEach(p => {
         boundsPts.push([p.lat, p.lng]);
         const isAct = p.org.id === activeOrgId;
         const pinIcon = window.L.divIcon({
           className: "k-leaflet-pin-wrap",
-          html: `<div class="k-map-pin ${isAct ? "active" : ""}"><img class="k-map-pin-thumb" src="${orgImage(p.org)}" alt=""/><span>${eur(p.minP)} · ${p.evs.length} ev.</span></div>`,
+          html: `<div class="k-map-pin ${isAct ? "active" : ""}" data-pin-oid="${p.org.id}"><img class="k-map-pin-thumb" src="${orgImage(p.org)}" alt=""/><span>${eur(p.minP)} · ${p.evs.length} ev.</span></div>`,
           iconSize: [150, 42],
           iconAnchor: [0, 0]
         });
         const mk = window.L.marker([p.lat, p.lng], { icon: pinIcon, zIndexOffset: isAct ? 600 : 100 }).addTo(map);
+        markerRefs.push({ oid: p.org.id, mk, pin: p });
         mk.on("click", () => {
           ui.evMapOrgId = p.org.id;
-          render();
+          markerRefs.forEach(r => {
+            const el = r.mk.getElement()?.querySelector(".k-map-pin");
+            if (el) el.classList.toggle("active", r.oid === p.org.id);
+            r.mk.setZIndexOffset(r.oid === p.org.id ? 600 : 100);
+          });
+          const drawer = $("kMapDrawer");
+          if (drawer) {
+            drawer.innerHTML = renderMapDrawerInner(p);
+            bindDrawerLinks();
+          }
+          map.flyTo([p.lat, p.lng], Math.max(map.getZoom(), 14), { duration: 0.65, easeLinearity: 0.25 });
         });
       });
 
       if (boundsPts.length > 1) {
-        map.fitBounds(boundsPts, { padding: [70, 56], maxZoom: 14 });
+        map.fitBounds(boundsPts, { padding: [70, 56], maxZoom: 14, animate: false });
       }
       if ($("mapRecenterBtn")) {
         $("mapRecenterBtn").onclick = () => {
-          if (boundsPts.length > 1) map.fitBounds(boundsPts, { padding: [70, 56], maxZoom: 14, animate: true });
-          else map.setView([41.3855, 2.165], 13, { animate: true });
+          if (boundsPts.length > 1) map.flyToBounds(boundsPts, { padding: [70, 56], maxZoom: 14, duration: 0.65 });
+          else map.flyTo([41.3855, 2.165], 13, { duration: 0.65 });
         };
       }
     }
