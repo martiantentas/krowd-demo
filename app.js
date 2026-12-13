@@ -80,6 +80,11 @@
     anSnapshotScope: null,
     openDd: null,
     openMobGroup: null,
+    evView: "list", // list | calendar | map
+    evCalMonth: "2026-12",
+    evCalDay: null,
+    evMapOrgId: null,
+    evMapRadius: "all", // all | near
     anActiveView: { organizer: "v-general", admin: "v-general", artist: "v-general" },
     anWidgets: { gauge: true, spline: true, channels: true, heatmap: true, topList: true, table: true },
     qrTick: 0,
@@ -977,6 +982,227 @@
     `;
   }
 
+  function renderEventsViewBar() {
+    const icList = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`;
+    const icCal = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2.5"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`;
+    const icMap = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>`;
+    return `
+      <div class="ev-view-seg" role="tablist" aria-label="Modo de visualización de cartelera">
+        <button class="ev-view-btn ${ui.evView === "list" ? "active" : ""}" data-ev-view="list" type="button">${icList}<span>Lista</span></button>
+        <button class="ev-view-btn ${ui.evView === "calendar" ? "active" : ""}" data-ev-view="calendar" type="button">${icCal}<span>Calendario</span></button>
+        <button class="ev-view-btn ${ui.evView === "map" ? "active" : ""}" data-ev-view="map" type="button">${icMap}<span>Mapa</span></button>
+      </div>
+    `;
+  }
+
+  function renderEventsCalendarView(list) {
+    const [yr, mo] = (ui.evCalMonth || "2026-12").split("-").map(Number);
+    const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+    const dowNames = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+    const firstDow = (new Date(yr, mo - 1, 1).getDay() + 6) % 7;
+    const daysInMonth = new Date(yr, mo, 0).getDate();
+    const byDate = {};
+    list.forEach(ev => {
+      if (!byDate[ev.date]) byDate[ev.date] = [];
+      byDate[ev.date].push(ev);
+    });
+    const monthPrefix = `${yr}-${String(mo).padStart(2, "0")}`;
+    const monthEvs = list.filter(ev => ev.date.startsWith(monthPrefix)).sort((a, b) => a.date.localeCompare(b.date));
+    const shownEvs = ui.evCalDay ? (byDate[ui.evCalDay] || []) : monthEvs;
+    const grouped = [];
+    shownEvs.forEach(ev => {
+      let g = grouped.find(x => x.date === ev.date);
+      if (!g) { g = { date: ev.date, items: [] }; grouped.push(g); }
+      g.items.push(ev);
+    });
+    const monthsWithEvs = [...new Set(list.map(e => e.date.slice(0, 7)))].sort();
+    let cells = "";
+    for (let i = 0; i < firstDow; i++) cells += `<span class="ev-cal-cell empty"></span>`;
+    for (let d = 1; d <= daysInMonth; d++) {
+      const iso = `${monthPrefix}-${String(d).padStart(2, "0")}`;
+      const dayEvs = byDate[iso] || [];
+      const isSel = ui.evCalDay === iso;
+      cells += `
+        <button class="ev-cal-cell ${dayEvs.length ? "has-ev" : ""} ${isSel ? "selected" : ""}" data-evcal-day="${iso}" type="button" aria-label="${d} de ${monthNames[mo - 1]}${dayEvs.length ? `, ${dayEvs.length} evento(s)` : ""}">
+          ${dayEvs.length ? `<img class="ev-cal-cell-thumb" src="${eventImage(dayEvs[0])}" alt="" aria-hidden="true"/>` : ""}
+          <span class="ev-cal-cell-num">${d}</span>
+          ${dayEvs.length ? `<span class="ev-cal-cell-dot" aria-hidden="true"></span>` : ""}
+        </button>
+      `;
+    }
+    return `
+      <div class="ev-cal-layout sub-stage">
+        <aside class="ev-cal-panel">
+          <div class="ev-cal-head">
+            <button class="icon-btn" data-evcal-nav="-1" type="button" aria-label="Mes anterior">‹</button>
+            <div class="ev-cal-month-title">${monthNames[mo - 1]} ${yr}</div>
+            <button class="icon-btn" data-evcal-nav="1" type="button" aria-label="Mes siguiente">›</button>
+          </div>
+          <div class="ev-cal-dow"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+          <div class="ev-cal-grid">${cells}</div>
+          <div class="row-between" style="padding-top:8px;border-top:1px solid var(--border)">
+            <span class="xs muted">${monthEvs.length} ${monthEvs.length === 1 ? "fecha" : "fechas"} en ${monthNames[mo - 1].toLowerCase()}</span>
+            ${ui.evCalDay ? `<button class="btn btn-ghost btn-sm" id="evCalClearDay" type="button">Ver todo el mes</button>` : ""}
+          </div>
+          ${monthsWithEvs.length > 1 ? `
+            <div class="row" style="gap:6px">
+              ${monthsWithEvs.map(ym => {
+                const [y2, m2] = ym.split("-").map(Number);
+                return `<button class="btn btn-sm ${ym === monthPrefix ? "btn-primary" : "btn-ghost"}" data-evcal-jump="${ym}" type="button">${monthNames[m2 - 1].slice(0, 3)} ${String(y2).slice(2)}</button>`;
+              }).join("")}
+            </div>
+          ` : ""}
+        </aside>
+        <div class="ev-cal-agenda">
+          <div class="row-between">
+            <div>
+              <h3>${ui.evCalDay ? `Agenda del ${ui.evCalDay}` : `Próximas citas en ${monthNames[mo - 1]}`}</h3>
+              <p class="xs muted" style="margin-top:2px">Pulsa cualquier fecha en el calendario o abre directamente un evento.</p>
+            </div>
+            <span class="tag">${shownEvs.length} ${shownEvs.length === 1 ? "evento" : "eventos"}</span>
+          </div>
+          ${grouped.length ? grouped.map(g => {
+            const dt = new Date(`${g.date}T12:00:00`);
+            const dayNum = String(dt.getDate()).padStart(2, "0");
+            const dow = dowNames[dt.getDay()];
+            return `
+              <div class="ev-agenda-day">
+                <div class="ev-agenda-date">
+                  <span class="ev-agenda-num">${dayNum}</span>
+                  <span class="ev-agenda-dow">${dow}</span>
+                </div>
+                <div class="ev-agenda-cards">
+                  ${g.items.map(ev => {
+                    const org = getOrg(ev.orgId);
+                    const minP = Math.min(...ev.ticketTypes.map(t => t.price));
+                    return `
+                      <button class="ev-agenda-row" data-open-ev="${ev.id}" type="button">
+                        <div class="row" style="gap:12px;flex-wrap:nowrap;min-width:0">
+                          <img class="ev-agenda-thumb" src="${eventImage(ev)}" alt="${esc(ev.title)}" loading="lazy"/>
+                          <div style="min-width:0">
+                            <div class="xs mono muted">${esc(ev.time || "21:00")} · ${esc(ev.category)}</div>
+                            <div style="font-weight:700;font-size:0.96rem;margin-top:2px">${esc(ev.title)}</div>
+                            <div class="xs muted">${esc(org ? org.name : "")} · ${esc(org ? org.city : "Barcelona")}</div>
+                          </div>
+                        </div>
+                        <div class="row" style="gap:10px;flex-shrink:0">
+                          ${statusTag(ev.status)}
+                          <span class="mono small" style="font-weight:700">Desde ${eur(minP)}</span>
+                        </div>
+                      </button>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+            `;
+          }).join("") : `
+            <div class="surface stack-sm" style="text-align:center;padding:36px 20px">
+              <strong>Sin eventos en ${ui.evCalDay ? ui.evCalDay : monthNames[mo - 1]}</strong>
+              <p class="small muted">Prueba otro día o salta a un mes con programación activa.</p>
+              ${monthsWithEvs.length ? `<div style="margin-top:6px"><button class="btn btn-primary btn-sm" data-evcal-jump="${monthsWithEvs[0]}" type="button">Ir a ${monthNames[Number(monthsWithEvs[0].split("-")[1]) - 1]}</button></div>` : ""}
+            </div>
+          `}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderEventsMapView(list) {
+    const coords = {
+      "org-1": { x: 35, y: 65, distKm: 1.1, hood: "Poble-sec · Paral·lel" },
+      "org-2": { x: 52, y: 36, distKm: 1.8, hood: "Vila de Gràcia" },
+      "org-3": { x: 22, y: 77, distKm: 2.3, hood: "Montjuïc" }
+    };
+    const orgIds = [...new Set(list.map(e => e.orgId))];
+    let pins = orgIds.map((oid, idx) => {
+      const o = getOrg(oid);
+      const evs = list.filter(e => e.orgId === oid);
+      const c = coords[oid] || { x: 64 + (idx % 3) * 10, y: 42 + (idx % 2) * 18, distKm: 2.6, hood: o?.city || "Barcelona" };
+      const minP = Math.min(...evs.flatMap(e => e.ticketTypes.map(t => t.price)));
+      return { org: o, evs, minP, ...c };
+    });
+    if (ui.evMapRadius === "near") pins = pins.filter(p => p.distKm <= 2.0);
+    const activePin = pins.find(p => p.org.id === ui.evMapOrgId) || pins[0];
+    return `
+      <div class="ev-map-layout sub-stage">
+        <div class="k-city-map-card" role="region" aria-label="Mapa interactivo de eventos en Barcelona">
+          <svg class="k-city-map-svg" viewBox="0 0 800 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <pattern id="eixampleGrid" width="36" height="36" patternUnits="userSpaceOnUse">
+                <path d="M 36 0 L 0 0 0 36" fill="none" stroke="currentColor" stroke-opacity="0.08" stroke-width="1"/>
+              </pattern>
+            </defs>
+            <rect width="800" height="520" fill="url(#eixampleGrid)"/>
+            <path d="M 560 520 C 620 430, 690 360, 800 265 L 800 520 Z" fill="var(--secondary-deep)" fill-opacity="0.14"/>
+            <ellipse cx="165" cy="405" rx="130" ry="72" fill="var(--accent)" fill-opacity="0.09"/>
+            <path d="M 0 185 L 800 270" stroke="var(--accent)" stroke-opacity="0.18" stroke-width="3"/>
+            <path d="M 110 345 L 430 340 L 605 245" stroke="currentColor" stroke-opacity="0.12" stroke-width="2" fill="none"/>
+            <text x="382" y="102" font-family="JetBrains Mono, monospace" font-size="11" fill="currentColor" fill-opacity="0.38">GRÀCIA</text>
+            <text x="395" y="218" font-family="JetBrains Mono, monospace" font-size="11" fill="currentColor" fill-opacity="0.34">EIXAMPLE</text>
+            <text x="240" y="325" font-family="JetBrains Mono, monospace" font-size="11" fill="currentColor" fill-opacity="0.34">POBLE-SEC</text>
+            <text x="115" y="425" font-family="JetBrains Mono, monospace" font-size="11" fill="currentColor" fill-opacity="0.34">MONTJUÏC</text>
+            <text x="615" y="215" font-family="JetBrains Mono, monospace" font-size="11" fill="currentColor" fill-opacity="0.34">POBLENOU</text>
+            <text x="650" y="455" font-family="JetBrains Mono, monospace" font-size="11" fill="var(--secondary-deep)" fill-opacity="0.55">MEDITERRÁNEO</text>
+          </svg>
+          <div class="k-map-top-bar">
+            <div class="row" style="gap:6px">
+              <button class="k-map-chip ${ui.evMapRadius === "all" ? "active" : ""}" data-map-rad="all" type="button">Toda Barcelona (${orgIds.length})</button>
+              <button class="k-map-chip ${ui.evMapRadius === "near" ? "active" : ""}" data-map-rad="near" type="button">Cerca de ti (&lt; 2 km)</button>
+            </div>
+            <span class="k-map-chip" style="cursor:default">Barcelona · ${list.length} eventos</span>
+          </div>
+          <div class="k-map-me-dot">
+            <span class="k-map-me-pulse"></span>
+            <span class="k-map-me-lbl">Tú · Pl. Catalunya</span>
+          </div>
+          ${pins.map(p => `
+            <button class="k-map-pin ${activePin && activePin.org.id === p.org.id ? "active" : ""}" data-map-org="${p.org.id}" style="left:${p.x}%;top:${p.y}%" type="button">
+              <img class="k-map-pin-thumb" src="${orgImage(p.org)}" alt=""/>
+              <span>${eur(p.minP)} · ${p.evs.length} ev.</span>
+            </button>
+          `).join("")}
+        </div>
+        <aside class="k-map-drawer">
+          ${activePin ? `
+            <div class="row" style="gap:12px;flex-wrap:nowrap">
+              <img class="avatar avatar-lg" src="${orgImage(activePin.org)}" alt="${esc(activePin.org.name)}" style="border-radius:14px"/>
+              <div style="min-width:0">
+                <div class="xs mono" style="color:var(--accent)">A ${String(activePin.distKm).replace(".", ",")} km de ti · ${esc(activePin.hood)}</div>
+                <h3 class="name-with-badge" style="margin-top:2px">${esc(activePin.org.name)} ${tierBadgeHtml(activePin.org.badge, { size: "sm", score: activePin.org.reputationScore })}</h3>
+                <div class="xs muted">${esc(activePin.org.category)} · ${activePin.evs.length} ${activePin.evs.length === 1 ? "evento" : "eventos"} activos</div>
+              </div>
+            </div>
+            <div class="stack-sm" style="margin-top:4px">
+              ${activePin.evs.map(ev => {
+                const minP = Math.min(...ev.ticketTypes.map(t => t.price));
+                return `
+                  <button class="ev-agenda-row" data-open-ev="${ev.id}" type="button">
+                    <div class="row" style="gap:10px;flex-wrap:nowrap;min-width:0">
+                      <img class="ev-agenda-thumb" src="${eventImage(ev)}" alt="${esc(ev.title)}" style="width:48px;height:48px"/>
+                      <div style="min-width:0">
+                        <div class="xs mono muted">${esc(ev.date)} · ${esc(ev.time || "21:00")}</div>
+                        <div style="font-weight:700;font-size:0.9rem">${esc(ev.title)}</div>
+                        <div class="xs mono" style="color:var(--accent);font-weight:600">Desde ${eur(minP)}</div>
+                      </div>
+                    </div>
+                    ${statusTag(ev.status)}
+                  </button>
+                `;
+              }).join("")}
+            </div>
+            <button class="btn btn-sm" data-open-org="${activePin.org.id}" type="button" style="margin-top:auto">Ver ficha completa del recinto</button>
+          ` : `<p class="small muted">No hay recintos en este radio con los filtros actuales.</p>`}
+        </aside>
+      </div>
+    `;
+  }
+
+  function renderEventsCatalogByMode(list) {
+    if (ui.evView === "calendar") return renderEventsCalendarView(list);
+    if (ui.evView === "map") return renderEventsMapView(list);
+    return renderRichEventCatalog(list);
+  }
+
   function renderLanding() {
     if (ui.eventId) return renderPublicShell(`<div style="padding-top:32px">${renderEventDetail(ui.eventId)}</div>`);
     if (ui.orgPublicId) return renderPublicShell(`<div style="padding-top:32px">${renderOrgPublic(ui.orgPublicId)}</div>`);
@@ -991,10 +1217,13 @@
             <h1>Cartelera</h1>
             <input class="input" id="evSearch" placeholder="Buscar evento o artista..." value="${esc(ui.search)}" style="width:240px;height:38px"/>
           </div>
-          <div class="row" style="margin-bottom:24px">
-            ${cats.map(c => `<button class="btn btn-sm ${ui.category === c ? "btn-primary" : "btn-ghost"}" data-cat="${c}" type="button">${c}</button>`).join("")}
+          <div class="ev-toolbar-bar">
+            <div class="row">
+              ${cats.map(c => `<button class="btn btn-sm ${ui.category === c ? "btn-primary" : "btn-ghost"}" data-cat="${c}" type="button">${c}</button>`).join("")}
+            </div>
+            ${renderEventsViewBar()}
           </div>
-          ${renderRichEventCatalog(list)}
+          ${renderEventsCatalogByMode(list)}
         </div>
       `);
     }
@@ -1867,10 +2096,13 @@
           <input class="input" id="evSearch" placeholder="Buscar..." value="${esc(ui.search)}" style="width:200px;height:36px"/>
         </div>
       </div>
-      <div class="row" style="margin-bottom:24px">
-        ${cats.map(c => `<button class="btn btn-sm ${ui.category === c ? "btn-primary" : "btn-ghost"}" data-cat="${c}" type="button">${c}</button>`).join("")}
+      <div class="ev-toolbar-bar">
+        <div class="row">
+          ${cats.map(c => `<button class="btn btn-sm ${ui.category === c ? "btn-primary" : "btn-ghost"}" data-cat="${c}" type="button">${c}</button>`).join("")}
+        </div>
+        ${renderEventsViewBar()}
       </div>
-      ${renderRichEventCatalog(list)}
+      ${renderEventsCatalogByMode(list)}
     `;
   }
 
@@ -5752,6 +5984,21 @@
     document.querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => guardUnsavedAnalytics(() => { ui.tab = b.dataset.tab; ui.sub = "list"; ui.eventId = null; ui.orgPublicId = null; ui.artistPublicId = null; ui.fanPublicId = null; ui.momentId = null; ui.notifOpen = false; ui.openDd = null; ui.openMobGroup = null; render(); }); });
     document.querySelectorAll("[data-sub]").forEach(b => { b.onclick = () => { ui.sub = b.dataset.sub; render(); }; });
     document.querySelectorAll("[data-cat]").forEach(b => { b.onclick = () => { ui.category = b.dataset.cat; render(); }; });
+    document.querySelectorAll("[data-ev-view]").forEach(b => { b.onclick = () => { ui.evView = b.dataset.evView; render(); }; });
+    document.querySelectorAll("[data-evcal-nav]").forEach(b => {
+      b.onclick = () => {
+        const [y, m] = (ui.evCalMonth || "2026-12").split("-").map(Number);
+        const dt = new Date(y, m - 1 + Number(b.dataset.evcalNav), 1);
+        ui.evCalMonth = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
+        ui.evCalDay = null;
+        render();
+      };
+    });
+    document.querySelectorAll("[data-evcal-jump]").forEach(b => { b.onclick = () => { ui.evCalMonth = b.dataset.evcalJump; ui.evCalDay = null; render(); }; });
+    document.querySelectorAll("[data-evcal-day]").forEach(b => { b.onclick = () => { ui.evCalDay = ui.evCalDay === b.dataset.evcalDay ? null : b.dataset.evcalDay; render(); }; });
+    if ($("evCalClearDay")) $("evCalClearDay").onclick = () => { ui.evCalDay = null; render(); };
+    document.querySelectorAll("[data-map-org]").forEach(b => { b.onclick = () => { ui.evMapOrgId = b.dataset.mapOrg; render(); }; });
+    document.querySelectorAll("[data-map-rad]").forEach(b => { b.onclick = () => { ui.evMapRadius = b.dataset.mapRad; render(); }; });
     if ($("evSearch")) $("evSearch").oninput = (e) => { ui.search = e.target.value; render(); $("evSearch")?.focus(); };
 
     if ($("notifBtn")) $("notifBtn").onclick = (e) => { e.stopPropagation(); ui.notifOpen = !ui.notifOpen; ui.userMenuOpen = false; render(); };
