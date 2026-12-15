@@ -7774,3 +7774,102 @@ html.theme-fading *::after {
     flex-wrap: wrap;
   }
 }
+
+/* =========================================================================
+   CINEMATIC 35MM EDITORIAL FILM GRADE, SWITCHER & SHARED-ELEMENT FLIP MORPH
+   ========================================================================= */
+.k-swipe-img,
+.ev-rich-media img,
+.ev-hero-img,
+.event-poster-img {
+  filter: contrast(1.09) saturate(1.13) brightness(0.92);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1), filter 380ms var(--ease-out);
+}
+
+.k-swipe-slide.is-center .k-swipe-img,
+.ev-rich-card:hover .ev-rich-media img,
+.ev-hero-img {
+  filter: contrast(1.11) saturate(1.18) brightness(0.99);
+}
+
+.k-swipe-card::after,
+.ev-rich-media::after,
+.ev-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background-image:
+    radial-gradient(110% 90% at 50% 42%, transparent 48%, rgba(12, 10, 18, 0.42) 100%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  opacity: 0.22;
+  mix-blend-mode: soft-light;
+}
+
+/* Minimalist Editorial Category Switcher (RUNWAY · BACKSTAGE · OBJECTS style) */
+.k-ed-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 18px;
+}
+
+.k-ed-tab {
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 8px 14px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out), transform 140ms var(--ease-out);
+}
+
+.k-ed-tab:hover {
+  color: var(--ink-primary);
+}
+
+.k-ed-tab.active {
+  background-color: #15131C;
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .k-ed-tab.active {
+  background-color: #F3F1F8;
+  color: #15131C;
+}
+
+.k-ed-tab:active {
+  transform: scale(0.96);
+}
+
+@keyframes kFilmReveal {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.film-switch .k-swipe-card {
+  animation: kFilmReveal 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Shared-Element FLIP Morph Clone */
+.k-morph-clone {
+  position: fixed;
+  z-index: 999;
+  object-fit: cover;
+  pointer-events: none;
+  filter: contrast(1.11) saturate(1.18) brightness(0.99);
+  box-shadow: 0 24px 56px rgba(15, 13, 22, 0.42);
+  will-change: left, top, width, height, border-radius, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .k-swipe-viewport.film-switch .k-swipe-card { animation: none !important; }
+}

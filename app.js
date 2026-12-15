@@ -86,6 +86,8 @@
     evCalMineOnly: false,
     evMapOrgId: null,
     evMapRadius: "all", // all | near
+    homeCat: "Todos",
+    homeCatJustSwitched: false,
     anActiveView: { organizer: "v-general", admin: "v-general", artist: "v-general" },
     anWidgets: { gauge: true, spline: true, channels: true, heatmap: true, topList: true, table: true },
     qrTick: 0,
@@ -1824,7 +1826,9 @@
     }
 
     // Home page with Immersive Layered Parallax Hero + Kinetic Marquee + Horizontal Carousel + Asymmetric Bento
-    const featured = state.events.filter(e => e.status === "on_sale" || e.status === "sold_out");
+    const allFeatured = state.events.filter(e => e.status === "on_sale" || e.status === "sold_out");
+    const homeCats = ["Todos", "Música", "Deporte", "Cultura"];
+    const featured = ui.homeCat === "Todos" ? allFeatured : allFeatured.filter(e => e.category === ui.homeCat);
     const sampleQr = qrMatrix("TKT-9041", 2);
     const marqueeItems = [
       "Sala Apolo Barcelona", "Mushka", "Precio final claro", "The Tyets", "Reventa al precio oficial",
@@ -1903,7 +1907,12 @@
             <button class="btn btn-outline btn-sm" data-pub="events" type="button">Ver todos</button>
           </div>
         </div>
-        ${renderSwipeDeck(featured, { id: "homeCarousel", ariaLabel: "Novedades esta semana", infinite: true })}
+        <div class="${ui.homeCatJustSwitched ? "film-switch" : ""}">
+          ${renderSwipeDeck(featured.length ? featured : allFeatured, { id: "homeCarousel", ariaLabel: "Novedades esta semana", infinite: (featured.length >= 3) })}
+        </div>
+        <div class="k-ed-tabs" role="tablist" aria-label="Filtrar novedades por disciplina">
+          ${homeCats.map(c => `<button class="k-ed-tab ${ui.homeCat === c ? "active" : ""}" data-home-cat="${c}" role="tab" aria-selected="${ui.homeCat === c}" type="button">${esc(c)}</button>`).join("")}
+        </div>
       </section>
 
       <section class="land-section reveal-up">
@@ -6142,7 +6151,7 @@
       const bindDrawerLinks = () => {
         const drawer = $("kMapDrawer");
         if (!drawer) return;
-        drawer.querySelectorAll("[data-open-ev]").forEach(b => { b.onclick = () => { ui.eventId = b.dataset.openEv; ui.orgPublicId = null; window.scrollTo(0, 0); render(); }; });
+        drawer.querySelectorAll("[data-open-ev]").forEach(b => { b.onclick = () => openEventWithMorph(b.dataset.openEv, b); });
         drawer.querySelectorAll("[data-open-org]").forEach(b => { b.onclick = () => { ui.orgPublicId = b.dataset.openOrg; ui.eventId = null; window.scrollTo(0, 0); render(); }; });
       };
       pins.forEach(p => {
@@ -6193,7 +6202,64 @@
       });
     }
 
-    document.querySelectorAll("[data-open-ev]").forEach(b => { b.onclick = () => { ui.eventId = b.dataset.openEv; ui.fanPublicId = null; ui.artistPublicId = null; ui.seatId = null; render(); }; });
+    const openEventWithMorph = (evId, triggerEl) => {
+      const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let srcImg = triggerEl ? triggerEl.querySelector("img") : null;
+      if (!srcImg && triggerEl) {
+        const card = triggerEl.closest(".ev-rich-card, .k-swipe-card, .ev-agenda-row, .featured-banner");
+        if (card) srcImg = card.querySelector("img");
+      }
+      const srcRect = (!reduced && srcImg) ? srcImg.getBoundingClientRect() : null;
+      const srcUrl = srcImg ? srcImg.currentSrc || srcImg.src : null;
+      const srcRadius = srcImg ? getComputedStyle(srcImg.closest(".k-swipe-card, .ev-rich-media, .ev-agenda-thumb") || srcImg).borderRadius : "18px";
+
+      ui.eventId = evId;
+      ui.orgPublicId = null;
+      ui.fanPublicId = null;
+      ui.artistPublicId = null;
+      ui.seatId = null;
+      ui.homeCatJustSwitched = false;
+      window.scrollTo(0, 0);
+      render();
+
+      if (srcRect && srcUrl && srcRect.width > 20 && srcRect.height > 20) {
+        const destHero = document.querySelector(".ev-hero");
+        const destImg = document.querySelector(".ev-hero-img");
+        if (destHero && destImg) {
+          const destRect = destHero.getBoundingClientRect();
+          const destRadius = getComputedStyle(destHero).borderRadius || "22px";
+          destImg.style.opacity = "0";
+          const clone = document.createElement("img");
+          clone.src = srcUrl;
+          clone.className = "k-morph-clone";
+          clone.style.left = `${srcRect.left}px`;
+          clone.style.top = `${srcRect.top}px`;
+          clone.style.width = `${srcRect.width}px`;
+          clone.style.height = `${srcRect.height}px`;
+          clone.style.borderRadius = srcRadius;
+          document.body.appendChild(clone);
+          const anim = clone.animate([
+            { left: `${srcRect.left}px`, top: `${srcRect.top}px`, width: `${srcRect.width}px`, height: `${srcRect.height}px`, borderRadius: srcRadius, opacity: 1 },
+            { left: `${destRect.left}px`, top: `${destRect.top}px`, width: `${destRect.width}px`, height: `${destRect.height}px`, borderRadius: destRadius, opacity: 0.92 }
+          ], { duration: 400, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" });
+          anim.onfinish = () => {
+            destImg.style.transition = "opacity 160ms ease-out";
+            destImg.style.opacity = "1";
+            clone.remove();
+          };
+        }
+      }
+    };
+    document.querySelectorAll("[data-home-cat]").forEach(b => {
+      b.onclick = () => {
+        if (ui.homeCat === b.dataset.homeCat) return;
+        ui.homeCat = b.dataset.homeCat;
+        ui.homeCatJustSwitched = true;
+        render();
+        setTimeout(() => { ui.homeCatJustSwitched = false; }, 380);
+      };
+    });
+    document.querySelectorAll("[data-open-ev]").forEach(b => { b.onclick = () => openEventWithMorph(b.dataset.openEv, b); });
     document.querySelectorAll("[data-open-org]").forEach(b => { b.onclick = () => { ui.orgPublicId = b.dataset.openOrg; ui.fanPublicId = null; ui.artistPublicId = null; render(); }; });
     document.querySelectorAll("[data-open-art]").forEach(b => { b.onclick = () => { ui.artistPublicId = b.dataset.openArt; ui.fanPublicId = null; ui.eventId = null; window.scrollTo(0, 0); render(); }; });
     if ($("backArtProf")) $("backArtProf").onclick = () => { ui.artistPublicId = null; render(); };
