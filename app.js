@@ -95,6 +95,13 @@
     orgPlanSimPeriod: "monthly", // monthly | quarterly | annual
     orgPlanSimTix: 4280,
     orgPlanSimPx: 26,
+    lang: localStorage.getItem("krowd_lang_v1") || "es",
+    wlEvId: null,
+    wlColor: "#5A3FC0",
+    wlTheme: "light",
+    wlRadius: 14,
+    wlDomain: "entradas.salaapolo.com",
+    wlHideBrand: true,
     anActiveView: { organizer: "v-general", admin: "v-general", artist: "v-general" },
     anWidgets: { gauge: true, spline: true, channels: true, heatmap: true, topList: true, table: true },
     qrTick: 0,
@@ -228,6 +235,62 @@
   const getEvent = (id) => state.events.find(e => e.id === id);
   const getPlan = (id) => state.platformConfig.plans.find(p => p.id === id) || state.platformConfig.plans[0];
   const isEventPubliclyListed = (ev) => Boolean(ev && ev.status !== "draft" && ev.visibility !== "hidden");
+
+  const I18N = {
+    es: {
+      navEvents: "Eventos", navVenues: "Recintos", navResale: "Reventa", navOrgs: "Para organizadores",
+      navHome: "Inicio", navOrgsShort: "Empresas", signIn: "Entrar", loginCta: "Iniciar sesión",
+      heroKicker: "DIRECTO · ENTRADAS · COMUNIDAD",
+      heroH1a: "Vívelo una vez", heroH1b: "Guárdalo para siempre",
+      heroLead: "Consigue entradas al precio oficial, guarda cada concierto o partido que vives y recibe ventajas reales por volver a tus salas, artistas y clubes de siempre.",
+      heroPrimary: "Conseguir entradas",
+      proof1: "Sorpresas al pagar", proof2: "Reventa sin sobreprecio", proof3: "QR seguro en puerta",
+      newsTitle: "Novedades esta semana", newsSub: "Lo que suena y se juega estos días cerca de ti.", seeAll: "Ver todos",
+      catalogTitle: "Cartelera", searchPh: "Buscar evento o artista...",
+      venuesTitle: "Recintos y organizadores", venuesSub: "Las salas, clubes y teatros en los que más confía el público en KROWD.",
+      colPlatform: "Plataforma", colCompany: "Empresa", colSupport: "Soporte", colLegal: "Legal",
+      fAbout: "Sobre KROWD", fTeam: "Equipo", fCareers: "Empleo (Careers)", fContact: "Contacto",
+      fFaqs: "Preguntas frecuentes (FAQs)", fHelp: "Centro de ayuda", fStatus: "Estado del servicio", fInternal: "Acceso interno",
+      fPrivacy: "Política de privacidad", fCookies: "Política de cookies", fTerms: "Términos y condiciones", fLegal: "Aviso legal",
+      fCookiePref: "Preferencias de cookies", langChanged: "Idioma cambiado a Español."
+    },
+    ca: {
+      navEvents: "Esdeveniments", navVenues: "Recintes", navResale: "Reventa", navOrgs: "Per a organitzadors",
+      navHome: "Inici", navOrgsShort: "Empreses", signIn: "Entrar", loginCta: "Iniciar sessió",
+      heroKicker: "DIRECTE · ENTRADES · COMUNITAT",
+      heroH1a: "Viu-ho una vegada", heroH1b: "Guarda-ho per sempre",
+      heroLead: "Aconsegueix entrades al preu oficial, guarda cada concert o partit que vius i rep avantatges reals per tornar a les teves sales, artistes i clubs de sempre.",
+      heroPrimary: "Aconseguir entrades",
+      proof1: "Sorpreses en pagar", proof2: "Reventa sense sobrepreu", proof3: "QR segur a porta",
+      newsTitle: "Novetats aquesta setmana", newsSub: "El que sona i es juga aquests dies a prop teu.", seeAll: "Veure'ls tots",
+      catalogTitle: "Cartellera", searchPh: "Cerca esdeveniment o artista...",
+      venuesTitle: "Recintes i organitzadors", venuesSub: "Les sales, clubs i teatres en què més confia el públic a KROWD.",
+      colPlatform: "Plataforma", colCompany: "Empresa", colSupport: "Suport", colLegal: "Legal",
+      fAbout: "Sobre KROWD", fTeam: "Equip", fCareers: "Feina (Careers)", fContact: "Contacte",
+      fFaqs: "Preguntes freqüents (FAQs)", fHelp: "Centre d'ajuda", fStatus: "Estat del servei", fInternal: "Accés intern",
+      fPrivacy: "Política de privacitat", fCookies: "Política de cookies", fTerms: "Termes i condicions", fLegal: "Avís legal",
+      fCookiePref: "Preferències de cookies", langChanged: "Idioma canviat a Català."
+    },
+    en: {
+      navEvents: "Events", navVenues: "Venues", navResale: "Resale", navOrgs: "For organizers",
+      navHome: "Home", navOrgsShort: "Business", signIn: "Sign in", loginCta: "Log in",
+      heroKicker: "LIVE · TICKETS · COMMUNITY",
+      heroH1a: "Live it once", heroH1b: "Keep it forever",
+      heroLead: "Get tickets at face value, keep a verified record of every show or match you attend, and unlock real perks for supporting your favorite venues, artists, and clubs.",
+      heroPrimary: "Browse tickets",
+      proof1: "Hidden checkout fees", proof2: "Face-value resale cap", proof3: "Dynamic door QR",
+      newsTitle: "Trending this week", newsSub: "Shows, matches, and nights happening near you.", seeAll: "View all",
+      catalogTitle: "Events", searchPh: "Search event or artist...",
+      venuesTitle: "Venues & organizers", venuesSub: "The clubs, venues, and theaters fans trust most on KROWD.",
+      colPlatform: "Platform", colCompany: "Company", colSupport: "Support", colLegal: "Legal",
+      fAbout: "About KROWD", fTeam: "Team", fCareers: "Careers", fContact: "Contact",
+      fFaqs: "FAQs", fHelp: "Help center", fStatus: "Service status", fInternal: "Staff & partner login",
+      fPrivacy: "Privacy policy", fCookies: "Cookie policy", fTerms: "Terms & conditions", fLegal: "Legal notice",
+      fCookiePref: "Cookie preferences", langChanged: "Language switched to English."
+    }
+  };
+  const t = (key) => (I18N[ui.lang] && I18N[ui.lang][key]) || I18N.es[key] || key;
+  document.documentElement.setAttribute("lang", ui.lang);
 
   function checkTransactionAllowed(ev) {
     if (state.platformConfig && state.platformConfig.contractsPaused) {
@@ -1017,10 +1080,10 @@
 
   function renderPublicShell(bodyHtml) {
     const pubNav = [
-      { id: "events", label: "Eventos" },
-      { id: "venues", label: "Recintos" },
-      { id: "resale", label: "Reventa" },
-      { id: "for-orgs", label: "Para organizadores" }
+      { id: "events", label: t("navEvents") },
+      { id: "venues", label: t("navVenues") },
+      { id: "resale", label: t("navResale") },
+      { id: "for-orgs", label: t("navOrgs") }
     ];
     return `
       <header class="site-nav">
@@ -1031,7 +1094,7 @@
           </nav>
           <div class="row">
             ${themeSwitchHtml()}
-            <button class="k-sweep-btn k-sweep-sm" id="openLoginBtn" type="button"><span>Entrar</span></button>
+            <button class="k-sweep-btn k-sweep-sm" id="openLoginBtn" type="button"><span>${esc(t("signIn"))}</span></button>
           </div>
         </div>
       </header>
@@ -1044,42 +1107,45 @@
         <div class="krowd-footer-inner">
           <div class="krowd-footer-cols">
             <div class="krowd-footer-col">
-              <div class="krowd-footer-col-title">Plataforma</div>
-              <button class="krowd-footer-link" data-pub="events" type="button">Eventos</button>
-              <button class="krowd-footer-link" data-pub="venues" type="button">Recintos</button>
-              <button class="krowd-footer-link" data-pub="resale" type="button">Reventa</button>
-              <button class="krowd-footer-link" data-pub="for-orgs" type="button">Para organizadores</button>
+              <div class="krowd-footer-col-title">${esc(t("colPlatform"))}</div>
+              <button class="krowd-footer-link" data-pub="events" type="button">${esc(t("navEvents"))}</button>
+              <button class="krowd-footer-link" data-pub="venues" type="button">${esc(t("navVenues"))}</button>
+              <button class="krowd-footer-link" data-pub="resale" type="button">${esc(t("navResale"))}</button>
+              <button class="krowd-footer-link" data-pub="for-orgs" type="button">${esc(t("navOrgs"))}</button>
             </div>
             <div class="krowd-footer-col">
-              <div class="krowd-footer-col-title">Empresa</div>
-              <button class="krowd-footer-link" data-fdoc="about" type="button">Sobre KROWD</button>
-              <button class="krowd-footer-link" data-fdoc="team" type="button">Equipo</button>
-              <button class="krowd-footer-link" data-fdoc="careers" type="button">Empleo (Careers)</button>
-              <button class="krowd-footer-link" data-fdoc="contact" type="button">Contacto</button>
+              <div class="krowd-footer-col-title">${esc(t("colCompany"))}</div>
+              <button class="krowd-footer-link" data-fdoc="about" type="button">${esc(t("fAbout"))}</button>
+              <button class="krowd-footer-link" data-fdoc="team" type="button">${esc(t("fTeam"))}</button>
+              <button class="krowd-footer-link" data-fdoc="careers" type="button">${esc(t("fCareers"))}</button>
+              <button class="krowd-footer-link" data-fdoc="contact" type="button">${esc(t("fContact"))}</button>
             </div>
             <div class="krowd-footer-col">
-              <div class="krowd-footer-col-title">Soporte</div>
-              <button class="krowd-footer-link" data-fdoc="faqs" type="button">Preguntas frecuentes (FAQs)</button>
-              <button class="krowd-footer-link" data-fdoc="help" type="button">Centro de ayuda</button>
-              <button class="krowd-footer-link" data-fdoc="status" type="button">Estado del servicio</button>
-              <button class="krowd-footer-link" id="openLoginFooter" type="button">Acceso interno</button>
+              <div class="krowd-footer-col-title">${esc(t("colSupport"))}</div>
+              <button class="krowd-footer-link" data-fdoc="faqs" type="button">${esc(t("fFaqs"))}</button>
+              <button class="krowd-footer-link" data-fdoc="help" type="button">${esc(t("fHelp"))}</button>
+              <button class="krowd-footer-link" data-fdoc="status" type="button">${esc(t("fStatus"))}</button>
+              <button class="krowd-footer-link" id="openLoginFooter" type="button">${esc(t("fInternal"))}</button>
             </div>
             <div class="krowd-footer-col">
-              <div class="krowd-footer-col-title">Legal</div>
-              <button class="krowd-footer-link" data-fdoc="privacy" type="button">Política de privacidad</button>
-              <button class="krowd-footer-link" data-fdoc="cookies" type="button">Política de cookies</button>
-              <button class="krowd-footer-link" data-fdoc="terms" type="button">Términos y condiciones</button>
-              <button class="krowd-footer-link" data-fdoc="legal" type="button">Aviso legal</button>
+              <div class="krowd-footer-col-title">${esc(t("colLegal"))}</div>
+              <button class="krowd-footer-link" data-fdoc="privacy" type="button">${esc(t("fPrivacy"))}</button>
+              <button class="krowd-footer-link" data-fdoc="cookies" type="button">${esc(t("fCookies"))}</button>
+              <button class="krowd-footer-link" data-fdoc="terms" type="button">${esc(t("fTerms"))}</button>
+              <button class="krowd-footer-link" data-fdoc="legal" type="button">${esc(t("fLegal"))}</button>
             </div>
           </div>
 
           <div class="krowd-footer-sig">
             <div class="row" style="gap:14px">
               ${wordmarkHtml()}
-              <span class="xs mono" style="color:#8A849B">© 2026 KROWD · Barcelona</span>
+              <span class="xs mono" style="color:#A6A0BA">© 2026 KROWD · Barcelona</span>
             </div>
-            <div class="row" style="gap:16px">
-              <button class="krowd-footer-link" data-fdoc="cookies" type="button" style="font-size:0.78rem">Preferencias de cookies</button>
+            <div class="row" style="gap:14px;flex-wrap:wrap">
+              <div class="lang-switcher" role="group" aria-label="Idioma">
+                ${["ca", "es", "en"].map(code => `<button class="lang-btn ${ui.lang === code ? "active" : ""}" data-lang="${code}" type="button" aria-pressed="${ui.lang === code}">${code.toUpperCase()}</button>`).join("")}
+              </div>
+              <button class="krowd-footer-link" data-fdoc="cookies" type="button" style="font-size:0.78rem">${esc(t("fCookiePref"))}</button>
               <ul class="k-social-list" aria-label="Redes sociales de KROWD">
                 <li class="k-social-item">
                   <a class="k-social-link" data-social="linkedin" aria-label="LinkedIn" href="https://linkedin.com/" target="_blank" rel="noopener noreferrer">
@@ -1111,11 +1177,11 @@
       </footer>
 
       <nav class="mobile-tabbar" aria-label="Menú inferior">
-        <button class="mob-tab ${ui.pubPage === "home" && !ui.eventId && !ui.orgPublicId ? "active" : ""}" data-pub="home" type="button">${mobIconSvg("home")}<span>Inicio</span></button>
-        <button class="mob-tab ${ui.pubPage === "events" || ui.eventId ? "active" : ""}" data-pub="events" type="button">${mobIconSvg("events")}<span>Eventos</span></button>
-        <button class="mob-tab ${ui.pubPage === "venues" || ui.orgPublicId ? "active" : ""}" data-pub="venues" type="button">${mobIconSvg("venues")}<span>Recintos</span></button>
-        <button class="mob-tab ${ui.pubPage === "resale" ? "active" : ""}" data-pub="resale" type="button">${mobIconSvg("resale")}<span>Reventa</span></button>
-        <button class="mob-tab ${ui.pubPage === "for-orgs" ? "active" : ""}" data-pub="for-orgs" type="button">${mobIconSvg("orgs")}<span>Empresas</span></button>
+        <button class="mob-tab ${ui.pubPage === "home" && !ui.eventId && !ui.orgPublicId ? "active" : ""}" data-pub="home" type="button">${mobIconSvg("home")}<span>${esc(t("navHome"))}</span></button>
+        <button class="mob-tab ${ui.pubPage === "events" || ui.eventId ? "active" : ""}" data-pub="events" type="button">${mobIconSvg("events")}<span>${esc(t("navEvents"))}</span></button>
+        <button class="mob-tab ${ui.pubPage === "venues" || ui.orgPublicId ? "active" : ""}" data-pub="venues" type="button">${mobIconSvg("venues")}<span>${esc(t("navVenues"))}</span></button>
+        <button class="mob-tab ${ui.pubPage === "resale" ? "active" : ""}" data-pub="resale" type="button">${mobIconSvg("resale")}<span>${esc(t("navResale"))}</span></button>
+        <button class="mob-tab ${ui.pubPage === "for-orgs" ? "active" : ""}" data-pub="for-orgs" type="button">${mobIconSvg("orgs")}<span>${esc(t("navOrgsShort"))}</span></button>
       </nav>
     `;
   }
@@ -1444,8 +1510,8 @@
       return renderPublicShell(`
         <div style="padding-top:40px">
           <div class="page-head">
-            <h1>Cartelera</h1>
-            <input class="input" id="evSearch" placeholder="Buscar evento o artista..." value="${esc(ui.search)}" style="width:240px;height:38px"/>
+            <h1>${esc(t("catalogTitle"))}</h1>
+            <input class="input" id="evSearch" placeholder="${esc(t("searchPh"))}" value="${esc(ui.search)}" style="width:240px;height:38px"/>
           </div>
           <div class="ev-toolbar-bar">
             <div class="row">
@@ -1471,8 +1537,8 @@
       return renderPublicShell(`
         <div style="padding-top:44px" class="stack">
           <div>
-            <h1 class="land-h1" style="font-size:clamp(2.2rem,4vw,3.1rem)">Recintos y organizadores<span class="dot">.</span></h1>
-            <p class="land-lead" style="margin-top:10px">Las salas, clubes y teatros en los que más confía el público en KROWD.</p>
+            <h1 class="land-h1" style="font-size:clamp(2.2rem,4vw,3.1rem)">${esc(t("venuesTitle"))}<span class="dot">.</span></h1>
+            <p class="land-lead" style="margin-top:10px">${esc(t("venuesSub"))}</p>
           </div>
           <div class="grid-3">
             ${state.organizers.map(o => {
@@ -1977,17 +2043,17 @@
 
         <div class="hero-wow-inner">
           <div>
-            <div class="kicker"><span class="live-dot" aria-hidden="true"></span><span>DIRECTO · ENTRADAS · COMUNIDAD</span></div>
-            <h1 class="hero-wow-h1">Vívelo una vez<span class="dot">.</span><br/>Guárdalo para siempre<span class="dot">.</span></h1>
-            <p class="hero-wow-lead">Consigue entradas al precio oficial, guarda cada concierto o partido que vives y recibe ventajas reales por volver a tus salas, artistas y clubes de siempre.</p>
+            <div class="kicker"><span class="live-dot" aria-hidden="true"></span><span>${esc(t("heroKicker"))}</span></div>
+            <h1 class="hero-wow-h1">${esc(t("heroH1a"))}<span class="dot">.</span><br/>${esc(t("heroH1b"))}<span class="dot">.</span></h1>
+            <p class="hero-wow-lead">${esc(t("heroLead"))}</p>
             <div class="row" style="margin-top:28px">
-              <button class="k-sweep-btn k-sweep-hero" data-pub="events" type="button"><span>Conseguir entradas</span></button>
-              <button class="btn hero-wow-cta-outline" id="heroEnterBtn" type="button">Iniciar sesión</button>
+              <button class="k-sweep-btn k-sweep-hero" data-pub="events" type="button"><span>${esc(t("heroPrimary"))}</span></button>
+              <button class="btn hero-wow-cta-outline" id="heroEnterBtn" type="button">${esc(t("loginCta"))}</button>
             </div>
             <div class="hero-wow-proof">
-              <div><div class="hero-wow-proof-val">0 €</div><div class="hero-wow-proof-lbl">Sorpresas al pagar</div></div>
-              <div><div class="hero-wow-proof-val">100 %</div><div class="hero-wow-proof-lbl">Reventa sin sobreprecio</div></div>
-              <div><div class="hero-wow-proof-val">15 s</div><div class="hero-wow-proof-lbl">QR seguro en puerta</div></div>
+              <div><div class="hero-wow-proof-val">0 €</div><div class="hero-wow-proof-lbl">${esc(t("proof1"))}</div></div>
+              <div><div class="hero-wow-proof-val">100 %</div><div class="hero-wow-proof-lbl">${esc(t("proof2"))}</div></div>
+              <div><div class="hero-wow-proof-val">15 s</div><div class="hero-wow-proof-lbl">${esc(t("proof3"))}</div></div>
             </div>
           </div>
 
@@ -2031,15 +2097,15 @@
       <section class="land-section reveal-up">
         <div class="row-between" style="margin-bottom:20px">
           <div>
-            <h2 class="section-accent">Novedades esta semana</h2>
-            <p class="small secondary" style="margin-top:4px">Lo que suena y se juega estos días cerca de ti.</p>
+            <h2 class="section-accent">${esc(t("newsTitle"))}</h2>
+            <p class="small secondary" style="margin-top:4px">${esc(t("newsSub"))}</p>
           </div>
           <div class="row">
             <div class="carousel-nav">
               <button class="icon-btn" id="carPrev" type="button" aria-label="Anterior"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
               <button class="icon-btn" id="carNext" type="button" aria-label="Siguiente"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
             </div>
-            <button class="btn btn-outline btn-sm" data-pub="events" type="button">Ver todos</button>
+            <button class="btn btn-outline btn-sm" data-pub="events" type="button">${esc(t("seeAll"))}</button>
           </div>
         </div>
         <div class="${ui.homeCatJustSwitched ? "film-switch" : ""}">
@@ -4662,15 +4728,119 @@
       const evVenue = org.venues.find(v => v.id === ui.newEvVenueId) || org.venues[0];
       const evTplIds = ensureVenueTemplates(evVenue);
       const evTplId = evTplIds.includes(ui.newEvTplId) ? ui.newEvTplId : evTplIds[0];
+      const wlEv = evs.find(e => e.id === ui.wlEvId) || evs[0];
+      const isEnterprise = org.plan === "enterprise";
+      const wlPrice = wlEv ? Math.min(...wlEv.ticketTypes.map(tt => tt.price)) : 24;
+      const wlSnippet = `<div data-krowd-checkout\n  data-event="${wlEv ? wlEv.id : "evt-1"}"\n  data-accent="${ui.wlColor}"\n  data-theme="${ui.wlTheme}"\n  data-radius="${ui.wlRadius}px"\n  data-brand="${ui.wlHideBrand ? "hidden" : "minimal"}"></div>\n<script async src="https://checkout.krowd.app/embed.js"></script>`;
       body = `
         <div class="page-head">
           <h1>Eventos y plano</h1>
           <div class="seg-tabs">
-            <button class="seg-btn ${ui.sub !== "map" ? "active" : ""}" data-sub="list" type="button">Eventos (${evs.length})</button>
-            <button class="seg-btn ${ui.sub === "map" ? "active" : ""}" data-sub="map" type="button">Editor de plantillas (${tplIds.length})</button>
+            <button class="seg-btn ${ui.sub !== "map" && ui.sub !== "embed" ? "active" : ""}" data-sub="list" type="button">Eventos (${evs.length})</button>
+            <button class="seg-btn ${ui.sub === "map" ? "active" : ""}" data-sub="map" type="button">Plantillas (${tplIds.length})</button>
+            <button class="seg-btn ${ui.sub === "embed" ? "active" : ""}" data-sub="embed" type="button">Checkout white-label</button>
           </div>
         </div>
-        ${ui.sub === "map" ? `
+        ${ui.sub === "embed" ? (
+          !isEnterprise ? `
+            <div class="wl-lock-box">
+              <div class="row" style="gap:8px">
+                <span class="tag tag-accent">Exclusivo plan Enterprise</span>
+                <span class="xs muted">Tu plan actual: ${esc(getPlan(org.plan).name)}</span>
+              </div>
+              <h2>Checkout white-label embebible en tu propia web</h2>
+              <p class="small secondary">Incrusta el proceso de compra completo dentro de tu dominio (WordPress, Webflow, Shopify o web propia) con tu paleta de colores, sin redirigir fuera y con cumplimiento PCI-DSS gestionado por KROWD.</p>
+              <ul class="plan-feat-list" style="margin:0">
+                <li><span class="plan-feat-check">✓</span><span>Snippet ligero (<code>&lt;script&gt;</code> + <code>&lt;div&gt;</code>) con iframe aislado y soporte Apple Pay, Google Pay y Bizum.</span></li>
+                <li><span class="plan-feat-check">✓</span><span>Personalización total de color, tema claro/oscuro, radios y ocultación de marca KROWD.</span></li>
+                <li><span class="plan-feat-check">✓</span><span>Lista blanca de dominios autorizados (CSP <code>frame-ancestors</code>) y webhooks directos a tu CRM.</span></li>
+              </ul>
+              <div class="row" style="gap:10px">
+                <button class="btn btn-primary" id="wlUpgradeBtn" type="button">Ver plan Enterprise</button>
+                <span class="xs muted">Activa Enterprise en la pestaña Plan para probar el configurador en directo.</span>
+              </div>
+            </div>
+          ` : `
+            <div class="split-main">
+              <div class="surface stack">
+                <div class="row-between">
+                  <div>
+                    <h3>Configurador white-label</h3>
+                    <p class="xs muted" style="margin-top:2px">Adapta el checkout embebible a la identidad visual de ${esc(org.name)}.</p>
+                  </div>
+                  <span class="tag tag-ok">Enterprise activo</span>
+                </div>
+                <div class="field">
+                  <label for="wlEvSel">Evento a embeber</label>
+                  <select class="select" id="wlEvSel">${evs.map(e => `<option value="${e.id}" ${wlEv && e.id === wlEv.id ? "selected" : ""}>${esc(e.title)} (${esc(e.date)})</option>`).join("")}</select>
+                </div>
+                <div class="grid-2">
+                  <div class="field">
+                    <label for="wlDomain">Dominio autorizado (CSP)</label>
+                    <input class="input mono" id="wlDomain" value="${esc(ui.wlDomain)}" placeholder="entradas.turecinto.com"/>
+                  </div>
+                  <div class="field">
+                    <label for="wlTheme">Tema del widget</label>
+                    <select class="select" id="wlTheme">
+                      <option value="light" ${ui.wlTheme === "light" ? "selected" : ""}>Claro</option>
+                      <option value="dark" ${ui.wlTheme === "dark" ? "selected" : ""}>Oscuro</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="grid-2">
+                  <div class="field">
+                    <label>Color de marca</label>
+                    <div class="row" style="gap:8px;margin-top:4px">
+                      ${["#5A3FC0", "#17151F", "#E11D48", "#0F766E", "#2563EB"].map(col => `<button class="wl-swatch ${ui.wlColor === col ? "active" : ""}" data-wl-color="${col}" type="button" style="background:${col}" aria-label="Color ${col}"></button>`).join("")}
+                      <input type="color" id="wlColorPicker" value="${esc(ui.wlColor)}" style="width:28px;height:28px;border:none;background:none;cursor:pointer" aria-label="Color personalizado"/>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="wlRadius">Radio de esquinas (${ui.wlRadius} px)</label>
+                    <input class="k-slider" id="wlRadius" type="range" min="4" max="24" step="2" value="${ui.wlRadius}" style="--pct:${(((ui.wlRadius - 4) / 20) * 100).toFixed(0)}%"/>
+                  </div>
+                </div>
+                <label class="row small" style="gap:8px"><input type="checkbox" id="wlHideBrand" ${ui.wlHideBrand ? "checked" : ""}/> Ocultar badge visible de KROWD (modo 100 % marca blanca)</label>
+                <div class="stack-sm">
+                  <div class="row-between">
+                    <span class="xs muted" style="font-weight:600">Código embebible para tu web</span>
+                    <button class="btn btn-sm btn-primary" id="wlCopyBtn" type="button">Copiar código</button>
+                  </div>
+                  <pre class="wl-code-box" id="wlCodeBox">${esc(wlSnippet)}</pre>
+                </div>
+              </div>
+
+              <div class="wl-preview-shell">
+                <div class="wl-preview-browser">
+                  <span class="wl-preview-dot"></span><span class="wl-preview-dot"></span><span class="wl-preview-dot"></span>
+                  <span>https://${esc(ui.wlDomain || "entradas.turecinto.com")}/checkout</span>
+                </div>
+                <div class="wl-preview-card" style="border-radius:${ui.wlRadius}px;background:${ui.wlTheme === "dark" ? "#15131C" : "#FFFFFF"};color:${ui.wlTheme === "dark" ? "#F3F1F8" : "#17151F"};border:1px solid ${ui.wlTheme === "dark" ? "#34303F" : "#E6E3EF"}">
+                  <div class="row-between">
+                    <strong style="font-size:0.95rem">${esc(org.name)}</strong>
+                    <span class="xs mono" style="opacity:0.72">${wlEv ? esc(wlEv.date) : ""}</span>
+                  </div>
+                  <div>
+                    <div style="font-family:var(--font-display);font-size:1.25rem;font-weight:800;line-height:1.2">${wlEv ? esc(wlEv.title) : "Selecciona un evento"}</div>
+                    <div class="xs" style="opacity:0.75;margin-top:4px">Entrada oficial sin comisiones ocultas · Pago en 1 paso</div>
+                  </div>
+                  <div class="row-between" style="padding:12px;border-radius:${Math.max(6, ui.wlRadius - 4)}px;background:${ui.wlTheme === "dark" ? "#221F2D" : "#F3F1F8"}">
+                    <div>
+                      <div class="small" style="font-weight:600">${wlEv && wlEv.ticketTypes[0] ? esc(wlEv.ticketTypes[0].name) : "Entrada General"}</div>
+                      <div class="xs" style="opacity:0.72">Disponibilidad inmediata</div>
+                    </div>
+                    <strong class="mono">${eur(wlPrice)}</strong>
+                  </div>
+                  <button type="button" style="width:100%;height:42px;border:none;cursor:pointer;font-weight:700;font-size:0.9rem;color:#FFFFFF;background:${esc(ui.wlColor)};border-radius:${Math.max(6, ui.wlRadius - 2)}px">Comprar ahora · ${eur(wlPrice)}</button>
+                  <div class="row-between xs" style="opacity:0.68">
+                    <span>Apple Pay · Google Pay · Tarjeta · Bizum</span>
+                    ${ui.wlHideBrand ? `<span>Pago seguro SSL</span>` : `<span>Powered by KROWD.</span>`}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `
+        ) : (ui.sub === "map" ? `
           <div class="split-main">
             <div class="surface stack">
               <div class="row-between" style="align-items:flex-start">
@@ -4838,7 +5008,7 @@
               <button class="btn btn-primary" type="submit">Publicar evento</button>
             </form>
           </div>
-        `}
+        `)}
       `;
     } else if (ui.tab === "org-rules") {
       const p = org.defaultPolicy, sim = calcSplit(ui.simNom, ui.simRes, org);
@@ -6234,6 +6404,31 @@
     document.querySelectorAll("[data-pub]").forEach(b => {
       b.onclick = () => { ui.pubPage = b.dataset.pub; ui.eventId = null; ui.orgPublicId = null; ui.fanPublicId = null; window.scrollTo(0, 0); render(); };
     });
+    document.querySelectorAll("[data-lang]").forEach(b => {
+      b.onclick = () => {
+        const code = b.dataset.lang;
+        if (!I18N[code] || ui.lang === code) return;
+        ui.lang = code;
+        try { localStorage.setItem("krowd_lang_v1", code); } catch (e) {}
+        document.documentElement.setAttribute("lang", code);
+        toast(t("langChanged"));
+        render();
+      };
+    });
+    if ($("wlUpgradeBtn")) $("wlUpgradeBtn").onclick = () => { ui.tab = "org-plan"; ui.sub = "list"; window.scrollTo(0, 0); render(); };
+    if ($("wlEvSel")) $("wlEvSel").onchange = (e) => { ui.wlEvId = e.target.value; render(); };
+    if ($("wlTheme")) $("wlTheme").onchange = (e) => { ui.wlTheme = e.target.value; render(); };
+    if ($("wlDomain")) $("wlDomain").oninput = (e) => { ui.wlDomain = e.target.value.trim(); };
+    if ($("wlDomain")) $("wlDomain").onchange = () => render();
+    if ($("wlRadius")) $("wlRadius").oninput = (e) => { ui.wlRadius = Number(e.target.value); render(); };
+    if ($("wlHideBrand")) $("wlHideBrand").onchange = (e) => { ui.wlHideBrand = e.target.checked; render(); };
+    if ($("wlColorPicker")) $("wlColorPicker").onchange = (e) => { ui.wlColor = e.target.value; render(); };
+    document.querySelectorAll("[data-wl-color]").forEach(b => { b.onclick = () => { ui.wlColor = b.dataset.wlColor; render(); }; });
+    if ($("wlCopyBtn")) $("wlCopyBtn").onclick = () => {
+      const code = $("wlCodeBox") ? $("wlCodeBox").textContent : "";
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).catch(() => {});
+      toast("Código del checkout white-label copiado al portapapeles.");
+    };
     const footerDocs = {
       about: { title: "Sobre KROWD", body: `<p class="small secondary">KROWD es una plataforma de ticketing y comunidad nacida en Barcelona para devolver el control de las entradas a recintos, artistas y fans.</p><p class="small secondary">Combinamos acceso digital verificable, reventa regulada y programas de fidelidad transparentes en una experiencia diseñada para el uso diario.</p>` },
       team: { title: "Equipo", body: `<div class="list-clean"><div class="list-row"><div><strong>Producto y Diseño</strong><div class="xs muted">Barcelona · Experiencia Fan y Organizadores</div></div><span class="tag">Core</span></div><div class="list-row"><div><strong>Ingeniería e Infraestructura</strong><div class="xs muted">Remoto UE · Ticketing, pagos y verificación</div></div><span class="tag">Core</span></div><div class="list-row"><div><strong>Alianzas con Recintos</strong><div class="xs muted">Barcelona / Madrid · Salas, teatros y clubes</div></div><span class="tag">Growth</span></div></div>` },

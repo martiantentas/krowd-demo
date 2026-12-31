@@ -8146,3 +8146,129 @@ html.theme-fading *::after {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* =========================================================================
+   PUBLIC LANGUAGE SWITCHER (CA / ES / EN) & ENTERPRISE WHITE-LABEL EMBED
+   ========================================================================= */
+.lang-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.lang-btn {
+  border: none;
+  background: transparent;
+  color: #C4BFD4;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+
+.lang-btn:hover {
+  color: #FFFFFF;
+}
+
+.lang-btn.active {
+  background: #CBB8FF;
+  color: #17151F;
+}
+
+.wl-preview-shell {
+  border-radius: 20px;
+  border: 1px dashed var(--border-strong);
+  padding: 20px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--bg-subtle),
+    var(--bg-subtle) 10px,
+    var(--bg-page) 10px,
+    var(--bg-page) 20px
+  );
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wl-preview-browser {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  min-width: 0;
+}
+
+.wl-preview-browser > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.wl-preview-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border-strong);
+  flex-shrink: 0;
+}
+
+.wl-preview-card {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: var(--shadow-md);
+  transition: border-radius 180ms var(--ease-out), background-color 180ms var(--ease-out);
+}
+
+.wl-code-box {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  line-height: 1.5;
+  padding: 14px;
+  border-radius: 12px;
+  background-color: #15131C;
+  color: #E6E3EF;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  border: 1px solid #34303F;
+  margin: 0;
+}
+
+.wl-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.wl-swatch.active {
+  border-color: var(--ink-primary);
+  transform: scale(1.1);
+}
+
+.wl-lock-box {
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 780px;
+}
