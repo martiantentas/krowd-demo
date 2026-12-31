@@ -73,7 +73,7 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --t-fast: 150ms;
   --t-med: 240ms;
-  --container: 1180px;
+  --container: 1380px;
 }
 
 [data-theme="dark"] {
@@ -4056,13 +4056,13 @@ tr:last-child td { border-bottom: none; }
 }
 
 /* Show side gutters cleanly when viewport has room outside --container */
-@media (min-width: 1260px) {
+@media (min-width: 1480px) {
   body:not(.krowd-ws-mode) .krowd-gutter {
     display: flex;
   }
 }
 
-@media (min-width: 1420px) {
+@media (min-width: 1560px) {
   body:not(.krowd-ws-mode) .krowd-side-mark {
     display: block;
   }
@@ -7986,6 +7986,105 @@ html.theme-fading *::after {
 
 @media (max-width: 680px) {
   .k-preset-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* =========================================================================
+   ORGANIZER PLAN SIMULATOR (IRT) & RICH PLAN CARDS + ZONE ACTIONS
+   ========================================================================= */
+.zone-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.plan-sim-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.plan-cmp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.plan-cmp-col {
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+  background-color: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+}
+
+.plan-cmp-col.is-best {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+  box-shadow: 0 8px 24px rgba(90, 63, 192, 0.14);
+}
+
+.plan-cmp-total {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.plan-rich-card {
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.plan-rich-card.is-current {
+  border-color: var(--accent);
+  box-shadow: 0 10px 28px rgba(90, 63, 192, 0.14);
+}
+
+.plan-feat-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  flex: 1;
+}
+
+.plan-feat-list li {
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.38;
+}
+
+.plan-feat-check {
+  color: var(--accent);
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+@media (max-width: 900px) {
+  .plan-cmp-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }

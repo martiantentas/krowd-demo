@@ -92,6 +92,9 @@
     orgTplId: null,
     newEvVenueId: null,
     newEvTplId: null,
+    orgPlanSimPeriod: "monthly", // monthly | quarterly | annual
+    orgPlanSimTix: 4280,
+    orgPlanSimPx: 26,
     anActiveView: { organizer: "v-general", admin: "v-general", artist: "v-general" },
     anWidgets: { gauge: true, spline: true, channels: true, heatmap: true, topList: true, table: true },
     qrTick: 0,
@@ -4672,51 +4675,83 @@
                 <div class="k-arch-pills">
                   ${SPACE_ARCHETYPES.map(a => `<button class="k-arch-pill ${archId === a.id ? "active" : ""}" data-space-arch="${a.id}" type="button">${esc(a.label)}</button>`).join("")}
                 </div>
+                <div class="xs muted">
+                  ${archId === "ga" ? "Pista abierta o tramos de precio (Early Bird, General, VIP). Puedes editar, eliminar o añadir zonas numeradas si lo necesitas."
+                    : (archId === "zoned" ? "Combina áreas con aforo independiente (Pista, Galería, Palco) y activa numeración en cualquier zona concreta."
+                    : (archId === "theater" ? "Sectores numerados por fila y butaca (Platea, Anfiteatro, Palcos). Edita filas, precios o elimina cualquier bloque."
+                    : "Jerarquía completa de estadio: Grada / Sector, Puerta de acceso, Boca, Fila y Butaca. Totalmente editable por bloque."))}
+                </div>
               </div>
               <div class="stage-bar">${archId === "stadium" ? "Terreno de juego / Pista central" : (archId === "theater" ? "Escenario · Telón" : "Escenario / Pista")}</div>
-              ${archMeta.numbered ? map.zones.map(z => `
-                <div class="seat-zone">
-                  <div class="row-between small">
-                    <div class="row" style="gap:8px">
-                      <strong>${esc(z.name)}</strong>
-                      ${archId === "stadium" ? `<span class="tag tag-sky">${esc(z.gate || "Puerta 14")} · ${esc(z.boca || "Boca 204")}</span>` : ""}
+              <div class="stack-sm">
+                ${map.zones.map((z, zi) => {
+                  const zSeats = (map.seats || []).filter(s => s.zoneId === z.id);
+                  const showSeats = zSeats.length > 0 && (archMeta.numbered || z.numbered);
+                  if (showSeats) {
+                    return `
+                      <div class="seat-zone">
+                        <div class="row-between small" style="flex-wrap:wrap;gap:8px">
+                          <div class="row" style="gap:8px">
+                            <strong>${esc(z.name)}</strong>
+                            ${(archId === "stadium" || z.gate || z.boca) ? `<span class="tag tag-sky">${esc(z.gate || "Puerta 14")} · ${esc(z.boca || "Boca 204")}</span>` : ""}
+                            <span class="xs muted">${zSeats.length} asientos</span>
+                          </div>
+                          <div class="zone-actions">
+                            <span class="mono" style="font-weight:700">${eur(z.price)}</span>
+                            <button class="btn btn-ghost btn-sm" data-edit-zone="${zi}" type="button">Editar</button>
+                            <button class="btn btn-ghost btn-sm" data-del-zone="${zi}" type="button" style="color:var(--danger)">Eliminar</button>
+                          </div>
+                        </div>
+                        <div class="seat-grid" style="grid-template-columns:repeat(${z.cols || 6}, minmax(0,1fr))">
+                          ${zSeats.map(s => {
+                            const accessTip = (archId === "stadium" || z.gate)
+                              ? `${z.name} · ${z.gate || "Puerta 14"} · ${z.boca || "Boca 204"} · Fila ${s.row} · Asiento ${s.num}`
+                              : `${z.name} · Fila ${s.row} · Butaca ${s.num}`;
+                            return `<button class="seat-btn ${s.status !== "available" ? s.status : ""}" data-edit-seat="${s.id}" title="${esc(accessTip)}" type="button">${s.row}${s.num}</button>`;
+                          }).join("")}
+                        </div>
+                      </div>
+                    `;
+                  }
+                  return `
+                    <div class="seat-zone">
+                      <div class="row-between" style="flex-wrap:wrap;gap:8px">
+                        <div>
+                          <div class="row" style="gap:8px">
+                            <strong>${esc(z.name)}</strong>
+                            ${(z.gate || z.boca) ? `<span class="tag tag-sky">${esc(z.gate || "")}${z.gate && z.boca ? " · " : ""}${esc(z.boca || "")}</span>` : ""}
+                          </div>
+                          <div class="xs muted">${z.capacity} plazas · ${archId === "ga" ? "Tramo de admisión general" : "Zona libre con aforo"}</div>
+                        </div>
+                        <div class="zone-actions">
+                          <span class="mono small" style="font-weight:700">${eur(z.price)}</span>
+                          <button class="btn btn-ghost btn-sm" data-edit-zone="${zi}" type="button">Editar</button>
+                          <button class="btn btn-ghost btn-sm" data-del-zone="${zi}" type="button" style="color:var(--danger)">Eliminar</button>
+                        </div>
+                      </div>
                     </div>
-                    <span class="mono">${eur(z.price)}</span>
-                  </div>
-                  <div class="seat-grid" style="grid-template-columns:repeat(${z.cols || 6}, minmax(0,1fr))">
-                    ${map.seats.filter(s => s.zoneId === z.id).map(s => {
-                      const accessTip = archId === "stadium"
-                        ? `${z.name} · ${z.gate || "Puerta 14"} · ${z.boca || "Boca 204"} · Fila ${s.row} · Asiento ${s.num}`
-                        : `${z.name} · Fila ${s.row} · Butaca ${s.num}`;
-                      return `<button class="seat-btn ${s.status !== "available" ? s.status : ""}" data-edit-seat="${s.id}" title="${esc(accessTip)}" type="button">${s.row}${s.num}</button>`;
-                    }).join("")}
-                  </div>
-                </div>
-              `).join("") : `<div class="list-clean">${map.zones.map((z, zi) => `<div class="list-row"><div><strong>${esc(z.name)}</strong><div class="xs muted">${z.capacity} plazas · ${archId === "ga" ? "Tramo de admisión general" : "Zona con aforo propio"}</div></div><div class="row" style="gap:8px"><span class="mono small">${eur(z.price)}</span><button class="btn btn-ghost btn-sm" data-zprice="${zi}" type="button">+2 €</button></div></div>`).join("")}</div>`}
+                  `;
+                }).join("") || `<p class="small muted">Esta plantilla no tiene zonas todavía. Añade la primera desde el panel derecho.</p>`}
+              </div>
             </div>
             <form class="surface stack" id="addZoneForm">
-              <h3>${archId === "stadium" ? "Generar grada / sector" : (archId === "theater" ? "Generar sector numerado" : (archId === "ga" ? "Añadir tramo de pista" : "Añadir zona al plano"))}</h3>
-              <p class="xs muted">Se adapta automáticamente a <strong>${esc(archMeta.label)}</strong> y se reutiliza en todos los eventos del recinto.</p>
-              <div class="field"><label for="znName">${archId === "stadium" ? "Grada / Sector" : (archId === "theater" ? "Sector (Platea / Anfiteatro)" : (archId === "ga" ? "Nombre del tramo" : "Nombre de la zona"))}</label><input class="input" id="znName" required placeholder="${archId === "stadium" ? "Ej. Gol Norte / Tribuna" : (archId === "theater" ? "Ej. Platea Central" : (archId === "ga" ? "Ej. Early Bird / General" : "Ej. Palco VIP / Galería"))}"/></div>
-              ${archId === "stadium" ? `
-                <div class="grid-2">
-                  <div class="field"><label for="znGate">Puerta</label><input class="input mono" id="znGate" required value="Puerta 14"/></div>
-                  <div class="field"><label for="znBoca">Boca</label><input class="input mono" id="znBoca" required value="Boca 204"/></div>
-                </div>
-              ` : ""}
-              ${archMeta.numbered ? `
-                <div class="grid-2">
-                  <div class="field"><label for="znRows">Filas</label><input class="input mono" id="znRows" type="number" min="1" max="8" value="2"/></div>
-                  <div class="field"><label for="znCols">Butacas</label><input class="input mono" id="znCols" type="number" min="4" max="10" value="6"/></div>
-                </div>
-                <div class="field"><label for="znPr">Precio base (€)</label><input class="input mono" id="znPr" type="number" min="1" value="35"/></div>
-              ` : `
-                <div class="grid-2">
-                  <div class="field"><label for="znCap">Plazas</label><input class="input mono" id="znCap" type="number" min="10" value="120"/></div>
-                  <div class="field"><label for="znPr">Precio base (€)</label><input class="input mono" id="znPr" type="number" min="1" value="24"/></div>
-                </div>
-              `}
-              <button class="btn btn-primary" type="submit">Guardar en el plano</button>
+              <h3>${archId === "stadium" ? "Añadir grada / palco" : (archId === "theater" ? "Añadir sector numerado" : (archId === "ga" ? "Añadir tramo o zona" : "Añadir zona o palco"))}</h3>
+              <p class="xs muted">Configura libremente aforo, precio, accesos y si la zona es numerada o de pie.</p>
+              <div class="field"><label for="znName">Nombre</label><input class="input" id="znName" required placeholder="${archId === "stadium" ? "Ej. Gol Norte / Palco 4" : (archId === "theater" ? "Ej. Platea Central" : (archId === "ga" ? "Ej. Early Bird / General" : "Ej. Palco VIP / Galería"))}"/></div>
+              <div class="grid-2">
+                <div class="field"><label for="znGate">Puerta (opc.)</label><input class="input mono" id="znGate" value="${archId === "stadium" ? "Puerta 14" : ""}" placeholder="Puerta 14"/></div>
+                <div class="field"><label for="znBoca">Boca / Acceso</label><input class="input mono" id="znBoca" value="${archId === "stadium" ? "Boca 204" : ""}" placeholder="Boca 204"/></div>
+              </div>
+              <label class="row small" style="gap:8px"><input type="checkbox" id="znNumbered" ${archMeta.numbered ? "checked" : ""}/> Zona numerada (con filas y butacas)</label>
+              <div class="grid-2">
+                <div class="field"><label for="znRows">Filas (si num.)</label><input class="input mono" id="znRows" type="number" min="1" max="8" value="2"/></div>
+                <div class="field"><label for="znCols">Butacas / fila</label><input class="input mono" id="znCols" type="number" min="4" max="10" value="6"/></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label for="znCap">Plazas (si libre)</label><input class="input mono" id="znCap" type="number" min="10" value="120"/></div>
+                <div class="field"><label for="znPr">Precio (€)</label><input class="input mono" id="znPr" type="number" min="1" value="30"/></div>
+              </div>
+              <button class="btn btn-primary" type="submit">Añadir a la plantilla</button>
             </form>
           </div>
         ` : `
@@ -4996,17 +5031,162 @@
     } else if (ui.tab === "org-comm") {
       body = renderCommunityView("organizer");
     } else {
+      const plans = state.platformConfig.plans;
+      const curPl = getPlan(org.plan);
+      const isAnn = ui.billingCycle === "annual";
+      const mult = ui.orgPlanSimPeriod === "annual" ? 12 : (ui.orgPlanSimPeriod === "quarterly" ? 3 : 1);
+      const periodLbl = ui.orgPlanSimPeriod === "annual" ? "al año" : (ui.orgPlanSimPeriod === "quarterly" ? "al trimestre" : "al mes");
+      const tixM = ui.orgPlanSimTix;
+      const px = ui.orgPlanSimPx;
+      const calcPlanPeriod = (pl) => {
+        const subM = pl.monthlyEur === 0 ? 0 : (isAnn ? Math.round(pl.monthlyEur * 0.8) : pl.monthlyEur);
+        const fixedTotal = subM * mult;
+        const varTotal = Math.round((tixM * px * (pl.feePct / 100) + tixM * pl.feeFixedEur) * mult);
+        const total = fixedTotal + varTotal;
+        const perTicket = total / Math.max(1, tixM * mult);
+        return { subM, fixedTotal, varTotal, total, perTicket };
+      };
+      const costs = plans.map(pl => ({ pl, ...calcPlanPeriod(pl) }));
+      const bestCost = costs.reduce((a, b) => (b.total < a.total ? b : a), costs[0]);
+      const curCost = costs.find(c => c.pl.id === org.plan) || costs[0];
+      const saveVsCur = Math.max(0, curCost.total - bestCost.total);
+      const usagePct = Math.min(100, Math.round((org.ticketsThisMonth / curPl.limitTicketsMonth) * 100));
+      const planDetails = {
+        free: {
+          sub: "Ideal para salas locales y ciclos emergentes",
+          feats: [
+            "Hasta 1.000 entradas emitidas al mes",
+            "Plantillas de plano básicas (Pista y Zonas)",
+            "Reventa oficial al 100 % nominal + QR offline",
+            "Analítica estándar (sin edición de paneles)",
+            "App de control de acceso Staff incluida",
+            "Cobro anticipado Bronze (30 %) tras KYB"
+          ]
+        },
+        pro: {
+          sub: "Para salas recurrentes, teatros y clubes activos",
+          feats: [
+            "Hasta 15.000 entradas al mes con comisión reducida",
+            "Plantillas ilimitadas (Teatro, Estadio con Puerta/Boca)",
+            "Abonos de temporada, SeatShare y 3 formatos de subasta",
+            "Analítica editable: hasta 3 vistas guardadas + CSV/JSON",
+            "Recompensas en Krowdies y listas prioritarias Fan+",
+            "Cobro anticipado hasta Gold (100 %) según reputación"
+          ]
+        },
+        enterprise: {
+          sub: "Estadios, grandes festivales y grupos multi-recinto",
+          feats: [
+            "Entradas ilimitadas y comisión mínima negociable",
+            "Multi-recinto, checkout embebible white-label y API",
+            "Analítica avanzada: hasta 5 vistas personalizadas",
+            "Sala de espera virtual de alta concurrencia + anti-bots",
+            "Soporte dedicado 24/7 en día de evento y SLA 99,9 %",
+            "Liquidación inmediata Gold 100 % y cuenta dedicada"
+          ]
+        }
+      };
+      const tixPct = (((tixM - 200) / (25000 - 200)) * 100).toFixed(1);
+      const pxPct = (((px - 10) / (80 - 10)) * 100).toFixed(1);
       body = `
-        <div class="page-head"><h1>Plan actual</h1></div>
-        <div class="grid-3">
-          ${state.platformConfig.plans.map(pl => `
-            <div class="surface stack">
-              <div class="row-between"><h3>${esc(pl.name)}</h3>${org.plan === pl.id ? `<span class="tag tag-accent">Activo</span>` : ""}</div>
-              <div class="mono" style="font-size:1.4rem;font-weight:700">${pl.monthlyEur} €/mes</div>
-              <div class="small muted">Fee: ${pl.feePct}% + ${eur(pl.feeFixedEur)}</div>
-              <button class="btn ${org.plan === pl.id ? "" : "btn-primary"} btn-sm" data-pplan="${pl.id}" ${org.plan === pl.id ? "disabled" : ""} type="button">${org.plan === pl.id ? "Actual" : "Seleccionar"}</button>
+        <div class="page-head">
+          <div>
+            <h1>Planes y simulador de costes</h1>
+            <p class="small muted" style="margin-top:2px">Compara en tiempo real el coste exacto y el ahorro según tu volumen de asistentes.</p>
+          </div>
+          <div class="seg-tabs" role="tablist" aria-label="Ciclo de facturación">
+            <button class="seg-btn ${!isAnn ? "active" : ""}" data-billing="monthly" type="button">Mensual</button>
+            <button class="seg-btn ${isAnn ? "active" : ""}" data-billing="annual" type="button">Anual (-20 %)</button>
+          </div>
+        </div>
+
+        <div class="surface row-between" style="margin-bottom:20px;flex-wrap:wrap;gap:14px">
+          <div style="flex:1;min-width:220px">
+            <div class="row" style="gap:8px">
+              <span class="tag tag-accent">Plan actual: ${esc(curPl.name)}</span>
+              <span class="xs mono muted">${org.ticketsThisMonth.toLocaleString("es-ES")} / ${curPl.limitTicketsMonth.toLocaleString("es-ES")} entradas este mes (${usagePct} %)</span>
             </div>
-          `).join("")}
+            <div class="bar-track" style="margin-top:10px;max-width:460px"><div class="bar-fill" style="width:${usagePct}%"></div></div>
+          </div>
+          <div class="xs muted">Comisión activa: <strong class="mono">${curPl.feePct} % + ${eur(curPl.feeFixedEur)}</strong> / entrada</div>
+        </div>
+
+        <section class="plan-sim-card" style="margin-bottom:24px" aria-label="Simulador económico en tiempo real">
+          <div class="row-between" style="flex-wrap:wrap;gap:10px">
+            <div>
+              <h3>Simulador económico en tiempo real (IRT)</h3>
+              <p class="xs muted" style="margin-top:2px">Mueve el volumen y el precio medio para ver qué plan te sale más rentable.</p>
+            </div>
+            <div class="seg-tabs" role="tablist" aria-label="Periodo de simulación">
+              <button class="seg-btn ${ui.orgPlanSimPeriod === "monthly" ? "active" : ""}" data-sim-period="monthly" type="button">Mensual</button>
+              <button class="seg-btn ${ui.orgPlanSimPeriod === "quarterly" ? "active" : ""}" data-sim-period="quarterly" type="button">Trimestral</button>
+              <button class="seg-btn ${ui.orgPlanSimPeriod === "annual" ? "active" : ""}" data-sim-period="annual" type="button">Anual</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="stack-sm">
+              <div class="row-between small"><span>Volumen estimado / mes</span><strong class="mono" id="psimTixVal">${tixM.toLocaleString("es-ES")} entradas</strong></div>
+              <input class="k-slider" id="orgPlanSimTix" type="range" min="200" max="25000" step="200" value="${tixM}" style="--pct:${tixPct}%"/>
+            </div>
+            <div class="stack-sm">
+              <div class="row-between small"><span>Precio medio de entrada</span><strong class="mono" id="psimPxVal">${px} €</strong></div>
+              <input class="k-slider" id="orgPlanSimPx" type="range" min="10" max="80" step="2" value="${px}" style="--pct:${pxPct}%"/>
+            </div>
+          </div>
+
+          <div class="plan-cmp-grid" id="planSimGrid">
+            ${costs.map(c => {
+              const isBest = c.pl.id === bestCost.pl.id;
+              const diffVsCur = curCost.total - c.total;
+              return `
+                <div class="plan-cmp-col ${isBest ? "is-best" : ""}" data-psim-col="${c.pl.id}">
+                  <div class="row-between">
+                    <strong>Plan ${esc(c.pl.name)}</strong>
+                    <span class="tag ${isBest ? "tag-ok" : ""}" data-psim-badge="${c.pl.id}">${isBest ? "Óptimo" : (c.pl.id === org.plan ? "Tu plan" : "Comparativa")}</span>
+                  </div>
+                  <div class="plan-cmp-total mono" data-psim-total="${c.pl.id}">${c.total.toLocaleString("es-ES")} €</div>
+                  <div class="xs muted" data-psim-sub="${c.pl.id}">Total ${periodLbl} · ${eur(c.perTicket)} / entrada</div>
+                  <div class="xs muted" data-psim-break="${c.pl.id}">Cuota ${c.fixedTotal.toLocaleString("es-ES")} € + Fees ${c.varTotal.toLocaleString("es-ES")} €</div>
+                  <div class="xs" style="font-weight:600;color:${diffVsCur > 0 ? "var(--ok)" : "var(--ink-muted)"}" data-psim-save="${c.pl.id}">
+                    ${c.pl.id === org.plan ? "Referencia (tu plan actual)" : (diffVsCur > 0 ? `Ahorras ${diffVsCur.toLocaleString("es-ES")} € ${periodLbl}` : `+${Math.abs(diffVsCur).toLocaleString("es-ES")} € frente a tu plan`)}
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+          <div class="xs muted" id="psimVerdict">
+            ${saveVsCur > 0
+              ? `Con ${tixM.toLocaleString("es-ES")} entradas/mes a ${px} €, cambiar a <strong>${esc(bestCost.pl.name)}</strong> te ahorra <strong>${saveVsCur.toLocaleString("es-ES")} € ${periodLbl}</strong>.`
+              : `Con ${tixM.toLocaleString("es-ES")} entradas/mes a ${px} €, tu plan actual (<strong>${esc(curPl.name)}</strong>) ya es la opción más económica.`}
+          </div>
+        </section>
+
+        <div class="grid-3">
+          ${costs.map(c => {
+            const pl = c.pl;
+            const det = planDetails[pl.id] || { sub: "", feats: [] };
+            const isCur = org.plan === pl.id;
+            return `
+              <article class="plan-rich-card ${isCur ? "is-current" : ""}">
+                <div>
+                  <div class="row-between">
+                    <h3>${esc(pl.name)}</h3>
+                    ${isCur ? `<span class="tag tag-accent">Plan activo</span>` : (pl.id === bestCost.pl.id ? `<span class="tag tag-ok">Recomendado</span>` : "")}
+                  </div>
+                  <p class="xs muted" style="margin-top:4px">${esc(det.sub)}</p>
+                </div>
+                <div>
+                  <div class="mono" style="font-size:1.7rem;font-weight:800;line-height:1">${c.subM} €<span class="xs muted" style="font-weight:500">/mes${isAnn && pl.monthlyEur > 0 ? " (fact. anual)" : ""}</span></div>
+                  <div class="xs muted" style="margin-top:6px">Comisión: <strong class="mono">${pl.feePct} % + ${eur(pl.feeFixedEur)}</strong> / entrada</div>
+                </div>
+                <ul class="plan-feat-list">
+                  ${det.feats.map(ft => `<li><span class="plan-feat-check">✓</span><span>${esc(ft)}</span></li>`).join("")}
+                </ul>
+                <button class="btn ${isCur ? "" : "btn-primary"}" data-pplan="${pl.id}" ${isCur ? "disabled" : ""} type="button">${isCur ? "Tu plan actual" : `Cambiar a ${pl.name}`}</button>
+              </article>
+            `;
+          }).join("")}
         </div>
       `;
     }
@@ -7426,13 +7606,91 @@
         render();
       };
     });
+    const openEditZoneModal = (zi) => {
+      const { activeVenue, map } = getActiveOrgMap();
+      const z = map?.zones?.[zi];
+      if (!z) return;
+      const zSeats = (map.seats || []).filter(s => s.zoneId === z.id);
+      const isNum = zSeats.length > 0 || !!z.numbered;
+      const curRows = isNum ? Math.max(1, [...new Set(zSeats.map(s => s.row))].length) : 2;
+      const curCols = z.cols || 6;
+      openModal(`
+        <form class="stack" id="editZoneForm">
+          <div class="row-between"><h3>Editar zona / sector</h3><button class="btn btn-ghost btn-sm" id="closeEzM" type="button">Cerrar</button></div>
+          <div class="field"><label for="ezName">Nombre</label><input class="input" id="ezName" required value="${esc(z.name)}"/></div>
+          <div class="grid-2">
+            <div class="field"><label for="ezGate">Puerta (opcional)</label><input class="input mono" id="ezGate" value="${esc(z.gate || "")}" placeholder="Puerta 14"/></div>
+            <div class="field"><label for="ezBoca">Boca / Acceso</label><input class="input mono" id="ezBoca" value="${esc(z.boca || "")}" placeholder="Boca 204"/></div>
+          </div>
+          <label class="row small" style="gap:8px"><input type="checkbox" id="ezNumbered" ${isNum ? "checked" : ""}/> Zona numerada (con filas y butacas)</label>
+          <div class="grid-2">
+            <div class="field"><label for="ezRows">Filas (si num.)</label><input class="input mono" id="ezRows" type="number" min="1" max="8" value="${curRows}"/></div>
+            <div class="field"><label for="ezCols">Butacas / fila</label><input class="input mono" id="ezCols" type="number" min="4" max="10" value="${curCols}"/></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label for="ezCap">Plazas (si libre)</label><input class="input mono" id="ezCap" type="number" min="10" value="${z.capacity || 100}"/></div>
+            <div class="field"><label for="ezPr">Precio (€)</label><input class="input mono" id="ezPr" type="number" min="1" value="${z.price || 25}"/></div>
+          </div>
+          <button class="btn btn-primary" type="submit">Guardar cambios</button>
+        </form>
+      `);
+      $("closeEzM").onclick = closeModal;
+      $("editZoneForm").onsubmit = (e) => {
+        e.preventDefault();
+        const prevCap = Number(z.capacity || zSeats.length || 0);
+        z.name = ($("ezName").value || z.name).trim();
+        z.price = Math.max(1, Number($("ezPr").value || z.price));
+        z.gate = ($("ezGate").value || "").trim() || null;
+        z.boca = ($("ezBoca").value || "").trim() || null;
+        const nextNum = !!$("ezNumbered").checked;
+        z.numbered = nextNum;
+        map.seats = (map.seats || []).filter(s => s.zoneId !== z.id);
+        if (nextNum) {
+          const rows = Math.max(1, Math.min(8, Number($("ezRows").value || 2)));
+          const cols = Math.max(4, Math.min(10, Number($("ezCols").value || 6)));
+          z.cols = cols;
+          z.capacity = rows * cols;
+          for (let r = 0; r < rows; r++) {
+            const rowLetter = String.fromCharCode(65 + ((zi + r) % 26));
+            for (let i = 1; i <= cols; i++) {
+              map.seats.push({ id: `${z.id}-${rowLetter}${i}`, zoneId: z.id, row: rowLetter, num: i, status: "available" });
+            }
+          }
+        } else {
+          z.capacity = Math.max(10, Number($("ezCap").value || 100));
+        }
+        activeVenue.capacity = Math.max(0, Number(activeVenue.capacity || 0) - prevCap + z.capacity);
+        save();
+        closeModal();
+        toast(`Zona «${z.name}» actualizada.`);
+        render();
+      };
+    };
+    document.querySelectorAll("[data-edit-zone]").forEach(b => { b.onclick = () => openEditZoneModal(Number(b.dataset.editZone)); });
+    document.querySelectorAll("[data-del-zone]").forEach(b => {
+      b.onclick = () => {
+        const { activeVenue, map } = getActiveOrgMap();
+        const zi = Number(b.dataset.delZone);
+        const z = map?.zones?.[zi];
+        if (!z) return;
+        const zSeats = (map.seats || []).filter(s => s.zoneId === z.id);
+        const remCap = Number(z.capacity || zSeats.length || 0);
+        map.zones.splice(zi, 1);
+        map.seats = (map.seats || []).filter(s => s.zoneId !== z.id);
+        activeVenue.capacity = Math.max(0, Number(activeVenue.capacity || 0) - remCap);
+        save();
+        toast(`Zona «${z.name}» eliminada de la plantilla.`);
+        render();
+      };
+    });
     if ($("addZoneForm")) $("addZoneForm").onsubmit = (e) => {
       e.preventDefault();
       const { activeVenue, map } = getActiveOrgMap();
-      const arch = getMapArchetype(map);
-      const numbered = arch === "theater" || arch === "stadium";
+      const numbered = !!($("znNumbered") && $("znNumbered").checked);
       const name = ($("znName").value || "").trim();
       const price = Math.max(1, Number($("znPr").value || 30));
+      const gate = ($("znGate")?.value || "").trim() || null;
+      const boca = ($("znBoca")?.value || "").trim() || null;
       if (!map || !name) return;
       const zid = `z-${Date.now()}`;
       let addedCap = 0;
@@ -7440,9 +7698,7 @@
         const rows = Math.max(1, Math.min(8, Number($("znRows")?.value || 2)));
         const cols = Math.max(4, Math.min(10, Number($("znCols")?.value || 6)));
         addedCap = rows * cols;
-        const gate = arch === "stadium" ? (($("znGate")?.value || "Puerta 14").trim()) : null;
-        const boca = arch === "stadium" ? (($("znBoca")?.value || "Boca 204").trim()) : null;
-        map.zones.push({ id: zid, name, cols, price, capacity: addedCap, gate, boca });
+        map.zones.push({ id: zid, name, cols, price, capacity: addedCap, gate, boca, numbered: true });
         map.seats = map.seats || [];
         for (let r = 0; r < rows; r++) {
           const rowLetter = String.fromCharCode(65 + ((map.zones.length + r) % 26));
@@ -7452,13 +7708,67 @@
         }
       } else {
         addedCap = Math.max(10, Number($("znCap")?.value || 100));
-        map.zones.push({ id: zid, name, capacity: addedCap, price });
+        map.zones.push({ id: zid, name, capacity: addedCap, price, gate, boca, numbered: false });
       }
       activeVenue.capacity = Number(activeVenue.capacity || 0) + addedCap;
       save();
       toast(`«${name}» (${addedCap} plazas) guardado en plantilla «${map.name}».`);
       render();
     };
+
+    // Organizer Plan Real-Time Simulator (IRT - zero full re-render on slider drag)
+    const updateOrgPlanSimDom = () => {
+      const o = getOrg();
+      const plans = state.platformConfig.plans;
+      const isAnn = ui.billingCycle === "annual";
+      const mult = ui.orgPlanSimPeriod === "annual" ? 12 : (ui.orgPlanSimPeriod === "quarterly" ? 3 : 1);
+      const periodLbl = ui.orgPlanSimPeriod === "annual" ? "al año" : (ui.orgPlanSimPeriod === "quarterly" ? "al trimestre" : "al mes");
+      const tixM = ui.orgPlanSimTix;
+      const px = ui.orgPlanSimPx;
+      if ($("psimTixVal")) $("psimTixVal").textContent = `${tixM.toLocaleString("es-ES")} entradas`;
+      if ($("psimPxVal")) $("psimPxVal").textContent = `${px} €`;
+      if ($("orgPlanSimTix")) $("orgPlanSimTix").style.setProperty("--pct", `${(((tixM - 200) / (25000 - 200)) * 100).toFixed(1)}%`);
+      if ($("orgPlanSimPx")) $("orgPlanSimPx").style.setProperty("--pct", `${(((px - 10) / (80 - 10)) * 100).toFixed(1)}%`);
+      const costs = plans.map(pl => {
+        const subM = pl.monthlyEur === 0 ? 0 : (isAnn ? Math.round(pl.monthlyEur * 0.8) : pl.monthlyEur);
+        const fixedTotal = subM * mult;
+        const varTotal = Math.round((tixM * px * (pl.feePct / 100) + tixM * pl.feeFixedEur) * mult);
+        const total = fixedTotal + varTotal;
+        const perTicket = total / Math.max(1, tixM * mult);
+        return { pl, fixedTotal, varTotal, total, perTicket };
+      });
+      const bestCost = costs.reduce((a, b) => (b.total < a.total ? b : a), costs[0]);
+      const curCost = costs.find(c => c.pl.id === o.plan) || costs[0];
+      costs.forEach(c => {
+        const id = c.pl.id;
+        const isBest = id === bestCost.pl.id;
+        const diffVsCur = curCost.total - c.total;
+        const col = document.querySelector(`[data-psim-col="${id}"]`);
+        if (col) col.classList.toggle("is-best", isBest);
+        const badge = document.querySelector(`[data-psim-badge="${id}"]`);
+        if (badge) { badge.textContent = isBest ? "Óptimo" : (id === o.plan ? "Tu plan" : "Comparativa"); badge.className = `tag ${isBest ? "tag-ok" : ""}`; }
+        const totEl = document.querySelector(`[data-psim-total="${id}"]`);
+        if (totEl) totEl.textContent = `${c.total.toLocaleString("es-ES")} €`;
+        const subEl = document.querySelector(`[data-psim-sub="${id}"]`);
+        if (subEl) subEl.textContent = `Total ${periodLbl} · ${eur(c.perTicket)} / entrada`;
+        const brkEl = document.querySelector(`[data-psim-break="${id}"]`);
+        if (brkEl) brkEl.textContent = `Cuota ${c.fixedTotal.toLocaleString("es-ES")} € + Fees ${c.varTotal.toLocaleString("es-ES")} €`;
+        const savEl = document.querySelector(`[data-psim-save="${id}"]`);
+        if (savEl) {
+          savEl.style.color = diffVsCur > 0 ? "var(--ok)" : "var(--ink-muted)";
+          savEl.textContent = id === o.plan ? "Referencia (tu plan actual)" : (diffVsCur > 0 ? `Ahorras ${diffVsCur.toLocaleString("es-ES")} € ${periodLbl}` : `+${Math.abs(diffVsCur).toLocaleString("es-ES")} € frente a tu plan`);
+        }
+      });
+      const saveVsCur = Math.max(0, curCost.total - bestCost.total);
+      if ($("psimVerdict")) {
+        $("psimVerdict").innerHTML = saveVsCur > 0
+          ? `Con ${tixM.toLocaleString("es-ES")} entradas/mes a ${px} €, cambiar a <strong>${esc(bestCost.pl.name)}</strong> te ahorra <strong>${saveVsCur.toLocaleString("es-ES")} € ${periodLbl}</strong>.`
+          : `Con ${tixM.toLocaleString("es-ES")} entradas/mes a ${px} €, tu plan actual (<strong>${esc(curCost.pl.name)}</strong>) ya es la opción más económica.`;
+      }
+    };
+    if ($("orgPlanSimTix")) $("orgPlanSimTix").oninput = (e) => { ui.orgPlanSimTix = Number(e.target.value); updateOrgPlanSimDom(); };
+    if ($("orgPlanSimPx")) $("orgPlanSimPx").oninput = (e) => { ui.orgPlanSimPx = Number(e.target.value); updateOrgPlanSimDom(); };
+    document.querySelectorAll("[data-sim-period]").forEach(b => { b.onclick = () => { ui.orgPlanSimPeriod = b.dataset.simPeriod; render(); }; });
     document.querySelectorAll("[data-pol]").forEach(cb => { cb.onchange = () => { getOrg().defaultPolicy[cb.dataset.pol] = cb.checked; save(); render(); }; });
     if ($("polMaxPct")) $("polMaxPct").onchange = (e) => { getOrg().defaultPolicy.maxResalePct = Number(e.target.value); save(); toast(`Tope de reventa fijado al ${e.target.value} %.`); render(); };
     if ($("polLockH")) $("polLockH").onchange = (e) => { getOrg().defaultPolicy.lockHoursBefore = Number(e.target.value); save(); toast(`Bloqueo de transferencias fijado a ${e.target.value} h antes.`); render(); };
