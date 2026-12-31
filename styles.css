@@ -8643,19 +8643,15 @@ html.theme-fading *::after {
   width: 100%;
   flex: 1;
   min-height: 360px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   z-index: 4;
   perspective: 1000px;
 }
 
 .k-pouch-scene {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  margin-left: -140px;
-  margin-top: -180px;
+  grid-area: 1 / 1;
+  position: relative;
   width: 280px;
   height: 360px;
   cursor: grab;
@@ -8787,7 +8783,9 @@ html.theme-fading *::after {
 }
 
 .k-holo-card {
+  grid-area: 1 / 1;
   position: relative;
+  margin: 0 auto;
   width: 256px;
   border-radius: 20px;
   overflow: hidden;

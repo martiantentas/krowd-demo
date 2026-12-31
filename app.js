@@ -4000,7 +4000,10 @@
         spawnBurst();
 
         setTimeout(() => {
-          if (pouchScene) pouchScene.classList.add("is-dropping");
+          if (pouchScene) {
+            pouchScene.classList.add("is-dropping");
+            setTimeout(() => { if (pouchScene.parentNode) pouchScene.remove(); }, 560);
+          }
           const center = $("kPackCenter");
           if (center) {
             const cardWrap = document.createElement("div");
