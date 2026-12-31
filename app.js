@@ -3751,144 +3751,366 @@
       kind: "Recuerdo verificado",
       img: "./assets/event-music-1.jpg"
     };
-    const renderSealed = () => {
+    const fan = getFan();
+    let rafId = null;
+    const stopFx = () => { if (rafId) { cancelAnimationFrame(rafId); rafId = null; } };
+
+    const startStage = () => {
+      stopFx();
+      let phase = "sealed"; // sealed | bursting | revealed
+      let tearP = 0;
+      let dragging = false;
+      let dragStartX = 0;
+      let rayAlpha = 0;
+      let rayAngle = 0;
+      const particles = [];
+      const motes = Array.from({ length: 28 }, (_, i) => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: 1 + (i % 3) * 0.7,
+        vy: -0.0005 - Math.random() * 0.0009,
+        a: 0.25 + Math.random() * 0.45,
+        c: i % 2 ? "#CBB8FF" : "#B8D4FF"
+      }));
+
       openModal(`
         <div class="k-pack-stage" id="kPackStage">
-          <div class="row-between" style="width:100%;z-index:5">
-            <span class="mono xs" style="color:#CBB8FF">KROWD · Sobre coleccionable</span>
-            <button class="btn btn-ghost btn-sm" id="closePackM" type="button" style="color:#F3F1F8">Cerrar</button>
-          </div>
-          <div class="k-pack-rings" aria-hidden="true"></div>
-          <div class="k-foil-pack-wrap" id="foilPackWrap">
-            <button class="k-foil-pack" id="foilPackBtn" type="button" aria-label="Abrir sobre KROWD">
-              <div class="k-foil-cap" aria-hidden="true">
-                <span class="mono" style="font-size:0.62rem;color:#CBB8FF">Edición verificada</span>
-                <span class="mono" style="font-size:0.62rem;color:#B8D4FF">${esc(p.edition)}</span>
-              </div>
-              <div class="k-tear-beam" aria-hidden="true"></div>
-              <div style="text-align:center;margin:auto 0">
-                <div style="font-family:var(--font-display);font-size:2.3rem;font-weight:800;letter-spacing:-0.04em;line-height:1">KROWD<span style="color:#CBB8FF">.</span></div>
-                <div class="mono xs" style="color:#D6D2E3;margin-top:8px">${esc(p.venue)}</div>
-              </div>
-              <div class="row-between" style="width:100%">
-                <span class="mono" style="font-size:0.68rem;color:#F3F1F8">+${p.kwd} Krowdies</span>
-                <span class="mono" style="font-size:0.68rem;color:#CBB8FF">1 recuerdo</span>
-              </div>
-            </button>
-          </div>
-          <div class="k-rip-control">
-            <input class="k-slider" id="packRipRange" type="range" min="0" max="100" value="0" style="--pct:0%" aria-label="Desliza para rasgar el sobre"/>
-            <span class="xs mono" style="color:#C4BFD4">Desliza la barra o pulsa el sobre para rasgarlo</span>
-          </div>
-        </div>
-      `);
-      $("closePackM").onclick = closeModal;
-      const wrap = $("foilPackWrap");
-      const btn = $("foilPackBtn");
-      if (wrap && btn) {
-        btn.addEventListener("pointermove", (e) => {
-          if (e.pointerType === "touch") return;
-          const r = btn.getBoundingClientRect();
-          const px = (e.clientX - r.left) / r.width;
-          const py = (e.clientY - r.top) / r.height;
-          wrap.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
-          wrap.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
-          wrap.style.setProperty("--rx", `${((0.5 - py) * 12).toFixed(2)}deg`);
-          wrap.style.setProperty("--ry", `${((px - 0.5) * 14).toFixed(2)}deg`);
-        });
-        btn.addEventListener("pointerleave", () => {
-          wrap.style.setProperty("--rx", "0deg");
-          wrap.style.setProperty("--ry", "0deg");
-        });
-      }
-      const triggerOpen = () => {
-        if (!btn || btn.dataset.opening) return;
-        btn.dataset.opening = "1";
-        btn.classList.add("is-ripped");
-        btn.classList.add("is-tearing");
-        const stage = $("kPackStage");
-        if (stage) {
-          setTimeout(() => {
-            const wave = document.createElement("div");
-            wave.className = "k-pack-shockwave";
-            stage.appendChild(wave);
-            const burst = document.createElement("div");
-            burst.className = "k-pack-burst";
-            const colors = ["#CBB8FF", "#5A3FC0", "#B8D4FF", "#2F5FB3", "#F3F1F8"];
-            for (let i = 0; i < 32; i++) {
-              const ang = (Math.PI * 2 * i) / 32 + (i % 2 ? 0.08 : -0.05);
-              const isOuter = i % 2 === 0;
-              const dist = isOuter ? (135 + (i % 4) * 32) : (78 + (i % 3) * 26);
-              const v = document.createElement("span");
-              v.className = "k-voxel";
-              v.style.background = colors[i % colors.length];
-              v.style.setProperty("--vs", isOuter ? "10px" : "6px");
-              v.style.setProperty("--vd", isOuter ? "840ms" : "620ms");
-              v.style.setProperty("--vdelay", `${(i % 4) * 28}ms`);
-              v.style.setProperty("--vx", `${Math.round(Math.cos(ang) * dist)}px`);
-              v.style.setProperty("--vy", `${Math.round(Math.sin(ang) * dist)}px`);
-              v.style.setProperty("--vr", `${(i % 2 ? 1 : -1) * (120 + (i % 5) * 45)}deg`);
-              burst.appendChild(v);
-            }
-            stage.appendChild(burst);
-          }, 220);
-        }
-        setTimeout(() => renderRevealed(), 760);
-      };
-      btn.onclick = triggerOpen;
-      if ($("packRipRange")) {
-        $("packRipRange").oninput = (e) => {
-          const val = Number(e.target.value || 0);
-          e.target.style.setProperty("--pct", `${val}%`);
-          if (val >= 72) triggerOpen();
-        };
-      }
-      let sx = 0;
-      btn.addEventListener("pointerdown", (e) => { sx = e.clientX; });
-      btn.addEventListener("pointerup", (e) => { if (Math.abs(e.clientX - sx) > 28) triggerOpen(); });
-    };
-
-    const renderRevealed = () => {
-      openModal(`
-        <div class="k-pack-stage">
-          <div class="k-holo-aura" aria-hidden="true"></div>
-          <div class="row-between" style="width:100%;z-index:5">
-            <span class="mono xs" style="color:#CBB8FF">Desbloqueado · +${p.kwd} Krowdies</span>
+          <canvas class="k-pack-fx-canvas" id="kPackFxCanvas"></canvas>
+          <div class="k-pack-topbar">
+            <span class="k-pack-pill-kwd"><span class="k-pack-pill-dot"></span><span id="kPackKwdTxt">${fan.kwdBalance} Krowdies</span></span>
             <div class="row" style="gap:6px">
-              <button class="btn btn-ghost btn-sm" id="replayPackM" type="button" style="color:#C4BFD4">Repetir</button>
+              <button class="btn btn-ghost btn-sm" id="replayPackM" type="button" style="color:#C4BFD4;display:none">Repetir</button>
               <button class="btn btn-ghost btn-sm" id="closePackM" type="button" style="color:#F3F1F8">Cerrar</button>
             </div>
           </div>
-          <div class="k-holo-card" id="holoRevealCard">
-            <div class="k-holo-foil" aria-hidden="true"></div>
-            <img class="k-holo-img" src="${esc(p.img)}" alt="${esc(p.title)}"/>
-            <div class="k-holo-body">
-              <div class="row-between">
-                <span class="mono" style="font-size:0.68rem;color:#CBB8FF">${esc(p.kind)}</span>
-                <span class="mono" style="font-size:0.68rem;color:#B8D4FF;font-weight:700">${esc(p.edition)}</span>
+
+          <div class="k-pack-center" id="kPackCenter">
+            <div class="k-pouch-scene" id="kPouchScene">
+              <div class="k-pouch-body" id="kPouchBody">
+                <img class="k-pouch-img" src="./assets/krowd-foil-pack.jpg" alt="Sobre coleccionable KROWD" draggable="false"/>
               </div>
-              <div style="font-family:var(--font-display);font-size:1.12rem;font-weight:800;color:#FFFFFF;line-height:1.2">${esc(p.title)}</div>
-              <div class="xs" style="color:#C4BFD4">${esc(p.artist)} · ${esc(p.venue)}</div>
+              <div class="k-pouch-cavity" id="kPouchCavity" aria-hidden="true"></div>
+              <div class="k-pouch-top" id="kPouchTop">
+                <img class="k-pouch-img" src="./assets/krowd-foil-pack.jpg" alt="" aria-hidden="true" draggable="false"/>
+              </div>
+              <div class="k-tear-hotspot" id="kTearHotspot" role="button" tabindex="0" aria-label="Desliza o pulsa para rasgar el sobre">
+                <div class="k-tear-guide">
+                  <div class="k-tear-knob" id="kTearKnob">→</div>
+                </div>
+              </div>
             </div>
           </div>
-          <div class="k-pack-actions">
+
+          <div class="k-pack-hint" id="kPackHint">Desliza para rasgar el sobre</div>
+          <div class="k-pack-actions" id="kPackActions" style="display:none">
             <button class="k-pack-btn-dark" id="packClaimBtn" type="button">Guardar en perfil</button>
             <button class="k-pack-btn-bright" id="packShareBtn" type="button">Compartir en comunidad</button>
           </div>
         </div>
       `);
-      $("closePackM").onclick = closeModal;
-      if ($("replayPackM")) $("replayPackM").onclick = renderSealed;
-      const card = $("holoRevealCard");
-      if (card) {
-        card.addEventListener("pointermove", (e) => {
-          const r = card.getBoundingClientRect();
-          card.style.setProperty("--mx", `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
-          card.style.setProperty("--my", `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+
+      const closeClean = () => { stopFx(); closeModal(); };
+      $("closePackM").onclick = closeClean;
+      $("replayPackM").onclick = startStage;
+
+      const stage = $("kPackStage");
+      const canvas = $("kPackFxCanvas");
+      const ctx = canvas ? canvas.getContext("2d") : null;
+      let cw = 420, ch = 540;
+      const resizeCanvas = () => {
+        if (!canvas || !stage) return;
+        const r = stage.getBoundingClientRect();
+        cw = Math.max(300, r.width);
+        ch = Math.max(460, r.height);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(cw * dpr);
+        canvas.height = Math.round(ch * dpr);
+        if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      resizeCanvas();
+
+      const spawnTearSparks = (normX) => {
+        const sx = cw * (0.28 + normX * 0.44);
+        const sy = ch * 0.31;
+        const palette = ["#FFFFFF", "#CBB8FF", "#B8D4FF", "#5A3FC0"];
+        for (let i = 0; i < 4; i++) {
+          const ang = -Math.PI * 0.85 + Math.random() * Math.PI * 0.7;
+          const spd = 1.6 + Math.random() * 3.4;
+          particles.push({
+            x: sx, y: sy,
+            vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 0.8,
+            size: 2.5 + Math.random() * 3.5,
+            rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.25,
+            life: 1, decay: 0.032 + Math.random() * 0.025,
+            color: palette[Math.floor(Math.random() * palette.length)],
+            shape: "spark"
+          });
+        }
+      };
+
+      const spawnBurst = () => {
+        const cx = cw * 0.5, cy = ch * 0.42;
+        const palette = ["#CBB8FF", "#5A3FC0", "#B8D4FF", "#2F5FB3", "#FFFFFF"];
+        for (let i = 0; i < 88; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 2.4 + Math.random() * 8.6;
+          particles.push({
+            x: cx + (Math.random() - 0.5) * 32,
+            y: cy + (Math.random() - 0.5) * 20,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 1.4,
+            size: i % 3 === 0 ? (6 + Math.random() * 6) : (3 + Math.random() * 4),
+            rot: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.22,
+            life: 1,
+            decay: 0.011 + Math.random() * 0.014,
+            color: palette[i % palette.length],
+            shape: i % 4 === 0 ? "star" : "cube"
+          });
+        }
+      };
+
+      const drawStar = (x, y, r, rot, color, alpha) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 2;
+          ctx.lineTo(Math.cos(a) * r * 1.45, Math.sin(a) * r * 1.45);
+          ctx.lineTo(Math.cos(a + Math.PI / 4) * r * 0.36, Math.sin(a + Math.PI / 4) * r * 0.36);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      };
+
+      const tickFx = () => {
+        if (!ctx || !$("kPackFxCanvas")) { stopFx(); return; }
+        ctx.clearRect(0, 0, cw, ch);
+
+        // Floor perspective rings (sealed phase)
+        if (phase === "sealed") {
+          ctx.save();
+          ctx.strokeStyle = "rgba(203, 184, 255, 0.2)";
+          ctx.lineWidth = 1;
+          for (let i = 0; i < 3; i++) {
+            ctx.globalAlpha = 0.28 - i * 0.08;
+            ctx.beginPath();
+            ctx.ellipse(cw * 0.5, ch * 0.72, 108 + i * 38, 22 + i * 9, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Volumetric rotating Lilac & Sky god-rays during burst & reveal
+        if (phase === "bursting" || phase === "revealed") {
+          rayAlpha = Math.min(phase === "bursting" ? 0.55 : 0.32, rayAlpha + 0.035);
+          rayAngle += 0.0045;
+          ctx.save();
+          ctx.translate(cw * 0.5, ch * 0.46);
+          ctx.rotate(rayAngle);
+          for (let i = 0; i < 12; i++) {
+            ctx.rotate((Math.PI * 2) / 12);
+            const g = ctx.createLinearGradient(0, 0, 0, -cw * 0.72);
+            g.addColorStop(0, i % 2 ? `rgba(203, 184, 255, ${rayAlpha})` : `rgba(184, 212, 255, ${rayAlpha * 0.85})`);
+            g.addColorStop(1, "rgba(8, 8, 14, 0)");
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-22, -cw * 0.72);
+            ctx.lineTo(22, -cw * 0.72);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Ambient floating stardust motes
+        motes.forEach(m => {
+          m.y += m.vy;
+          if (m.y < -0.05) { m.y = 1.05; m.x = Math.random(); }
+          ctx.save();
+          ctx.globalAlpha = m.a;
+          ctx.fillStyle = m.c;
+          ctx.beginPath();
+          ctx.arc(m.x * cw, m.y * ch, m.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // Physics burst particles (3D tumbling cubes + stars)
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.x += pt.vx;
+          pt.y += pt.vy;
+          pt.vx *= 0.975;
+          pt.vy = pt.vy * 0.975 + 0.08;
+          pt.rot += pt.vr;
+          pt.life -= pt.decay;
+          if (pt.life <= 0) { particles.splice(i, 1); continue; }
+          if (pt.shape === "star") {
+            drawStar(pt.x, pt.y, pt.size, pt.rot, pt.color, pt.life);
+          } else {
+            ctx.save();
+            ctx.translate(pt.x, pt.y);
+            ctx.rotate(pt.rot);
+            ctx.globalAlpha = pt.life;
+            ctx.fillStyle = pt.color;
+            ctx.fillRect(-pt.size * 0.5, -pt.size * 0.5, pt.size, pt.size * 0.72);
+            ctx.restore();
+          }
+        }
+
+        rafId = requestAnimationFrame(tickFx);
+      };
+      rafId = requestAnimationFrame(tickFx);
+
+      const pouchScene = $("kPouchScene");
+      const pouchTop = $("kPouchTop");
+      const pouchCavity = $("kPouchCavity");
+      const tearHotspot = $("kTearHotspot");
+      const tearKnob = $("kTearKnob");
+
+      const applyTearProgress = (pVal) => {
+        tearP = Math.max(0, Math.min(1, pVal));
+        if (pouchTop) {
+          pouchTop.style.transition = dragging ? "none" : "transform 280ms cubic-bezier(0.22, 1, 0.36, 1)";
+          pouchTop.style.transform = `translate(${(tearP * 14).toFixed(1)}px, ${(-tearP * 22).toFixed(1)}px) rotate(${(tearP * 26).toFixed(1)}deg) skewX(${(-tearP * 8).toFixed(1)}deg)`;
+        }
+        if (pouchCavity) {
+          pouchCavity.style.opacity = String(Math.min(1, tearP * 1.4));
+          pouchCavity.style.transform = `scaleX(${(0.15 + tearP * 0.95).toFixed(2)})`;
+        }
+        if (tearKnob) {
+          tearKnob.style.left = `${(tearP * 100).toFixed(1)}%`;
+        }
+      };
+
+      const completeTear = () => {
+        if (phase !== "sealed") return;
+        phase = "bursting";
+        dragging = false;
+        if (tearHotspot) tearHotspot.style.display = "none";
+        if (pouchTop) pouchTop.classList.add("is-torn-away");
+        if (pouchCavity) { pouchCavity.style.opacity = "1"; pouchCavity.style.transform = "scaleX(1.1)"; }
+        if ($("kPackHint")) $("kPackHint").textContent = "Abriendo recuerdo...";
+        spawnBurst();
+
+        setTimeout(() => {
+          if (pouchScene) pouchScene.classList.add("is-dropping");
+          const center = $("kPackCenter");
+          if (center) {
+            const cardWrap = document.createElement("div");
+            cardWrap.className = "k-holo-card";
+            cardWrap.id = "holoRevealCard";
+            cardWrap.innerHTML = `
+              <div class="k-holo-foil" aria-hidden="true"></div>
+              <img class="k-holo-img" src="${esc(p.img)}" alt="${esc(p.title)}"/>
+              <div class="k-holo-body">
+                <div class="row-between">
+                  <span class="mono" style="font-size:0.68rem;color:#CBB8FF">${esc(p.kind)}</span>
+                  <span class="mono" style="font-size:0.68rem;color:#B8D4FF;font-weight:700">${esc(p.edition)}</span>
+                </div>
+                <div style="font-family:var(--font-display);font-size:1.14rem;font-weight:800;color:#FFFFFF;line-height:1.2">${esc(p.title)}</div>
+                <div class="xs" style="color:#C4BFD4">${esc(p.artist)} · ${esc(p.venue)}</div>
+              </div>
+            `;
+            center.appendChild(cardWrap);
+            setTimeout(() => {
+              phase = "revealed";
+              cardWrap.classList.add("is-settled");
+              if ($("kPackKwdTxt")) $("kPackKwdTxt").textContent = `${fan.kwdBalance + p.kwd} Krowdies (+${p.kwd})`;
+              if ($("kPackHint")) $("kPackHint").style.display = "none";
+              if ($("kPackActions")) $("kPackActions").style.display = "flex";
+              if ($("replayPackM")) $("replayPackM").style.display = "inline-flex";
+              cardWrap.addEventListener("pointermove", (e) => {
+                if (e.pointerType === "touch") return;
+                const r = cardWrap.getBoundingClientRect();
+                const px = (e.clientX - r.left) / r.width;
+                const py = (e.clientY - r.top) / r.height;
+                cardWrap.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
+                cardWrap.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
+                cardWrap.style.setProperty("--rx", `${((0.5 - py) * 16).toFixed(2)}deg`);
+                cardWrap.style.setProperty("--ry", `${((px - 0.5) * 18).toFixed(2)}deg`);
+              });
+              cardWrap.addEventListener("pointerleave", () => {
+                cardWrap.style.setProperty("--rx", "0deg");
+                cardWrap.style.setProperty("--ry", "-4deg");
+              });
+            }, 720);
+          }
+        }, 180);
+      };
+
+      // Live 3D tilt when hovering sealed pouch
+      if (pouchScene) {
+        pouchScene.addEventListener("pointermove", (e) => {
+          if (phase !== "sealed" || dragging || e.pointerType === "touch") return;
+          const r = pouchScene.getBoundingClientRect();
+          const px = (e.clientX - r.left) / r.width;
+          const py = (e.clientY - r.top) / r.height;
+          pouchScene.style.setProperty("--rx", `${((0.5 - py) * 10).toFixed(2)}deg`);
+          pouchScene.style.setProperty("--ry", `${((px - 0.5) * 12).toFixed(2)}deg`);
+        });
+        pouchScene.addEventListener("pointerleave", () => {
+          if (!dragging) {
+            pouchScene.style.setProperty("--rx", "0deg");
+            pouchScene.style.setProperty("--ry", "0deg");
+          }
         });
       }
+
+      // Physical drag-to-rip across the top seam (plus single-click fallback)
+      if (tearHotspot) {
+        let moved = false;
+        tearHotspot.addEventListener("pointerdown", (e) => {
+          if (phase !== "sealed") return;
+          dragging = true;
+          moved = false;
+          dragStartX = e.clientX;
+          tearHotspot.setPointerCapture(e.pointerId);
+        });
+        tearHotspot.addEventListener("pointermove", (e) => {
+          if (!dragging || phase !== "sealed") return;
+          const dx = e.clientX - dragStartX;
+          if (Math.abs(dx) > 6) moved = true;
+          const w = Math.max(120, tearHotspot.getBoundingClientRect().width);
+          const nextP = Math.max(0, Math.min(1, dx / (w * 0.78)));
+          applyTearProgress(nextP);
+          if (nextP > 0.08) spawnTearSparks(nextP);
+          if (nextP >= 0.76) completeTear();
+        });
+        const finishDrag = () => {
+          if (!dragging || phase !== "sealed") return;
+          dragging = false;
+          if (!moved) {
+            // Smooth animated rip on direct tap/click
+            let prog = 0;
+            const autoRip = () => {
+              prog += 0.09;
+              applyTearProgress(Math.min(1, prog));
+              spawnTearSparks(Math.min(1, prog));
+              if (prog < 0.85) requestAnimationFrame(autoRip);
+              else completeTear();
+            };
+            requestAnimationFrame(autoRip);
+          } else if (tearP >= 0.62) {
+            completeTear();
+          } else {
+            applyTearProgress(0);
+          }
+        };
+        tearHotspot.addEventListener("pointerup", finishDrag);
+        tearHotspot.addEventListener("pointercancel", finishDrag);
+        tearHotspot.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); completeTear(); }
+        });
+      }
+
       const claimPack = () => {
-        const fan = getFan();
         fan.kwdBalance += p.kwd;
         if (!fan.moments.some(m => m.id === p.id)) {
           fan.moments.unshift({ id: p.id, title: p.title, artist: p.artist, edition: p.edition, floorEur: 38 });
@@ -3899,17 +4121,18 @@
       };
       $("packClaimBtn").onclick = () => {
         claimPack();
-        closeModal();
+        closeClean();
         toast(`«${p.title}» guardado en tu perfil (+${p.kwd} Krowdies).`);
         render();
       };
       $("packShareBtn").onclick = () => {
         claimPack();
-        closeModal();
+        closeClean();
         openNewPostModal();
       };
     };
-    renderSealed();
+
+    startStage();
   }
 
   function renderFanProfile() {
