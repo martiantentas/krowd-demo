@@ -89,6 +89,9 @@
     homeCat: "Todos",
     homeCatJustSwitched: false,
     newEvPreset: "standard",
+    orgTplId: null,
+    newEvVenueId: null,
+    newEvTplId: null,
     anActiveView: { organizer: "v-general", admin: "v-general", artist: "v-general" },
     anWidgets: { gauge: true, spline: true, channels: true, heatmap: true, topList: true, table: true },
     qrTick: 0,
@@ -143,6 +146,66 @@
     if (!map) return "zoned";
     if (map.archetype) return map.archetype;
     return map.mode === "seated" ? "theater" : "zoned";
+  }
+
+  function ensureVenueTemplates(venue) {
+    if (!venue) return [];
+    if (!venue.templateIds || !venue.templateIds.length) {
+      venue.templateIds = [venue.mapId];
+      if (venue.id === "ven-1") {
+        if (!state.seatMaps["map-apolo-club"]) {
+          state.seatMaps["map-apolo-club"] = {
+            id: "map-apolo-club",
+            name: "Sesión Club · Pista única",
+            mode: "ga",
+            archetype: "ga",
+            zones: [
+              { id: "z-club-eb", name: "Early Bird · Pista", capacity: 300, price: 15 },
+              { id: "z-club-gen", name: "General · Pista", capacity: 900, price: 20 }
+            ],
+            seats: []
+          };
+        }
+        if (!state.seatMaps["map-apolo-acustico"]) {
+          const seats = [];
+          ["A", "B"].forEach((r, ri) => {
+            for (let i = 1; i <= 6; i++) seats.push({ id: `ap-ac-${r}${i}`, zoneId: ri === 0 ? "z-ac-plat" : "z-ac-anf", row: r, num: i, status: "available" });
+          });
+          state.seatMaps["map-apolo-acustico"] = {
+            id: "map-apolo-acustico",
+            name: "Formato Acústico · Butacas",
+            mode: "seated",
+            archetype: "theater",
+            zones: [
+              { id: "z-ac-plat", name: "Platea Numerada", cols: 6, price: 32, capacity: 280 },
+              { id: "z-ac-anf", name: "Anfiteatro", cols: 6, price: 24, capacity: 180 }
+            ],
+            seats
+          };
+        }
+        venue.templateIds.push("map-apolo-club", "map-apolo-acustico");
+      } else if (venue.id === "ven-3") {
+        if (state.seatMaps["map-gracia-1"] && !state.seatMaps["map-gracia-1"].archetype) {
+          state.seatMaps["map-gracia-1"].archetype = "stadium";
+          state.seatMaps["map-gracia-1"].name = "Partido de Liga · 3 Palcos";
+          state.seatMaps["map-gracia-1"].zones.forEach((z, zi) => {
+            z.gate = z.gate || `Puerta ${12 + zi * 2}`;
+            z.boca = z.boca || `Boca ${202 + zi * 2}`;
+          });
+        }
+        if (!state.seatMaps["map-gracia-champions"]) {
+          const base = JSON.parse(JSON.stringify(state.seatMaps["map-gracia-1"]));
+          base.id = "map-gracia-champions";
+          base.name = "Partido de Champions · 4 Palcos VIP";
+          base.archetype = "stadium";
+          base.zones.push({ id: "z-vip-ch", name: "Palco VIP Champions", cols: 6, price: 65, capacity: 48, gate: "Puerta 1", boca: "Boca VIP" });
+          for (let i = 1; i <= 6; i++) base.seats.push({ id: `ch-V${i}`, zoneId: "z-vip-ch", row: "V", num: i, status: "available" });
+          state.seatMaps["map-gracia-champions"] = base;
+        }
+        venue.templateIds.push("map-gracia-champions");
+      }
+    }
+    return venue.templateIds.filter(id => !!state.seatMaps[id]);
   }
 
   const ROLE_CARDS = [
@@ -4560,30 +4623,52 @@
     } else if (ui.tab === "org-events") {
       const evs = state.events.filter(e => e.orgId === org.id);
       const activeVenue = org.venues.find(v => v.id === ui.orgVenueId) || org.venues[0];
-      const map = state.seatMaps[activeVenue.mapId];
+      const tplIds = ensureVenueTemplates(activeVenue);
+      const activeTplId = tplIds.includes(ui.orgTplId) ? ui.orgTplId : tplIds[0];
+      const map = state.seatMaps[activeTplId];
       const archId = getMapArchetype(map);
       const archMeta = SPACE_ARCHETYPES.find(a => a.id === archId) || SPACE_ARCHETYPES[1];
       const activePreset = EVENT_PRESETS[ui.newEvPreset] || EVENT_PRESETS.standard;
+      const evVenue = org.venues.find(v => v.id === ui.newEvVenueId) || org.venues[0];
+      const evTplIds = ensureVenueTemplates(evVenue);
+      const evTplId = evTplIds.includes(ui.newEvTplId) ? ui.newEvTplId : evTplIds[0];
       body = `
         <div class="page-head">
           <h1>Eventos y plano</h1>
           <div class="seg-tabs">
             <button class="seg-btn ${ui.sub !== "map" ? "active" : ""}" data-sub="list" type="button">Eventos (${evs.length})</button>
-            <button class="seg-btn ${ui.sub === "map" ? "active" : ""}" data-sub="map" type="button">Editor de plano</button>
+            <button class="seg-btn ${ui.sub === "map" ? "active" : ""}" data-sub="map" type="button">Editor de plantillas (${tplIds.length})</button>
           </div>
         </div>
         ${ui.sub === "map" ? `
           <div class="split-main">
             <div class="surface stack">
-              <div class="row-between">
+              <div class="row-between" style="align-items:flex-start">
                 <div>
                   <h3>${esc(map.name)}</h3>
                   <div class="xs muted">${esc(activeVenue.name)} · Aforo ${activeVenue.capacity} · <strong>${esc(archMeta.label)}</strong> (${esc(archMeta.sub)})</div>
                 </div>
-                ${org.venues.length > 1 ? `<select class="select" id="orgMapVenueSel" style="width:auto;height:34px;font-size:0.82rem">${org.venues.map(v => `<option value="${v.id}" ${v.id === activeVenue.id ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select>` : ""}
+                <div class="row" style="gap:6px">
+                  <button class="btn btn-primary btn-sm" id="saveTplBtn" type="button">+ Guardar como plantilla</button>
+                  ${tplIds.length > 1 ? `<button class="btn btn-ghost btn-sm" id="delTplBtn" type="button">Eliminar</button>` : ""}
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="orgMapVenueSel">Recinto</label>
+                  <select class="select" id="orgMapVenueSel">${org.venues.map(v => `<option value="${v.id}" ${v.id === activeVenue.id ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select>
+                </div>
+                <div class="field">
+                  <label for="orgMapTplSel">Plantilla guardada (${tplIds.length})</label>
+                  <select class="select" id="orgMapTplSel">${tplIds.map(tid => {
+                    const tm = state.seatMaps[tid];
+                    const ta = SPACE_ARCHETYPES.find(x => x.id === getMapArchetype(tm));
+                    return `<option value="${tid}" ${tid === activeTplId ? "selected" : ""}>${esc(tm.name)} (${esc(ta ? ta.label : "Zonas")})</option>`;
+                  }).join("")}</select>
+                </div>
               </div>
               <div class="stack-sm">
-                <div class="xs mono muted">ARQUETIPO FÍSICO DEL RECINTO</div>
+                <div class="xs mono muted">ARQUETIPO FÍSICO DE ESTA PLANTILLA</div>
                 <div class="k-arch-pills">
                   ${SPACE_ARCHETYPES.map(a => `<button class="k-arch-pill ${archId === a.id ? "active" : ""}" data-space-arch="${a.id}" type="button">${esc(a.label)}</button>`).join("")}
                 </div>
@@ -4647,10 +4732,15 @@
               <div class="field"><label for="neT">Título del evento</label><input class="input" id="neT" required placeholder="Ej. Concierto Fin de Gira"/></div>
               <div class="grid-2">
                 <div class="field"><label for="neCat">Categoría</label><select class="select" id="neCat"><option value="Música">Música</option><option value="Deporte">Deporte</option><option value="Cultura">Cultura</option><option value="Otros">Otros</option></select></div>
-                <div class="field"><label for="neVenue">Recinto (hereda plano)</label><select class="select" id="neVenue">${org.venues.map(v => {
-                  const a = SPACE_ARCHETYPES.find(x => x.id === getMapArchetype(state.seatMaps[v.mapId]));
-                  return `<option value="${v.id}">${esc(v.name)} (${esc(a ? a.label : "Zonas")})</option>`;
-                }).join("")}</select></div>
+                <div class="field"><label for="neVenue">Recinto</label><select class="select" id="neVenue">${org.venues.map(v => `<option value="${v.id}" ${v.id === evVenue.id ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select></div>
+              </div>
+              <div class="field">
+                <label for="neTpl">Plantilla de plano guardada (${evTplIds.length})</label>
+                <select class="select" id="neTpl">${evTplIds.map(tid => {
+                  const tm = state.seatMaps[tid];
+                  const ta = SPACE_ARCHETYPES.find(x => x.id === getMapArchetype(tm));
+                  return `<option value="${tid}" ${tid === evTplId ? "selected" : ""}>${esc(tm.name)} · ${esc(ta ? ta.label : "Zonas")}</option>`;
+                }).join("")}</select>
               </div>
               <div class="grid-3">
                 <div class="field"><label for="neD">Fecha</label><input class="input mono" id="neD" type="date" value="2027-02-20"/></div>
@@ -7184,12 +7274,15 @@
     if ($("openKybBtn")) $("openKybBtn").onclick = () => openKybModal(getOrg());
     if ($("openKybBannerBtn")) $("openKybBannerBtn").onclick = () => openKybModal(getOrg());
 
+    if ($("neVenue")) $("neVenue").onchange = (e) => { ui.newEvVenueId = e.target.value; ui.newEvTplId = null; render(); };
+    if ($("neTpl")) $("neTpl").onchange = (e) => { ui.newEvTplId = e.target.value; };
     if ($("newEvForm")) $("newEvForm").onsubmit = (e) => {
       e.preventDefault();
       const o = getOrg();
       const vId = $("neVenue") ? $("neVenue").value : o.venues[0].id;
       const v = o.venues.find(x => x.id === vId) || o.venues[0];
-      const map = state.seatMaps[v.mapId];
+      const chosenMapId = ($("neTpl") && $("neTpl").value) || v.mapId;
+      const map = state.seatMaps[chosenMapId] || state.seatMaps[v.mapId];
       const artId = $("neArt") && $("neArt").value ? [$("neArt").value] : [];
       const price = Math.max(0, Number($("neP").value || 0));
       const quota = Math.max(10, Number($("neQuota") ? $("neQuota").value : 300));
@@ -7201,21 +7294,21 @@
         category: $("neCat") ? $("neCat").value : "Música",
         orgId: o.id,
         venueId: v.id,
-        mapId: v.mapId,
+        mapId: chosenMapId,
         artistIds: artId,
         date: $("neD").value,
         time: $("neTime") ? $("neTime").value : "21:00",
         status: "on_sale",
         visibility: $("neVis") ? $("neVis").value : "public",
         maxPerUser: Number($("neLim") ? $("neLim").value : 6),
-        description: `Evento publicado en ${v.name} con política anti-especulación activa.`,
+        description: `Evento publicado en ${v.name} usando la plantilla «${map ? map.name : "Estándar"}».`,
         image: "./assets/venue-apolo.jpg",
         standard: map && map.mode === "seated" ? "ERC-721" : "ERC-1155",
         policy: { ...o.defaultPolicy, ...(EVENT_PRESETS[ui.newEvPreset]?.policy || {}) },
         ticketTypes: [{ id: `tt-${Date.now()}`, name: ttName, price, nominal, quota, sold: 0 }]
       });
       save();
-      toast("Evento publicado y visible en cartelera.");
+      toast(`Evento publicado con la plantilla «${map ? map.name : "Estándar"}».`);
       render();
     };
     document.querySelectorAll("[data-postpone-ev]").forEach(b => {
@@ -7229,12 +7322,57 @@
       };
     });
     document.querySelectorAll("[data-cancel-ev]").forEach(b => { b.onclick = () => { getEvent(b.dataset.cancelEv).status = "cancelled"; save(); toast("Evento cancelado. Reembolso automático disparado."); render(); }; });
-    if ($("orgMapVenueSel")) $("orgMapVenueSel").onchange = (e) => { ui.orgVenueId = e.target.value; render(); };
+    const getActiveOrgMap = () => {
+      const o = getOrg();
+      const activeVenue = o.venues.find(v => v.id === ui.orgVenueId) || o.venues[0];
+      const tplIds = ensureVenueTemplates(activeVenue);
+      const activeTplId = tplIds.includes(ui.orgTplId) ? ui.orgTplId : tplIds[0];
+      return { o, activeVenue, tplIds, activeTplId, map: state.seatMaps[activeTplId] };
+    };
+    if ($("orgMapVenueSel")) $("orgMapVenueSel").onchange = (e) => { ui.orgVenueId = e.target.value; ui.orgTplId = null; render(); };
+    if ($("orgMapTplSel")) $("orgMapTplSel").onchange = (e) => { ui.orgTplId = e.target.value; render(); };
+    if ($("saveTplBtn")) $("saveTplBtn").onclick = () => {
+      const { activeVenue, map } = getActiveOrgMap();
+      openModal(`
+        <form class="stack" id="saveTplForm">
+          <div class="row-between"><h3>Guardar como nueva plantilla</h3><button class="btn btn-ghost btn-sm" id="closeTplM" type="button">Cerrar</button></div>
+          <p class="xs muted">Se guardará una copia independiente de la configuración actual en <strong>${esc(activeVenue.name)}</strong> para reutilizarla en futuros eventos (ej. Liga vs Champions, 3 palcos vs 4 palcos).</p>
+          <div class="field"><label for="tplNewName">Nombre de la plantilla</label><input class="input" id="tplNewName" required placeholder="Ej. Partido Champions · 4 Palcos VIP" maxlength="48"/></div>
+          <button class="btn btn-primary" type="submit">Guardar plantilla</button>
+        </form>
+      `);
+      $("closeTplM").onclick = closeModal;
+      $("saveTplForm").onsubmit = (e) => {
+        e.preventDefault();
+        const name = ($("tplNewName").value || "").trim();
+        if (!name || !map) return;
+        const newId = `map-${Date.now()}`;
+        const clone = JSON.parse(JSON.stringify(map));
+        clone.id = newId;
+        clone.name = name;
+        state.seatMaps[newId] = clone;
+        activeVenue.templateIds.push(newId);
+        ui.orgTplId = newId;
+        save();
+        closeModal();
+        toast(`Plantilla «${name}» guardada en ${activeVenue.name}.`);
+        render();
+      };
+    };
+    if ($("delTplBtn")) $("delTplBtn").onclick = () => {
+      const { activeVenue, tplIds, activeTplId, map } = getActiveOrgMap();
+      if (tplIds.length <= 1) return;
+      activeVenue.templateIds = activeVenue.templateIds.filter(id => id !== activeTplId);
+      if (activeVenue.mapId === activeTplId) activeVenue.mapId = activeVenue.templateIds[0];
+      ui.orgTplId = activeVenue.templateIds[0];
+      save();
+      toast(`Plantilla «${map?.name || ""}» eliminada.`);
+      render();
+    };
     document.querySelectorAll("[data-edit-seat]").forEach(b => {
       b.onclick = () => {
-        const o = getOrg();
-        const activeVenue = o.venues.find(v => v.id === ui.orgVenueId) || o.venues[0];
-        const s = state.seatMaps[activeVenue.mapId]?.seats?.find(x => x.id === b.dataset.editSeat);
+        const { map } = getActiveOrgMap();
+        const s = map?.seats?.find(x => x.id === b.dataset.editSeat);
         if (!s) return;
         const ord = ["available", "subscriber", "sold"];
         s.status = ord[(ord.indexOf(s.status) + 1) % ord.length];
@@ -7243,9 +7381,7 @@
     });
     document.querySelectorAll("[data-zprice]").forEach(b => {
       b.onclick = () => {
-        const o = getOrg();
-        const activeVenue = o.venues.find(v => v.id === ui.orgVenueId) || o.venues[0];
-        const map = state.seatMaps[activeVenue.mapId];
+        const { map } = getActiveOrgMap();
         const z = map?.zones?.[Number(b.dataset.zprice)];
         if (z) { z.price = Number(z.price || 0) + 2; save(); toast(`Precio de «${z.name}» actualizado a ${eur(z.price)}.`); render(); }
       };
@@ -7265,9 +7401,7 @@
     });
     document.querySelectorAll("[data-space-arch]").forEach(b => {
       b.onclick = () => {
-        const o = getOrg();
-        const activeVenue = o.venues.find(v => v.id === ui.orgVenueId) || o.venues[0];
-        const map = state.seatMaps[activeVenue.mapId];
+        const { map } = getActiveOrgMap();
         if (!map) return;
         const arch = b.dataset.spaceArch;
         map.archetype = arch;
@@ -7288,15 +7422,13 @@
         }
         save();
         const lbl = SPACE_ARCHETYPES.find(x => x.id === arch)?.label || arch;
-        toast(`Espacio adaptado a «${lbl}».`);
+        toast(`Plantilla adaptada a «${lbl}».`);
         render();
       };
     });
     if ($("addZoneForm")) $("addZoneForm").onsubmit = (e) => {
       e.preventDefault();
-      const o = getOrg();
-      const activeVenue = o.venues.find(v => v.id === ui.orgVenueId) || o.venues[0];
-      const map = state.seatMaps[activeVenue.mapId];
+      const { activeVenue, map } = getActiveOrgMap();
       const arch = getMapArchetype(map);
       const numbered = arch === "theater" || arch === "stadium";
       const name = ($("znName").value || "").trim();
@@ -7324,7 +7456,7 @@
       }
       activeVenue.capacity = Number(activeVenue.capacity || 0) + addedCap;
       save();
-      toast(`«${name}» (${addedCap} plazas) guardado en ${activeVenue.name}.`);
+      toast(`«${name}» (${addedCap} plazas) guardado en plantilla «${map.name}».`);
       render();
     };
     document.querySelectorAll("[data-pol]").forEach(cb => { cb.onchange = () => { getOrg().defaultPolicy[cb.dataset.pol] = cb.checked; save(); render(); }; });
