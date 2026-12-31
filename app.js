@@ -238,8 +238,10 @@
 
   const I18N = {
     es: {
-      navEvents: "Eventos", navVenues: "Recintos", navResale: "Reventa", navOrgs: "Para organizadores",
-      navHome: "Inicio", navOrgsShort: "Empresas", signIn: "Entrar", loginCta: "Iniciar sesión",
+      navEvents: "Eventos", navVenues: "Recintos", navHow: "Cómo funciona", navOrgs: "Para organizadores",
+      navHome: "Inicio", navHowShort: "Cómo va", navOrgsShort: "Empresas", signIn: "Entrar", loginCta: "Iniciar sesión",
+      howTitle: "Cómo funciona KROWD", howSub: "Desde que encuentras un concierto o un partido hasta que guardas el recuerdo en tu perfil. Sin letra pequeña ni reventa inflada.",
+      howFaqTitle: "Preguntas frecuentes (Q&A)", howFaqSub: "Todo lo que necesitas saber antes de comprar, revender o entrar por la puerta.",
       heroKicker: "DIRECTO · ENTRADAS · COMUNIDAD",
       heroH1a: "Vívelo una vez", heroH1b: "Guárdalo para siempre",
       heroLead: "Consigue entradas al precio oficial, guarda cada concierto o partido que vives y recibe ventajas reales por volver a tus salas, artistas y clubes de siempre.",
@@ -255,8 +257,10 @@
       fCookiePref: "Preferencias de cookies", langChanged: "Idioma cambiado a Español."
     },
     ca: {
-      navEvents: "Esdeveniments", navVenues: "Recintes", navResale: "Reventa", navOrgs: "Per a organitzadors",
-      navHome: "Inici", navOrgsShort: "Empreses", signIn: "Entrar", loginCta: "Iniciar sessió",
+      navEvents: "Esdeveniments", navVenues: "Recintes", navHow: "Com funciona", navOrgs: "Per a organitzadors",
+      navHome: "Inici", navHowShort: "Com va", navOrgsShort: "Empreses", signIn: "Entrar", loginCta: "Iniciar sessió",
+      howTitle: "Com funciona KROWD", howSub: "Des que trobes un concert o un partit fins que guardes el record al teu perfil. Sense lletra petita ni reventa inflada.",
+      howFaqTitle: "Preguntes freqüents (Q&A)", howFaqSub: "Tot el que necessites saber abans de comprar, revendre o passar per la porta.",
       heroKicker: "DIRECTE · ENTRADES · COMUNITAT",
       heroH1a: "Viu-ho una vegada", heroH1b: "Guarda-ho per sempre",
       heroLead: "Aconsegueix entrades al preu oficial, guarda cada concert o partit que vius i rep avantatges reals per tornar a les teves sales, artistes i clubs de sempre.",
@@ -272,8 +276,10 @@
       fCookiePref: "Preferències de cookies", langChanged: "Idioma canviat a Català."
     },
     en: {
-      navEvents: "Events", navVenues: "Venues", navResale: "Resale", navOrgs: "For organizers",
-      navHome: "Home", navOrgsShort: "Business", signIn: "Sign in", loginCta: "Log in",
+      navEvents: "Events", navVenues: "Venues", navHow: "How it works", navOrgs: "For organizers",
+      navHome: "Home", navHowShort: "Guide", navOrgsShort: "Business", signIn: "Sign in", loginCta: "Log in",
+      howTitle: "How KROWD works", howSub: "From finding a show or match to keeping the memory in your profile. No hidden fees, no scalped resale.",
+      howFaqTitle: "Frequently asked questions (Q&A)", howFaqSub: "Everything you need to know before buying, reselling, or scanning at the door.",
       heroKicker: "LIVE · TICKETS · COMMUNITY",
       heroH1a: "Live it once", heroH1b: "Keep it forever",
       heroLead: "Get tickets at face value, keep a verified record of every show or match you attend, and unlock real perks for supporting your favorite venues, artists, and clubs.",
@@ -1082,7 +1088,7 @@
     const pubNav = [
       { id: "events", label: t("navEvents") },
       { id: "venues", label: t("navVenues") },
-      { id: "resale", label: t("navResale") },
+      { id: "how-it-works", label: t("navHow") },
       { id: "for-orgs", label: t("navOrgs") }
     ];
     return `
@@ -1110,7 +1116,7 @@
               <div class="krowd-footer-col-title">${esc(t("colPlatform"))}</div>
               <button class="krowd-footer-link" data-pub="events" type="button">${esc(t("navEvents"))}</button>
               <button class="krowd-footer-link" data-pub="venues" type="button">${esc(t("navVenues"))}</button>
-              <button class="krowd-footer-link" data-pub="resale" type="button">${esc(t("navResale"))}</button>
+              <button class="krowd-footer-link" data-pub="how-it-works" type="button">${esc(t("navHow"))}</button>
               <button class="krowd-footer-link" data-pub="for-orgs" type="button">${esc(t("navOrgs"))}</button>
             </div>
             <div class="krowd-footer-col">
@@ -1180,7 +1186,7 @@
         <button class="mob-tab ${ui.pubPage === "home" && !ui.eventId && !ui.orgPublicId ? "active" : ""}" data-pub="home" type="button">${mobIconSvg("home")}<span>${esc(t("navHome"))}</span></button>
         <button class="mob-tab ${ui.pubPage === "events" || ui.eventId ? "active" : ""}" data-pub="events" type="button">${mobIconSvg("events")}<span>${esc(t("navEvents"))}</span></button>
         <button class="mob-tab ${ui.pubPage === "venues" || ui.orgPublicId ? "active" : ""}" data-pub="venues" type="button">${mobIconSvg("venues")}<span>${esc(t("navVenues"))}</span></button>
-        <button class="mob-tab ${ui.pubPage === "resale" ? "active" : ""}" data-pub="resale" type="button">${mobIconSvg("resale")}<span>${esc(t("navResale"))}</span></button>
+        <button class="mob-tab ${ui.pubPage === "how-it-works" || ui.pubPage === "resale" ? "active" : ""}" data-pub="how-it-works" type="button">${mobIconSvg("rules")}<span>${esc(t("navHowShort"))}</span></button>
         <button class="mob-tab ${ui.pubPage === "for-orgs" ? "active" : ""}" data-pub="for-orgs" type="button">${mobIconSvg("orgs")}<span>${esc(t("navOrgsShort"))}</span></button>
       </nav>
     `;
@@ -1615,87 +1621,117 @@
       `);
     }
 
-    if (ui.pubPage === "resale") {
-      const q = (ui.resaleSearch || "").trim().toLowerCase();
-      const resales = state.tickets.filter(t => t.listedForResale && (!q || getEvent(t.eventId).title.toLowerCase().includes(q) || t.seatLabel.toLowerCase().includes(q)));
-      const auctions = state.auctions.filter(a => !q || a.title.toLowerCase().includes(q));
+    if (ui.pubPage === "how-it-works" || ui.pubPage === "resale") {
+      const steps = [
+        {
+          n: "01",
+          title: "Encuentra tu próximo directo y compra al precio oficial",
+          body: "Explora conciertos, partidos y teatro por lista, calendario o mapa. El precio que ves desde el primer segundo es el precio final, sin gastos sorpresa en el último paso.",
+          note: "Pagas en segundos con tarjeta, Apple Pay, Google Pay o Bizum. Tu entrada queda ligada a tu cuenta al instante."
+        },
+        {
+          n: "02",
+          title: "Cruza la puerta con un QR dinámico que funciona incluso sin cobertura",
+          body: "El día del evento solo abres tu pase en el móvil. El código QR se renueva automáticamente cada 15 segundos para impedir capturas fraudulentas y se valida al momento en puerta.",
+          note: "Si hay saturación de red en el recinto, tu entrada sigue funcionando en modo offline desde tu dispositivo."
+        },
+        {
+          n: "03",
+          title: "Si cambian tus planes, revende al precio justo o cédela sin rodeos",
+          body: "Desde tu cuenta puedes poner tu entrada en la reventa oficial respetando siempre el tope de precio del recinto, regalarla a un amigo o ceder una jornada de tu abono con SeatShare.",
+          note: "El mercado de reventa, las subastas y las listas de espera están reservados a usuarios registrados para frenar bots y dar prioridad a fans reales."
+        },
+        {
+          n: "04",
+          title: "Guarda tu historial real de directos en un solo perfil",
+          body: "Cada vez que el equipo de puerta valida tu acceso, ese concierto o partido se suma a tu trayectoria verificada junto con recuerdos digitales y fotos que compartas con la comunidad.",
+          note: "Un diario vivo de tus noches en directo: salas que más frecuentas, artistas que sigues y amigos con los que coincides."
+        },
+        {
+          n: "05",
+          title: "Suma Krowdies y desbloquea ventajas por volver",
+          body: "Asistir, participar y ceder tu plaza cuando no puedes ir suma Krowdies. A medida que subes de nivel (Explorer, Fan, Elite e Insider), desbloqueas preventas anticipadas, encuestas y recompensas exclusivas.",
+          note: "Fidelidad real gestionada directamente con tus recintos y artistas favoritos, sin intermediarios."
+        }
+      ];
+      const faqs = [
+        {
+          q: "¿Por qué tengo que registrarme para acceder a la reventa oficial y las subastas?",
+          a: "Proteger la reventa tras el registro nos permite verificar que eres una persona real, aplicar límites por cuenta, respetar el turno de las listas de espera y evitar que revendedores automáticos acaparen entradas."
+        },
+        {
+          q: "¿Qué ocurre si no tengo conexión a internet en la puerta del recinto?",
+          a: "Tu pase se almacena de forma segura en tu móvil antes del evento. El QR dinámico y el escáner del personal de puerta validan la entrada aunque haya baja cobertura."
+        },
+        {
+          q: "¿Qué pasa si el evento se aplaza o se cancela?",
+          a: "Si el organizador aplaza la fecha, tus entradas siguen siendo válidas automáticamente para el nuevo día. Si se cancela definitivamente, el reembolso se procesa de forma automática al mismo método de pago."
+        },
+        {
+          q: "¿Puedo regalar una entrada o compartir mi abono de temporada (SeatShare)?",
+          a: "Sí. Si la regla del evento lo permite, puedes transferir una entrada gratis a un contacto en un clic. En clubes y teatros con abono de temporada, SeatShare te permite ceder tu localidad para un partido concreto y recibir compensación automática más Krowdies."
+        },
+        {
+          q: "¿Qué son los Krowdies y para qué sirven los niveles Explorer, Fan, Elite e Insider?",
+          a: "Los Krowdies son los puntos que ganas por asistir a eventos y participar en la comunidad. Al bloquear Krowdies en tu perfil subes de nivel y consigues prioridad en preventas, acceso a clubes de artistas, descuentos en barra o merchandising y experiencias privadas."
+        },
+        {
+          q: "¿Cuándo me pedirá KROWD verificar mi documento de identidad?",
+          a: "Solo cuando haga falta. Para explorar y comprar entradas generales basta con tu correo y teléfono. Únicamente solicitamos verificación de identidad en entradas nominales de alta demanda o para cobrar ventas en el mercado oficial de reventa."
+        }
+      ];
       return renderPublicShell(`
-        <div style="padding-top:44px" class="stack">
-          <div>
-            <h1 class="land-h1" style="font-size:clamp(2.2rem,4vw,3.1rem)">Mercado de reventa<span class="dot">.</span></h1>
-            <p class="land-lead" style="margin-top:10px">¿Te quedaste sin entrada o no puedes ir? Aquí cambian de manos entre fans, siempre al precio justo y con total tranquilidad.</p>
-          </div>
-          <div class="search-pill-wrap">
-            <input class="search-pill" id="resaleSearch" placeholder="Buscar por evento, artista o localidad..." value="${esc(ui.resaleSearch)}"/>
-            <svg class="search-pill-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-          </div>
-        <div class="line-tabs" role="tablist">
-            <button class="line-tab ${ui.resaleTab !== "auctions" ? "active" : ""}" data-resale-tab="buy" type="button">Comprar entradas <span class="line-tab-count">${resales.length}</span></button>
-            <button class="line-tab ${ui.resaleTab === "auctions" ? "active" : ""}" data-resale-tab="auctions" type="button">Subastas activas <span class="line-tab-count">${auctions.length}</span></button>
-          </div>
+        <div style="padding-top:44px;gap:48px" class="stack">
+          <header class="stack-sm" style="max-width:780px">
+            <span class="kicker" style="width:fit-content">GUÍA PARA FANS · PASO A PASO</span>
+            <h1 class="land-h1" style="font-size:clamp(2.2rem,4.2vw,3.3rem)">${esc(t("howTitle"))}<span class="dot">.</span></h1>
+            <p class="land-lead" style="margin-top:6px">${esc(t("howSub"))}</p>
+          </header>
 
-          ${ui.resaleTab === "auctions" ? `
-            <div class="grid-3 sub-stage">
-              ${auctions.map(a => {
-                const ev = getEvent(a.eventId) || state.events[0];
-                return `
-                  <article class="resale-card">
-                    <div class="resale-card-media">
-                      <img src="${eventImage(ev)}" alt="${esc(a.title)}" loading="lazy"/>
-                      <span class="tag tag-accent" style="position:absolute;top:12px;right:12px">${esc(a.format)}</span>
-                    </div>
-                    <div class="resale-card-body">
-                      <div class="stack-sm">
-                        <h3>${esc(a.title)}</h3>
-                        <div class="xs muted">${esc(a.endsInLabel)} · ${a.bids.length} pujas</div>
-                      </div>
-                      <div class="row-between" style="padding-top:8px;border-top:1px solid var(--border)">
-                        <div>
-                          <div class="xs mono muted">PUJA ACTUAL</div>
-                          <div class="mono" style="font-weight:700">${a.currency === "EUR" ? eur(a.currentBid ?? a.startPrice) : `${a.currentBid ?? a.startPrice} Krowdies`}</div>
-                        </div>
-                        <button class="btn btn-primary btn-sm" data-bid="${a.id}" type="button">${a.format === "dutch" ? "Comprar" : "Pujar"}</button>
-                      </div>
-                    </div>
-                  </article>
-                `;
-              }).join("")}
+          <section aria-label="Recorrido de una entrada en KROWD">
+            <div class="how-story-list">
+              ${steps.map(st => `
+                <article class="how-step">
+                  <span class="how-step-num">${st.n}</span>
+                  <div class="stack-sm">
+                    <h2 style="font-size:1.3rem">${esc(st.title)}</h2>
+                    <p class="small secondary" style="line-height:1.6">${esc(st.body)}</p>
+                  </div>
+                  <div class="how-step-note">${esc(st.note)}</div>
+                </article>
+              `).join("")}
             </div>
-          ` : `
-            <div class="grid-3 sub-stage">
-              ${resales.map(rt => {
-                const ev = getEvent(rt.eventId);
-                const seller = getFan(rt.ownerFanId);
-                return `
-                  <article class="resale-card">
-                    <div class="resale-card-media">
-                      <img src="${eventImage(ev)}" alt="${esc(ev.title)}" loading="lazy"/>
-                      <span class="tag tag-sky" style="position:absolute;top:12px;left:12px">Tope nominal</span>
-                    </div>
-                    <div class="resale-card-body">
-                      <div class="stack-sm">
-                        <h3>${esc(ev.title)}</h3>
-                        <div class="small muted">${esc(rt.seatLabel)}</div>
-                        <div class="row" style="gap:8px;margin-top:2px">
-                          <button class="user-link-btn xs muted" data-open-fan="${seller.id}" type="button">
-                            ${fanAvatarHtml(seller, "avatar-sm")}
-                            <span class="name-with-badge"><strong>${esc(seller.name)}</strong> ${tierBadgeHtml(fanTierBadge(seller), { size: "sm" })}</span>
-                          </button>
-                        </div>
-                      </div>
-                      <div class="row-between" style="padding-top:10px;border-top:1px solid var(--border)">
-                        <div>
-                          <div class="xs mono muted">PRECIO</div>
-                          <div class="mono" style="font-weight:700">${eur(rt.resalePrice)}</div>
-                        </div>
-                        <button class="btn btn-primary btn-sm" data-buy-resale="${rt.id}" type="button">Comprar</button>
-                      </div>
-                    </div>
-                  </article>
-                `;
-              }).join("") || `<p class="muted">No hay entradas listadas que coincidan con tu búsqueda.</p>`}
+          </section>
+
+          <section class="how-cta-band" aria-label="Acceso al mercado de reventa y comunidad">
+            <div class="stack-sm" style="max-width:640px">
+              <span class="tag tag-accent" style="width:fit-content">Acceso para fans registrados</span>
+              <h2>¿Buscas una entrada agotada o quieres acceder a la reventa oficial?</h2>
+              <p class="small secondary">Crea tu cuenta en segundos para entrar en el mercado oficial sin sobreprecio, apuntarte a listas de espera con prioridad y empezar a sumar Krowdies.</p>
             </div>
-          `}
+            <div class="row" style="gap:10px">
+              <button class="k-sweep-btn k-sweep-sm" id="howSignInBtn" type="button"><span>${esc(t("loginCta"))}</span></button>
+              <button class="btn" data-pub="events" type="button">${esc(t("heroPrimary"))}</button>
+            </div>
+          </section>
+
+          <section class="stack" id="howQaSection" aria-label="Preguntas frecuentes">
+            <div>
+              <h2 class="section-accent">${esc(t("howFaqTitle"))}</h2>
+              <p class="small secondary" style="margin-top:4px">${esc(t("howFaqSub"))}</p>
+            </div>
+            <div class="how-faq-list">
+              ${faqs.map((item, idx) => `
+                <details class="how-faq-item" ${idx === 0 ? "open" : ""}>
+                  <summary>
+                    <span>${esc(item.q)}</span>
+                    <span class="how-faq-plus" aria-hidden="true">+</span>
+                  </summary>
+                  <div class="how-faq-body">${esc(item.a)}</div>
+                </details>
+              `).join("")}
+            </div>
+          </section>
         </div>
       `);
     }
@@ -2164,7 +2200,7 @@
                 <h3 style="font-size:1.3rem">No pierdas tu entrada: véndela o cédela en dos toques.</h3>
                 <p class="small" style="opacity:0.82">Pásala a otro fan al precio justo o comparte tu localidad de abono con SeatShare para que tu sitio no se quede vacío.</p>
               </div>
-              <button class="btn btn-primary btn-sm" data-pub="resale" type="button">Explorar reventa</button>
+              <button class="btn btn-primary btn-sm" data-pub="how-it-works" type="button">Ver cómo funciona</button>
             </div>
           </div>
         </div>
@@ -2213,9 +2249,9 @@
             <div class="cat-card-top" style="background:#EEE8FF"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#17151F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v6a8 8 0 0 1-16 0z"/><path d="M9 10h.01M15 10h.01"/><path d="M9 14c1.5 1.3 4.5 1.3 6 0"/></svg></div>
             <div class="cat-card-label"><span>Cultura</span><span class="xs mono muted">Teatro y arte</span></div>
           </button>
-          <button class="cat-card" data-pub="resale" type="button">
-            <div class="cat-card-top" style="background:#E6F0FF"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#17151F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13"/><path d="M14 4l3 3-3 3"/><path d="M20 17H7"/><path d="M10 14l-3 3 3 3"/></svg></div>
-            <div class="cat-card-label"><span>Reventa</span><span class="xs mono muted">Precio oficial</span></div>
+          <button class="cat-card" data-pub="how-it-works" type="button">
+            <div class="cat-card-top" style="background:#E6F0FF"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#17151F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></div>
+            <div class="cat-card-label"><span>Cómo funciona</span><span class="xs mono muted">Guía y Q&A</span></div>
           </button>
         </div>
       </section>
@@ -6306,6 +6342,7 @@
     if ($("openLoginBtn")) $("openLoginBtn").onclick = openLoginModal;
     if ($("openLoginFooter")) $("openLoginFooter").onclick = openLoginModal;
     if ($("heroEnterBtn")) $("heroEnterBtn").onclick = openLoginModal;
+    if ($("howSignInBtn")) $("howSignInBtn").onclick = openLoginModal;
     if ($("logoutBtn")) $("logoutBtn").onclick = () => guardUnsavedAnalytics(() => { ui.userMenuOpen = false; logout(); });
     document.querySelectorAll("[data-ws-logout], [data-prof-logout]").forEach(b => { b.onclick = () => guardUnsavedAnalytics(() => { ui.userMenuOpen = false; logout(); }); });
     document.querySelectorAll("[data-set-theme]").forEach(b => {
