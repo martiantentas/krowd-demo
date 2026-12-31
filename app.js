@@ -102,6 +102,11 @@
     wlRadius: 14,
     wlDomain: "entradas.salaapolo.com",
     wlHideBrand: true,
+    seatAngle: 50,
+    unopenedPacks: [
+      { id: "pack-1", title: "Mushka · Noche de Sala", artist: "Mushka", venue: "Sala Apolo 1", edition: "#14 / 50", kwd: 100, kind: "Recuerdo verificado", img: "./assets/event-music-1.jpg" },
+      { id: "pack-2", title: "Bis acústico 'Abril'", artist: "Cala Vento", venue: "Sala Apolo Barcelona", edition: "#08 / 50", kwd: 120, kind: "Momento edición limitada", img: "./assets/event-music-2.jpg" }
+    ],
     anActiveView: { organizer: "v-general", admin: "v-general", artist: "v-general" },
     anWidgets: { gauge: true, spline: true, channels: true, heatmap: true, topList: true, table: true },
     qrTick: 0,
@@ -1054,20 +1059,21 @@
             const stCls = ev.status === "sold_out" || pct >= 80 ? "warn" : "ok";
             return `
               <div class="k-swipe-slide ${idx === 0 ? "is-center" : ""}" data-swipe-idx="${idx}" data-real-idx="${realIdx}">
-                <button class="k-swipe-card" data-open-ev="${ev.id}" type="button">
+                <button class="k-swipe-card k-strat-card" data-open-ev="${ev.id}" type="button">
                   <img class="k-swipe-img" src="${eventImage(ev)}" alt="${esc(ev.title)}" loading="lazy" draggable="false"/>
+                  <div class="k-strat-halftone" aria-hidden="true"></div>
                   <div class="k-swipe-scrim" aria-hidden="true"></div>
-                  <div class="k-swipe-top">
-                    <span class="k-swipe-glass-pill">${esc(ev.date)}${ev.time ? ` · ${esc(ev.time)}` : ""}</span>
-                    <span class="k-swipe-glass-pill ${stCls}">${stText}</span>
+                  <div class="k-strat-sheen" aria-hidden="true"></div>
+                  <div class="k-strat-top">
+                    <span class="k-strat-loc">${esc((org ? org.city : "Barcelona").toUpperCase())} · ${esc(fmtShortDate(ev.date).toUpperCase())}</span>
+                    <span class="k-strat-dot ${stCls}">${stText}</span>
                   </div>
                   <div class="k-swipe-body">
-                    <span class="k-swipe-kicker">${esc(ev.category)}</span>
                     <div class="k-swipe-title">${esc(ev.title)}</div>
-                    <div class="k-swipe-venue">${esc(org ? org.name : "")} · ${esc(org ? org.city : "Barcelona")}</div>
+                    <div class="k-swipe-venue">${esc(org ? org.name : "")}</div>
                     <div class="k-swipe-foot">
-                      <span class="k-swipe-price">Desde ${eur(minP)}</span>
-                      <span class="k-swipe-cta">Ver entradas <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+                      <div><span class="k-strat-stat">${eur(minP)}</span><span class="k-strat-stat-sub">oficial</span></div>
+                      <span class="k-swipe-cta">Entradas <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
                     </div>
                   </div>
                 </button>
@@ -1576,6 +1582,25 @@
                 <p class="small secondary" style="margin-top:4px">Las salas y clubes con más movimiento estos días.</p>
               </div>
             </div>
+        <div class="k-pack-banner">
+          <div class="row" style="gap:14px;flex-wrap:nowrap">
+            <div class="k-pack-mini" aria-hidden="true">K.</div>
+            <div>
+              <div style="font-family:var(--font-display);font-weight:800;font-size:1.05rem">
+                ${(ui.unopenedPacks || []).length > 0
+                  ? `Tienes ${(ui.unopenedPacks || []).length} ${(ui.unopenedPacks || []).length === 1 ? "sobre KROWD" : "sobres KROWD"} sin abrir`
+                  : "Sobres holográficos de recuerdos y momentos"}
+              </div>
+              <div class="xs" style="color:#C4BFD4;margin-top:2px">
+                ${(ui.unopenedPacks || []).length > 0
+                  ? `Siguiente: ${esc(ui.unopenedPacks[0].title)} (${esc(ui.unopenedPacks[0].edition)} · +${ui.unopenedPacks[0].kwd} Krowdies)`
+                  : "Cada asistencia verificada en puerta desbloquea un sobre digital coleccionable."}
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" id="openPackModalBtn" type="button">${(ui.unopenedPacks || []).length > 0 ? "Abrir sobre" : "Ver apertura demo"}</button>
+        </div>
+
         <div class="line-tabs" role="tablist">
               ${rkTabs.map(t => `<button class="line-tab ${ui.rkPeriod === t.id ? "active" : ""}" data-rk-period="${t.id}" type="button">${esc(t.label)}</button>`).join("")}
             </div>
@@ -2587,35 +2612,67 @@
               `;
             })() : ""}
 
-            ${isSeated && ev.status === "on_sale" ? `
-              <div class="surface stack">
-                <div class="row-between">
-                  <div>
-                    <h3>Elige tu localidad</h3>
-                    <p class="xs muted" style="margin-top:2px">Toca cualquier asiento libre o cedido por un abonado (SeatShare).</p>
-                  </div>
-                  <div class="seat-legend">
-                    <span><span class="seat-dot seat-dot-free"></span>Libre</span>
-                    <span><span class="seat-dot seat-dot-sel"></span>Tuyo</span>
-                    <span><span class="seat-dot seat-dot-ceded"></span>SeatShare</span>
-                    <span><span class="seat-dot seat-dot-taken"></span>Ocupado</span>
-                  </div>
-                </div>
-                <div class="stage-arc">Escenario / Pista</div>
-                ${map.zones.map(z => `
-                  <div class="seat-zone">
-                    <div class="row-between small"><strong>${esc(z.name)}</strong><span class="mono" style="font-weight:600">${eur(z.price)}</span></div>
-                    <div class="seat-grid" style="grid-template-columns:repeat(${z.cols}, minmax(0,1fr))">
-                      ${map.seats.filter(s => s.zoneId === z.id).map(s => {
-                        const sel = ui.seatId === s.id;
-                        const dis = s.status === "sold" || s.status === "subscriber";
-                        return `<button class="seat-btn ${sel ? "selected" : (s.status !== "available" ? s.status : "")}" data-seat="${s.id}" title="${esc(z.name)} · Fila ${s.row} · Asiento ${s.num} · ${eur(s.price)}" ${dis ? "disabled" : ""} type="button">${s.row}${s.num}</button>`;
-                      }).join("")}
+            ${isSeated && ev.status === "on_sale" ? (() => {
+              const selZone = selectedSeat ? map.zones.find(z => z.id === selectedSeat.zoneId) : map.zones[0];
+              const beamPct = Math.min(88, Math.max(12, ui.seatAngle ?? 50));
+              const distM = selectedSeat ? (10 + (selectedSeat.row.charCodeAt(0) - 65) * 4) : 14;
+              const angleLbl = beamPct < 36 ? "Foco lateral izquierdo" : (beamPct > 64 ? "Foco lateral derecho" : "Visión frontal centrada");
+              return `
+                <div class="k-seat-stage-card" aria-label="Selector táctil de localidades">
+                  <div class="row-between" style="flex-wrap:wrap;gap:8px">
+                    <div>
+                      <div class="small" style="font-weight:700">${esc(selZone ? selZone.name : "Platea")}${selectedSeat ? ` · Fila ${esc(selectedSeat.row)} · Butaca ${selectedSeat.num}` : " · Elige tu butaca"}</div>
+                      <div class="xs muted">${selZone && selZone.gate ? `${esc(selZone.gate)}${selZone.boca ? ` · ${esc(selZone.boca)}` : ""}` : `${esc(venue ? venue.name : org.name)}`}</div>
+                    </div>
+                    <div class="seat-legend">
+                      <span><span class="seat-dot seat-dot-free"></span>Libre</span>
+                      <span><span class="seat-dot seat-dot-sel"></span>Tuya</span>
+                      <span><span class="seat-dot seat-dot-ceded"></span>SeatShare</span>
+                      <span><span class="seat-dot seat-dot-taken"></span>Ocupada</span>
                     </div>
                   </div>
-                `).join("")}
-              </div>
-            ` : `
+
+                  <div class="k-seat-viewport" id="kSeatViewport" style="--beam-x:${beamPct}%">
+                    <div class="k-seat-beam" aria-hidden="true"></div>
+                    <div class="stage-arc">Escenario / Pista</div>
+                    ${map.zones.map(z => `
+                      <div class="seat-zone">
+                        <div class="row-between xs" style="margin-bottom:4px">
+                          <strong style="color:var(--ink-primary)">${esc(z.name)}${z.gate ? ` <span class="muted mono">(${esc(z.gate)})</span>` : ""}</strong>
+                          <span class="mono" style="font-weight:700">${eur(z.price)}</span>
+                        </div>
+                        <div class="seat-grid" style="grid-template-columns:repeat(${z.cols}, minmax(0,1fr))">
+                          ${map.seats.filter(s => s.zoneId === z.id).map(s => {
+                            const sel = ui.seatId === s.id;
+                            const dis = s.status === "sold" || s.status === "subscriber";
+                            return `<button class="k-seat-tile ${sel ? "selected" : (s.status !== "available" ? s.status : "")}" data-seat="${s.id}" title="${esc(z.name)} · Fila ${s.row} · Butaca ${s.num} · ${eur(s.price)}" ${dis ? "disabled" : ""} type="button">${s.row}${s.num}</button>`;
+                          }).join("")}
+                        </div>
+                      </div>
+                    `).join("")}
+                  </div>
+
+                  <div class="k-seat-scrubber-wrap">
+                    <div class="k-seat-ticks" aria-hidden="true">${"<span></span>".repeat(25)}</div>
+                    <input class="k-slider" id="seatAngleSlider" type="range" min="12" max="88" step="1" value="${beamPct}" style="--pct:${(((beamPct - 12) / 76) * 100).toFixed(1)}%" aria-label="Ángulo de visión sobre el escenario"/>
+                    <div class="row-between xs mono muted">
+                      <span>Izquierda</span>
+                      <span id="seatAngleLbl">${esc(angleLbl)}</span>
+                      <span>Derecha</span>
+                    </div>
+                  </div>
+
+                  <div class="k-seat-summary">
+                    <div class="small" style="font-weight:600">
+                      ${selectedSeat ? `${esc(selZone ? selZone.name : "")} · ${esc(selectedSeat.row)}${selectedSeat.num} · ${eur(selectedSeat.price)}` : "Toca una butaca libre para ver distancia y acceso"}
+                    </div>
+                    <div class="xs mono" style="color:var(--accent);font-weight:600" id="seatDistLbl">
+                      ${selectedSeat ? `~${distM} m al escenario · ${angleLbl}` : `~${distM} m · Vista orientativa`}
+                    </div>
+                  </div>
+                </div>
+              `;
+            })() : `
               <div class="surface stack-sm">
                 <h3>Disponibilidad por zonas</h3>
                 <div class="stack" style="gap:14px;margin-top:6px">
@@ -3247,6 +3304,25 @@
             </div>
           `;
         })()}
+        <div class="k-pack-banner">
+          <div class="row" style="gap:14px;flex-wrap:nowrap">
+            <div class="k-pack-mini" aria-hidden="true">K.</div>
+            <div>
+              <div style="font-family:var(--font-display);font-weight:800;font-size:1.05rem">
+                ${(ui.unopenedPacks || []).length > 0
+                  ? `Tienes ${(ui.unopenedPacks || []).length} ${(ui.unopenedPacks || []).length === 1 ? "sobre KROWD" : "sobres KROWD"} sin abrir`
+                  : "Sobres holográficos de recuerdos y momentos"}
+              </div>
+              <div class="xs" style="color:#C4BFD4;margin-top:2px">
+                ${(ui.unopenedPacks || []).length > 0
+                  ? `Siguiente: ${esc(ui.unopenedPacks[0].title)} (${esc(ui.unopenedPacks[0].edition)} · +${ui.unopenedPacks[0].kwd} Krowdies)`
+                  : "Cada asistencia verificada en puerta desbloquea un sobre digital coleccionable."}
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" id="openPackModalBtn" type="button">${(ui.unopenedPacks || []).length > 0 ? "Abrir sobre" : "Ver apertura demo"}</button>
+        </div>
+
         <div class="line-tabs" role="tablist">
             <button class="line-tab ${ui.pubFanTab === "posts" ? "active" : ""}" data-pub-fan-tab="posts" type="button">Publicaciones <span class="line-tab-count">${userPosts.length}</span></button>
             <button class="line-tab ${ui.pubFanTab === "forsale" ? "active" : ""}" data-pub-fan-tab="forsale" type="button">En venta <span class="line-tab-count">${userResales.length}</span></button>
@@ -3651,6 +3727,133 @@
     };
   }
 
+  function openPackOpeningModal(pack) {
+    const p = pack || {
+      id: `pack-${Date.now()}`,
+      title: "Mushka · Noche de Sala",
+      artist: "Mushka",
+      venue: "Sala Apolo 1",
+      edition: "#14 / 50",
+      kwd: 100,
+      kind: "Recuerdo verificado",
+      img: "./assets/event-music-1.jpg"
+    };
+    const renderSealed = () => {
+      openModal(`
+        <div class="k-pack-stage" id="kPackStage">
+          <div class="row-between" style="width:100%;z-index:5">
+            <span class="mono xs" style="color:#CBB8FF;letter-spacing:0.08em">KROWD · SOBRE DIGITAL</span>
+            <button class="btn btn-ghost btn-sm" id="closePackM" type="button" style="color:#F3F1F8">Cerrar</button>
+          </div>
+          <div class="k-pack-rings" aria-hidden="true"></div>
+          <button class="k-foil-pack" id="foilPackBtn" type="button" aria-label="Abrir sobre KROWD">
+            <div class="row-between" style="width:100%;padding-top:10px">
+              <span class="mono" style="font-size:0.65rem;letter-spacing:0.12em;color:#CBB8FF">EDICIÓN VERIFICADA</span>
+              <span class="mono" style="font-size:0.65rem;color:#B8D4FF">${esc(p.edition)}</span>
+            </div>
+            <div style="text-align:center">
+              <div style="font-family:var(--font-display);font-size:2.2rem;font-weight:800;letter-spacing:-0.04em;line-height:1">KROWD<span style="color:#CBB8FF">.</span></div>
+              <div class="mono xs" style="color:#D6D2E3;margin-top:8px">${esc(p.venue)}</div>
+            </div>
+            <div class="row-between" style="width:100%;padding-bottom:10px">
+              <span class="mono" style="font-size:0.66rem;color:#F3F1F8">+${p.kwd} Krowdies</span>
+              <span class="mono" style="font-size:0.66rem;color:#CBB8FF">1 CARTA</span>
+            </div>
+          </button>
+          <div class="xs mono" style="color:#B3AEC2;z-index:4">Pulsa o desliza el sobre para revelarlo</div>
+        </div>
+      `);
+      $("closePackM").onclick = closeModal;
+      const triggerOpen = () => {
+        const btn = $("foilPackBtn");
+        if (!btn || btn.dataset.opening) return;
+        btn.dataset.opening = "1";
+        btn.classList.add("is-tearing");
+        const stage = $("kPackStage");
+        if (stage) {
+          const burst = document.createElement("div");
+          burst.className = "k-pack-burst";
+          const colors = ["#CBB8FF", "#B8D4FF", "#FFFFFF", "#FBBF24", "#5A3FC0"];
+          for (let i = 0; i < 18; i++) {
+            const ang = (Math.PI * 2 * i) / 18;
+            const dist = 95 + (i % 3) * 42;
+            const v = document.createElement("span");
+            v.className = "k-voxel";
+            v.style.background = colors[i % colors.length];
+            v.style.setProperty("--vx", `${Math.round(Math.cos(ang) * dist)}px`);
+            v.style.setProperty("--vy", `${Math.round(Math.sin(ang) * dist)}px`);
+            v.style.setProperty("--vr", `${(i % 2 ? 1 : -1) * 140}deg`);
+            burst.appendChild(v);
+          }
+          stage.appendChild(burst);
+        }
+        setTimeout(() => renderRevealed(), 460);
+      };
+      $("foilPackBtn").onclick = triggerOpen;
+      let sx = 0;
+      $("foilPackBtn").addEventListener("pointerdown", (e) => { sx = e.clientX; });
+      $("foilPackBtn").addEventListener("pointerup", (e) => { if (Math.abs(e.clientX - sx) > 28) triggerOpen(); });
+    };
+
+    const renderRevealed = () => {
+      openModal(`
+        <div class="k-pack-stage">
+          <div class="row-between" style="width:100%;z-index:5">
+            <span class="mono xs" style="color:#4ADE80;letter-spacing:0.08em">DESBLOQUEADO · +${p.kwd} KROWDIES</span>
+            <button class="btn btn-ghost btn-sm" id="closePackM" type="button" style="color:#F3F1F8">Cerrar</button>
+          </div>
+          <div class="k-holo-card" id="holoRevealCard">
+            <div class="k-holo-foil" aria-hidden="true"></div>
+            <img class="k-holo-img" src="${esc(p.img)}" alt="${esc(p.title)}"/>
+            <div class="k-holo-body">
+              <div class="row-between">
+                <span class="mono" style="font-size:0.66rem;color:#CBB8FF;text-transform:uppercase">${esc(p.kind)}</span>
+                <span class="mono" style="font-size:0.68rem;color:#B8D4FF;font-weight:700">${esc(p.edition)}</span>
+              </div>
+              <div style="font-family:var(--font-display);font-size:1.12rem;font-weight:800;color:#FFFFFF;line-height:1.2">${esc(p.title)}</div>
+              <div class="xs" style="color:#B3AEC2">${esc(p.artist)} · ${esc(p.venue)}</div>
+            </div>
+          </div>
+          <div class="k-pack-actions">
+            <button class="k-pack-btn-dark" id="packClaimBtn" type="button">Guardar en perfil</button>
+            <button class="k-pack-btn-bright" id="packShareBtn" type="button">Compartir en comunidad</button>
+          </div>
+        </div>
+      `);
+      $("closePackM").onclick = closeModal;
+      const card = $("holoRevealCard");
+      if (card) {
+        card.addEventListener("pointermove", (e) => {
+          const r = card.getBoundingClientRect();
+          card.style.setProperty("--mx", `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
+          card.style.setProperty("--my", `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+        });
+      }
+      const claimPack = () => {
+        const fan = getFan();
+        fan.kwdBalance += p.kwd;
+        if (!fan.moments.some(m => m.id === p.id)) {
+          fan.moments.unshift({ id: p.id, title: p.title, artist: p.artist, edition: p.edition, floorEur: 38 });
+        }
+        ui.unopenedPacks = (ui.unopenedPacks || []).filter(x => x.id !== p.id);
+        ui.profTab = "memories";
+        save();
+      };
+      $("packClaimBtn").onclick = () => {
+        claimPack();
+        closeModal();
+        toast(`«${p.title}» guardado en tu perfil (+${p.kwd} Krowdies).`);
+        render();
+      };
+      $("packShareBtn").onclick = () => {
+        claimPack();
+        closeModal();
+        openNewPostModal();
+      };
+    };
+    renderSealed();
+  }
+
   function renderFanProfile() {
     const f = getFan();
     const tInfo = getFanTierInfo(f);
@@ -3768,6 +3971,25 @@
             </div>
           `;
         })()}
+        <div class="k-pack-banner">
+          <div class="row" style="gap:14px;flex-wrap:nowrap">
+            <div class="k-pack-mini" aria-hidden="true">K.</div>
+            <div>
+              <div style="font-family:var(--font-display);font-weight:800;font-size:1.05rem">
+                ${(ui.unopenedPacks || []).length > 0
+                  ? `Tienes ${(ui.unopenedPacks || []).length} ${(ui.unopenedPacks || []).length === 1 ? "sobre KROWD" : "sobres KROWD"} sin abrir`
+                  : "Sobres holográficos de recuerdos y momentos"}
+              </div>
+              <div class="xs" style="color:#C4BFD4;margin-top:2px">
+                ${(ui.unopenedPacks || []).length > 0
+                  ? `Siguiente: ${esc(ui.unopenedPacks[0].title)} (${esc(ui.unopenedPacks[0].edition)} · +${ui.unopenedPacks[0].kwd} Krowdies)`
+                  : "Cada asistencia verificada en puerta desbloquea un sobre digital coleccionable."}
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" id="openPackModalBtn" type="button">${(ui.unopenedPacks || []).length > 0 ? "Abrir sobre" : "Ver apertura demo"}</button>
+        </div>
+
         <div class="line-tabs" role="tablist">
           <button class="line-tab ${ui.profTab !== "memories" ? "active" : ""}" data-prof-tab="rewards" type="button">Recompensas <span class="line-tab-count">${state.rewards.length}</span></button>
           <button class="line-tab ${ui.profTab === "memories" ? "active" : ""}" data-prof-tab="memories" type="button">Recuerdos y Momentos <span class="line-tab-count">${f.poaps.length + f.moments.length}</span></button>
@@ -6957,6 +7179,35 @@
     });
     document.querySelectorAll("[data-sess-day]").forEach(b => { b.onclick = () => { ui.sessionDayIdx = Number(b.dataset.sessDay); ui.sessionSlot = null; render(); }; });
     document.querySelectorAll("[data-sess-slot]").forEach(b => { b.onclick = () => { ui.sessionSlot = b.dataset.sessSlot; render(); }; });
+    if ($("openPackModalBtn")) $("openPackModalBtn").onclick = () => openPackOpeningModal((ui.unopenedPacks || [])[0] || null);
+    if ($("seatAngleSlider")) $("seatAngleSlider").oninput = (e) => {
+      const val = Number(e.target.value || 50);
+      ui.seatAngle = val;
+      e.target.style.setProperty("--pct", `${(((val - 12) / 76) * 100).toFixed(1)}%`);
+      const vp = $("kSeatViewport");
+      if (vp) vp.style.setProperty("--beam-x", `${val}%`);
+      const lbl = val < 36 ? "Foco lateral izquierdo" : (val > 64 ? "Foco lateral derecho" : "Visión frontal centrada");
+      if ($("seatAngleLbl")) $("seatAngleLbl").textContent = lbl;
+      if ($("seatDistLbl")) $("seatDistLbl").textContent = `${lbl} · Vista orientativa`;
+    };
+    if (!window.matchMedia || !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      document.querySelectorAll(".k-strat-card").forEach(card => {
+        card.addEventListener("pointermove", (e) => {
+          if (e.pointerType === "touch") return;
+          const r = card.getBoundingClientRect();
+          const px = (e.clientX - r.left) / r.width;
+          const py = (e.clientY - r.top) / r.height;
+          card.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
+          card.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
+          card.style.setProperty("--rx", `${((0.5 - py) * 7).toFixed(2)}deg`);
+          card.style.setProperty("--ry", `${((px - 0.5) * 9).toFixed(2)}deg`);
+        });
+        card.addEventListener("pointerleave", () => {
+          card.style.setProperty("--rx", "0deg");
+          card.style.setProperty("--ry", "0deg");
+        });
+      });
+    }
     document.querySelectorAll("[data-seat]").forEach(b => { b.onclick = () => { ui.seatId = ui.seatId === b.dataset.seat ? null : b.dataset.seat; render(); }; });
 
     if ($("buyBtn")) $("buyBtn").onclick = () => {

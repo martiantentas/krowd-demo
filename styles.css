@@ -8414,3 +8414,478 @@ html.theme-fading *::after {
     padding: 22px;
   }
 }
+
+/* =========================================================================
+   BLOCK 1: COLLECTIBLE STRATEGY CARDS (Investor Strategy Cards inspiration)
+   ========================================================================= */
+.k-strat-card {
+  position: relative;
+  background: #0E0D14 !important;
+  border: 1px solid rgba(203, 184, 255, 0.22) !important;
+  transform-style: preserve-3d;
+  transition: transform 240ms var(--ease-out), border-color 240ms var(--ease-out), box-shadow 260ms var(--ease-out) !important;
+  --mx: 50%;
+  --my: 50%;
+  --rx: 0deg;
+  --ry: 0deg;
+}
+
+.k-strat-card:hover {
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(-4px) !important;
+  border-color: rgba(203, 184, 255, 0.55) !important;
+  box-shadow: 0 24px 56px rgba(10, 8, 18, 0.55), 0 0 0 1px rgba(184, 212, 255, 0.22) inset !important;
+}
+
+.k-strat-halftone {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background-image: radial-gradient(rgba(203, 184, 255, 0.22) 1px, transparent 1px);
+  background-size: 7px 7px;
+  mask-image: radial-gradient(circle at 50% 42%, rgba(0, 0, 0, 0.72) 0%, transparent 72%);
+  -webkit-mask-image: radial-gradient(circle at 50% 42%, rgba(0, 0, 0, 0.72) 0%, transparent 72%);
+  opacity: 0.75;
+}
+
+.k-strat-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  background: radial-gradient(circle 220px at var(--mx) var(--my), rgba(203, 184, 255, 0.24), rgba(184, 212, 255, 0.08) 42%, transparent 70%);
+  opacity: 0;
+  transition: opacity 220ms var(--ease-out);
+}
+
+.k-strat-card:hover .k-strat-sheen {
+  opacity: 1;
+}
+
+.k-strat-top {
+  position: relative;
+  padding: 16px 18px 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.k-strat-loc {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(243, 241, 248, 0.9);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.k-strat-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: #F3F1F8;
+  background: rgba(14, 13, 20, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  flex-shrink: 0;
+}
+
+.k-strat-dot::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4ADE80;
+}
+
+.k-strat-dot.warn::before {
+  background: #FBBF24;
+}
+
+.k-strat-stat {
+  font-family: var(--font-display);
+  font-size: 1.38rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #FFFFFF;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.k-strat-stat-sub {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: rgba(243, 241, 248, 0.72);
+  margin-left: 6px;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .k-strat-card:hover {
+    transform: none !important;
+  }
+}
+
+/* =========================================================================
+   BLOCK 2: HOLOGRAPHIC PACK OPENING (Pixel Pack Opening inspiration)
+   ========================================================================= */
+.k-pack-banner {
+  background: radial-gradient(circle at 12% 50%, rgba(90, 63, 192, 0.34), transparent 52%), #12101B;
+  color: #F3F1F8;
+  border: 1px solid rgba(203, 184, 255, 0.28);
+  border-radius: 20px;
+  padding: 18px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.k-pack-mini {
+  width: 44px;
+  height: 56px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #5A3FC0 0%, #2F5FB3 55%, #CBB8FF 100%);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1rem;
+  color: #FFFFFF;
+  box-shadow: 0 8px 22px rgba(90, 63, 192, 0.45);
+  flex-shrink: 0;
+}
+
+.modal-card:has(.k-pack-stage) {
+  padding: 0;
+  background: #090810;
+  border-color: rgba(203, 184, 255, 0.3);
+  overflow: hidden;
+}
+
+.k-pack-stage {
+  background: radial-gradient(circle at 50% 42%, rgba(90, 63, 192, 0.38), rgba(14, 13, 20, 0.98) 65%), #090810;
+  color: #F3F1F8;
+  border-radius: 22px;
+  padding: 24px 20px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  position: relative;
+  overflow: hidden;
+  min-height: 450px;
+}
+
+.k-pack-rings {
+  position: absolute;
+  bottom: 42px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 280px;
+  height: 76px;
+  border-radius: 50%;
+  border: 1px solid rgba(203, 184, 255, 0.22);
+  box-shadow: 0 0 0 22px rgba(203, 184, 255, 0.06), 0 0 0 46px rgba(184, 212, 255, 0.03);
+  pointer-events: none;
+}
+
+.k-foil-pack {
+  position: relative;
+  width: 210px;
+  height: 292px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(203, 184, 255, 0.55);
+  background:
+    linear-gradient(125deg, rgba(255, 255, 255, 0.22) 0%, transparent 32%, rgba(184, 212, 255, 0.18) 54%, transparent 72%, rgba(203, 184, 255, 0.3) 100%),
+    linear-gradient(160deg, #271B54 0%, #141126 55%, #1D2D57 100%);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 36px rgba(90, 63, 192, 0.42);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px 16px;
+  text-align: left;
+  color: #FFFFFF;
+  z-index: 2;
+  transition: transform 240ms var(--ease-out), box-shadow 240ms var(--ease-out);
+}
+
+.k-foil-pack::before,
+.k-foil-pack::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 14px;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0 4px, transparent 4px 8px);
+  opacity: 0.55;
+}
+
+.k-foil-pack::before { top: 0; border-radius: 16px 16px 0 0; }
+.k-foil-pack::after { bottom: 0; border-radius: 0 0 16px 16px; }
+
+.k-foil-pack:hover {
+  transform: translateY(-6px) rotate(-1.5deg) scale(1.02);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.72), 0 0 48px rgba(203, 184, 255, 0.5);
+}
+
+.k-foil-pack.is-tearing {
+  animation: kPackTear 520ms var(--ease-out) forwards;
+}
+
+@keyframes kPackTear {
+  0% { transform: scale(1) rotate(0deg); opacity: 1; }
+  45% { transform: scale(1.12) rotate(3deg); opacity: 1; filter: brightness(1.6); }
+  100% { transform: scale(1.42) rotate(-6deg); opacity: 0; filter: brightness(2.4); }
+}
+
+.k-pack-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.k-voxel {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: kVoxelPop 760ms var(--ease-out) forwards;
+}
+
+@keyframes kVoxelPop {
+  0% { transform: translate(-50%, -50%) scale(0.3) rotate(0deg); opacity: 1; }
+  75% { opacity: 0.95; }
+  100% { transform: translate(calc(-50% + var(--vx)), calc(-50% + var(--vy))) scale(1.1) rotate(var(--vr)); opacity: 0; }
+}
+
+.k-holo-card {
+  position: relative;
+  width: 244px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #17151F;
+  border: 2px solid rgba(203, 184, 255, 0.72);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.75), 0 0 48px rgba(203, 184, 255, 0.36);
+  z-index: 4;
+  animation: kHoloReveal 560ms var(--ease-out) both;
+  --mx: 50%;
+  --my: 50%;
+}
+
+@keyframes kHoloReveal {
+  0% { opacity: 0; transform: scale(0.72) rotateY(-28deg) translateY(18px); }
+  100% { opacity: 1; transform: scale(1) rotateY(0deg) translateY(0); }
+}
+
+.k-holo-foil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  background: radial-gradient(circle 190px at var(--mx) var(--my), rgba(255, 255, 255, 0.34), rgba(203, 184, 255, 0.22) 35%, rgba(184, 212, 255, 0.16) 62%, transparent 80%);
+  mix-blend-mode: screen;
+}
+
+.k-holo-img {
+  width: 100%;
+  height: 174px;
+  object-fit: cover;
+  display: block;
+}
+
+.k-holo-body {
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+  z-index: 2;
+}
+
+.k-pack-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 360px;
+  z-index: 4;
+}
+
+.k-pack-btn-dark {
+  flex: 1;
+  height: 42px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.k-pack-btn-bright {
+  flex: 1;
+  height: 42px;
+  border-radius: 999px;
+  border: none;
+  background: #CBB8FF;
+  color: #17151F;
+  font-weight: 800;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+/* =========================================================================
+   BLOCK 3: ARCHITECTURAL SEAT PICKER (Train Sun Seat Picker inspiration)
+   ========================================================================= */
+.k-seat-stage-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.k-seat-viewport {
+  position: relative;
+  border-radius: 16px;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border);
+  padding: 18px 16px 20px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.k-seat-beam {
+  position: absolute;
+  top: -10px;
+  left: var(--beam-x, 50%);
+  transform: translateX(-50%);
+  width: 66%;
+  height: 115%;
+  background: radial-gradient(ellipse at 50% 0%, rgba(203, 184, 255, 0.26) 0%, rgba(184, 212, 255, 0.1) 46%, transparent 74%);
+  pointer-events: none;
+  transition: left 200ms var(--ease-out);
+  z-index: 0;
+}
+
+[data-theme="dark"] .k-seat-beam {
+  background: radial-gradient(ellipse at 50% 0%, rgba(203, 184, 255, 0.22) 0%, rgba(184, 212, 255, 0.08) 46%, transparent 74%);
+}
+
+.k-seat-viewport > *:not(.k-seat-beam) {
+  position: relative;
+  z-index: 1;
+}
+
+.k-seat-tile {
+  position: relative;
+  height: 36px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 140ms var(--ease-out), border-color 140ms var(--ease-out), background-color 140ms var(--ease-out), box-shadow 140ms var(--ease-out);
+}
+
+.k-seat-tile:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+
+.k-seat-tile.selected {
+  background: var(--ink-primary);
+  color: var(--bg-surface);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft), 0 8px 18px rgba(23, 21, 31, 0.22);
+  transform: translateY(-2px) scale(1.04);
+}
+
+.k-seat-tile.ceded {
+  background: var(--secondary-soft);
+  border-color: var(--secondary-deep);
+  color: var(--secondary-deep);
+}
+
+.k-seat-tile.sold,
+.k-seat-tile.subscriber,
+.k-seat-tile:disabled {
+  background: var(--bg-hover);
+  border-color: transparent;
+  color: var(--ink-muted);
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.k-seat-scrubber-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.k-seat-ticks {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 10px;
+  padding: 0 4px;
+}
+
+.k-seat-ticks span {
+  width: 2px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--border-strong);
+}
+
+.k-seat-ticks span:nth-child(4n+1) {
+  height: 10px;
+  background: var(--ink-muted);
+}
+
+.k-seat-summary {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
