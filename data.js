@@ -192,12 +192,28 @@ window.KROWD_INITIAL_DATA = (() => {
       name: "Sala Fabià Puigserver - Platea y Anfiteatro",
       mode: "seated",
       zones: [
-        { id: "z-platea", name: "Platea", rows: 4, cols: 9, price: 32, subscriberPct: 15 },
-        { id: "z-anfi", name: "Anfiteatro", rows: 3, cols: 9, price: 20, subscriberPct: 0 }
+        { id: "z-platea", name: "Platea", rows: 4, cols: 9, price: 32, subscriberPct: 15, covered: true },
+        { id: "z-anfi", name: "Anfiteatro", rows: 3, cols: 9, price: 20, subscriberPct: 0, covered: true }
       ],
       seats: makeSeats([
         { id: "z-platea", name: "Platea", rows: 4, cols: 9, price: 32, subscriberPct: 15 },
         { id: "z-anfi", name: "Anfiteatro", rows: 3, cols: 9, price: 20, subscriberPct: 0 }
+      ])
+    },
+    "map-outdoor-1": {
+      id: "map-outdoor-1",
+      venueId: "ven-5",
+      name: "Anfiteatro Montjuïc - Aire libre",
+      mode: "seated",
+      archetype: "theater",
+      outdoor: true,
+      zones: [
+        { id: "z-out-platea", name: "Platea Descubierta", rows: 4, cols: 9, price: 32, subscriberPct: 15, gate: "Puerta Jardín", boca: "Acceso A", covered: false },
+        { id: "z-out-cubierta", name: "Grada Cubierta", rows: 3, cols: 9, price: 24, subscriberPct: 0, gate: "Puerta Norte", boca: "Acceso B", covered: true }
+      ],
+      seats: makeSeats([
+        { id: "z-out-platea", name: "Platea Descubierta", rows: 4, cols: 9, price: 32, subscriberPct: 15 },
+        { id: "z-out-cubierta", name: "Grada Cubierta", rows: 3, cols: 9, price: 24, subscriberPct: 0 }
       ])
     }
   };
@@ -325,7 +341,8 @@ window.KROWD_INITIAL_DATA = (() => {
           orgRoyaltyPct: 5
         },
         venues: [
-          { id: "ven-4", name: "Sala Fabià Puigserver", capacity: 750, address: "Passeig de Santa Madrona 40, Barcelona", mapId: "map-lliure-1" }
+          { id: "ven-4", name: "Sala Fabià Puigserver", capacity: 750, address: "Passeig de Santa Madrona 40, Barcelona", mapId: "map-lliure-1", outdoor: false },
+          { id: "ven-5", name: "Anfiteatro Montjuïc (Aire libre)", capacity: 920, address: "Passeig de Santa Madrona 36, Barcelona", mapId: "map-outdoor-1", outdoor: true }
         ],
         team: [
           { email: "produccio@teatrelliure.com", name: "Gemma Ribas", role: "Admin" }
@@ -396,14 +413,14 @@ window.KROWD_INITIAL_DATA = (() => {
         ]
       },
       {
-        id: "evt-6", title: "La Brutal - Hamlet en Montjuïc", category: "Cultura", orgId: "org-3", venueId: "ven-4", mapId: "map-lliure-1",
-        artistIds: ["art-6"], date: "2026-12-22", time: "20:00", status: "on_sale", minAge: 12,
-        description: "Función con asiento numerado en la Sala Fabià Puigserver. Reventa desactivada por defecto; se permite regalo a un contacto.",
+        id: "evt-6", title: "La Brutal - Hamlet en Montjuïc", category: "Cultura", orgId: "org-3", venueId: "ven-5", mapId: "map-outdoor-1",
+        artistIds: ["art-6"], date: "2026-12-22", time: "18:30", status: "on_sale", minAge: 12,
+        description: "Función al aire libre con asiento numerado en el Anfiteatro de Montjuïc. Reventa desactivada por defecto; puedes regalar tu entrada a un contacto.",
         standard: "ERC-721", queueEnabled: false,
         policy: { resaleEnabled: false, giftEnabled: true, hardLock: false, maxResalePct: 100, tieredPenalty: false, lockHoursBefore: 24, officialMarketplaceDiscount: false, returnToOrgEnabled: false, returnRefundPct: 0, waitlistEnabled: false, exclusiveListEnabled: false, orgRoyaltyPct: 5 },
         ticketTypes: [
-          { id: "tt-6a", name: "Platea (Asiento)", zoneId: "z-platea", price: 32, nominal: false, quota: 36, sold: 18, limitPerUser: 6, visibility: "public" },
-          { id: "tt-6b", name: "Anfiteatro (Asiento)", zoneId: "z-anfi", price: 20, nominal: false, quota: 27, sold: 11, limitPerUser: 6, visibility: "public" }
+          { id: "tt-6a", name: "Platea Descubierta (Asiento)", zoneId: "z-out-platea", price: 32, nominal: false, quota: 36, sold: 18, limitPerUser: 6, visibility: "public" },
+          { id: "tt-6b", name: "Grada Cubierta (Asiento)", zoneId: "z-out-cubierta", price: 24, nominal: false, quota: 27, sold: 11, limitPerUser: 6, visibility: "public" }
         ]
       },
       {

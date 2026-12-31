@@ -1,8 +1,8 @@
 // KROWD F0 - Clean Landing + Role-Based App Architecture (No prototype clutter)
 
 (() => {
-  const STORAGE_KEY = "krowd_f0_state_v14";
-  const SCHEMA_VERSION = 14;
+  const STORAGE_KEY = "krowd_f0_state_v15";
+  const SCHEMA_VERSION = 15;
   const THEME_KEY = "krowd_f0_theme";
 
   // Official Brand Guidelines v3.0: type-only wordmark "KROWD." (dot is the signature)
@@ -247,7 +247,7 @@
       navHome: "Inicio", navHowShort: "Cómo va", navOrgsShort: "Empresas", signIn: "Entrar", loginCta: "Iniciar sesión",
       howTitle: "Cómo funciona KROWD", howSub: "Desde que encuentras un concierto o un partido hasta que guardas el recuerdo en tu perfil. Sin letra pequeña ni reventa inflada.",
       howFaqTitle: "Preguntas frecuentes (Q&A)", howFaqSub: "Todo lo que necesitas saber antes de comprar, revender o entrar por la puerta.",
-      heroKicker: "DIRECTO · ENTRADAS · COMUNIDAD",
+      heroKicker: "Directo, entradas y comunidad",
       heroH1a: "Vívelo una vez", heroH1b: "Guárdalo para siempre",
       heroLead: "Consigue entradas al precio oficial, guarda cada concierto o partido que vives y recibe ventajas reales por volver a tus salas, artistas y clubes de siempre.",
       heroPrimary: "Conseguir entradas",
@@ -266,7 +266,7 @@
       navHome: "Inici", navHowShort: "Com va", navOrgsShort: "Empreses", signIn: "Entrar", loginCta: "Iniciar sessió",
       howTitle: "Com funciona KROWD", howSub: "Des que trobes un concert o un partit fins que guardes el record al teu perfil. Sense lletra petita ni reventa inflada.",
       howFaqTitle: "Preguntes freqüents (Q&A)", howFaqSub: "Tot el que necessites saber abans de comprar, revendre o passar per la porta.",
-      heroKicker: "DIRECTE · ENTRADES · COMUNITAT",
+      heroKicker: "Directe, entrades i comunitat",
       heroH1a: "Viu-ho una vegada", heroH1b: "Guarda-ho per sempre",
       heroLead: "Aconsegueix entrades al preu oficial, guarda cada concert o partit que vius i rep avantatges reals per tornar a les teves sales, artistes i clubs de sempre.",
       heroPrimary: "Aconseguir entrades",
@@ -285,7 +285,7 @@
       navHome: "Home", navHowShort: "Guide", navOrgsShort: "Business", signIn: "Sign in", loginCta: "Log in",
       howTitle: "How KROWD works", howSub: "From finding a show or match to keeping the memory in your profile. No hidden fees, no scalped resale.",
       howFaqTitle: "Frequently asked questions (Q&A)", howFaqSub: "Everything you need to know before buying, reselling, or scanning at the door.",
-      heroKicker: "LIVE · TICKETS · COMMUNITY",
+      heroKicker: "Live events, tickets, and community",
       heroH1a: "Live it once", heroH1b: "Keep it forever",
       heroLead: "Get tickets at face value, keep a verified record of every show or match you attend, and unlock real perks for supporting your favorite venues, artists, and clubs.",
       heroPrimary: "Browse tickets",
@@ -1651,64 +1651,64 @@
         {
           n: "01",
           title: "Encuentra tu próximo directo y compra al precio oficial",
-          body: "Explora conciertos, partidos y teatro por lista, calendario o mapa. El precio que ves desde el primer segundo es el precio final, sin gastos sorpresa en el último paso.",
-          note: "Pagas en segundos con tarjeta, Apple Pay, Google Pay o Bizum. Tu entrada queda ligada a tu cuenta al instante."
+          body: "Explora conciertos, partidos y teatro en lista, calendario o mapa. El precio que ves al entrar es el que pagas al final, sin recargos sorpresa en el último paso.",
+          note: "Pagas en segundos con tarjeta, Apple Pay, Google Pay o Bizum y tu entrada queda guardada en tu cuenta al instante."
         },
         {
           n: "02",
-          title: "Cruza la puerta con un QR dinámico que funciona incluso sin cobertura",
-          body: "El día del evento solo abres tu pase en el móvil. El código QR se renueva automáticamente cada 15 segundos para impedir capturas fraudulentas y se valida al momento en puerta.",
-          note: "Si hay saturación de red en el recinto, tu entrada sigue funcionando en modo offline desde tu dispositivo."
+          title: "Entra en puerta con un QR dinámico que funciona sin cobertura",
+          body: "El día del evento solo abres tu pase en el móvil. El código QR cambia cada 15 segundos para evitar capturas y se valida al instante en la puerta.",
+          note: "Si la red falla por saturación en la sala, tu pase sigue funcionando sin conexión."
         },
         {
           n: "03",
-          title: "Si cambian tus planes, revende al precio justo o cédela sin rodeos",
-          body: "Desde tu cuenta puedes poner tu entrada en la reventa oficial respetando siempre el tope de precio del recinto, regalarla a un amigo o ceder una jornada de tu abono con SeatShare.",
-          note: "El mercado de reventa, las subastas y las listas de espera están reservados a usuarios registrados para frenar bots y dar prioridad a fans reales."
+          title: "Si cambian tus planes, revende al precio justo o cédela en dos toques",
+          body: "Desde tu cuenta puedes poner tu entrada en la reventa oficial dentro del tope que marca la sala, regalarla a un amigo o ceder una jornada de tu abono con SeatShare.",
+          note: "La reventa oficial, las subastas y las listas de espera son solo para usuarios registrados, así frenamos bots y damos prioridad a fans reales."
         },
         {
           n: "04",
-          title: "Guarda tu historial real de directos en un solo perfil",
-          body: "Cada vez que el equipo de puerta valida tu acceso, ese concierto o partido se suma a tu trayectoria verificada junto con recuerdos digitales y fotos que compartas con la comunidad.",
-          note: "Un diario vivo de tus noches en directo: salas que más frecuentas, artistas que sigues y amigos con los que coincides."
+          title: "Guarda tu historial real de directos en un mismo lugar",
+          body: "Cada vez que el equipo de puerta valida tu acceso, ese concierto o partido queda registrado en tu perfil junto con recuerdos digitales y fotos de la noche.",
+          note: "Tu recorrido en directo ordenado: salas a las que vuelves, artistas que sigues y amigos con los que coincides."
         },
         {
           n: "05",
-          title: "Suma Krowdies y desbloquea ventajas por volver",
-          body: "Asistir, participar y ceder tu plaza cuando no puedes ir suma Krowdies. A medida que subes de nivel (Explorer, Fan, Elite e Insider), desbloqueas preventas anticipadas, encuestas y recompensas exclusivas.",
-          note: "Fidelidad real gestionada directamente con tus recintos y artistas favoritos, sin intermediarios."
+          title: "Suma Krowdies y consigue ventajas por volver",
+          body: "Asistir, participar y ceder tu plaza cuando no puedes ir suma Krowdies. Al subir de nivel (Explorer, Fan, Elite e Insider), accedes antes a preventas, encuestas y ventajas exclusivas.",
+          note: "Beneficios directos de tus recintos y artistas habituales, sin intermediarios."
         }
       ];
       const faqs = [
         {
           q: "¿Por qué tengo que registrarme para acceder a la reventa oficial y las subastas?",
-          a: "Proteger la reventa tras el registro nos permite verificar que eres una persona real, aplicar límites por cuenta, respetar el turno de las listas de espera y evitar que revendedores automáticos acaparen entradas."
+          a: "Pedir registro en la reventa permite comprobar que eres una persona real, aplicar límites por cuenta, respetar el turno de las listas de espera y frenar revendedores automáticos."
         },
         {
           q: "¿Qué ocurre si no tengo conexión a internet en la puerta del recinto?",
-          a: "Tu pase se almacena de forma segura en tu móvil antes del evento. El QR dinámico y el escáner del personal de puerta validan la entrada aunque haya baja cobertura."
+          a: "Tu pase queda guardado en tu móvil antes del evento. El QR dinámico y el escáner de puerta validan tu entrada aunque no haya cobertura."
         },
         {
           q: "¿Qué pasa si el evento se aplaza o se cancela?",
-          a: "Si el organizador aplaza la fecha, tus entradas siguen siendo válidas automáticamente para el nuevo día. Si se cancela definitivamente, el reembolso se procesa de forma automática al mismo método de pago."
+          a: "Si el organizador aplaza la fecha, tus entradas siguen sirviendo para el nuevo día. Si se cancela definitivamente, devolvemos el importe automáticamente al mismo método de pago."
         },
         {
           q: "¿Puedo regalar una entrada o compartir mi abono de temporada (SeatShare)?",
-          a: "Sí. Si la regla del evento lo permite, puedes transferir una entrada gratis a un contacto en un clic. En clubes y teatros con abono de temporada, SeatShare te permite ceder tu localidad para un partido concreto y recibir compensación automática más Krowdies."
+          a: "Sí. Si el evento lo permite, transfieres una entrada gratis a un contacto en un clic. Con SeatShare puedes ceder tu asiento de abono para un partido concreto y recibir compensación más Krowdies."
         },
         {
           q: "¿Qué son los Krowdies y para qué sirven los niveles Explorer, Fan, Elite e Insider?",
-          a: "Los Krowdies son los puntos que ganas por asistir a eventos y participar en la comunidad. Al bloquear Krowdies en tu perfil subes de nivel y consigues prioridad en preventas, acceso a clubes de artistas, descuentos en barra o merchandising y experiencias privadas."
+          a: "Los Krowdies son puntos que ganas al asistir a eventos y participar en la comunidad. Si los bloqueas en tu perfil subes de nivel y consigues prioridad en preventas, acceso a clubes de artistas, descuentos y experiencias privadas."
         },
         {
           q: "¿Cuándo me pedirá KROWD verificar mi documento de identidad?",
-          a: "Solo cuando haga falta. Para explorar y comprar entradas generales basta con tu correo y teléfono. Únicamente solicitamos verificación de identidad en entradas nominales de alta demanda o para cobrar ventas en el mercado oficial de reventa."
+          a: "Solo cuando hace falta. Para explorar y comprar entradas generales bastan tu correo y tu teléfono. Pedimos verificación de identidad solo en entradas nominales de alta demanda o para cobrar ventas en reventa."
         }
       ];
       return renderPublicShell(`
         <div style="padding-top:44px;gap:48px" class="stack">
           <header class="stack-sm" style="max-width:780px">
-            <span class="kicker" style="width:fit-content">GUÍA PARA FANS · PASO A PASO</span>
+            <span class="kicker" style="width:fit-content">Guía para fans</span>
             <h1 class="land-h1" style="font-size:clamp(2.2rem,4.2vw,3.3rem)">${esc(t("howTitle"))}<span class="dot">.</span></h1>
             <p class="land-lead" style="margin-top:6px">${esc(t("howSub"))}</p>
           </header>
@@ -2221,7 +2221,7 @@
           <div class="bento-tile bento-wide">
             <div class="row-between" style="align-items:flex-end">
               <div class="stack-sm" style="max-width:440px">
-                <span class="mono xs" style="color:var(--secondary-deep)">SI TE SURGE UN IMPREVISTO</span>
+                <span class="mono xs" style="color:var(--secondary-deep)">Si te surge un imprevisto</span>
                 <h3 style="font-size:1.3rem">No pierdas tu entrada: véndela o cédela en dos toques.</h3>
                 <p class="small" style="opacity:0.82">Pásala a otro fan al precio justo o comparte tu localidad de abono con SeatShare para que tu sitio no se quede vacío.</p>
               </div>
@@ -2613,10 +2613,19 @@
             })() : ""}
 
             ${isSeated && ev.status === "on_sale" ? (() => {
+              const isOutdoor = Boolean((venue && venue.outdoor) || (map && map.outdoor));
               const selZone = selectedSeat ? map.zones.find(z => z.id === selectedSeat.zoneId) : map.zones[0];
               const beamPct = Math.min(88, Math.max(12, ui.seatAngle ?? 50));
-              const distM = selectedSeat ? (10 + (selectedSeat.row.charCodeAt(0) - 65) * 4) : 14;
-              const angleLbl = beamPct < 36 ? "Foco lateral izquierdo" : (beamPct > 64 ? "Foco lateral derecho" : "Visión frontal centrada");
+              const hourVal = 17 + ((beamPct - 12) / 76) * 4;
+              const hh = Math.floor(hourVal);
+              const mm = Math.round((hourVal - hh) * 60 / 15) * 15;
+              const timeStr = `${String(mm === 60 ? hh + 1 : hh).padStart(2, "0")}:${String(mm === 60 ? 0 : mm).padStart(2, "0")}`;
+              const isCovered = selZone ? selZone.covered !== false : false;
+              const weatherLbl = !isOutdoor
+                ? "Recinto interior · Acceso climatizado"
+                : (isCovered
+                  ? `Grada cubierta · Protegida de sol y lluvia (${timeStr})`
+                  : (hourVal < 19.5 ? `Zona descubierta · Sol directo a las ${timeStr}` : `Zona descubierta · Sombra al atardecer (${timeStr})`));
               return `
                 <div class="k-seat-stage-card" aria-label="Selector táctil de localidades">
                   <div class="row-between" style="flex-wrap:wrap;gap:8px">
@@ -2633,12 +2642,12 @@
                   </div>
 
                   <div class="k-seat-viewport" id="kSeatViewport" style="--beam-x:${beamPct}%">
-                    <div class="k-seat-beam" aria-hidden="true"></div>
+                    ${isOutdoor ? `<div class="k-seat-beam is-sun" aria-hidden="true"></div>` : ""}
                     <div class="stage-arc">Escenario / Pista</div>
                     ${map.zones.map(z => `
                       <div class="seat-zone">
                         <div class="row-between xs" style="margin-bottom:4px">
-                          <strong style="color:var(--ink-primary)">${esc(z.name)}${z.gate ? ` <span class="muted mono">(${esc(z.gate)})</span>` : ""}</strong>
+                          <strong style="color:var(--ink-primary)">${esc(z.name)}${isOutdoor ? ` <span class="muted">· ${z.covered ? "Cubierta" : "Descubierta"}</span>` : (z.gate ? ` <span class="muted mono">(${esc(z.gate)})</span>` : "")}</strong>
                           <span class="mono" style="font-weight:700">${eur(z.price)}</span>
                         </div>
                         <div class="seat-grid" style="grid-template-columns:repeat(${z.cols}, minmax(0,1fr))">
@@ -2652,23 +2661,27 @@
                     `).join("")}
                   </div>
 
-                  <div class="k-seat-scrubber-wrap">
-                    <div class="k-seat-ticks" aria-hidden="true">${"<span></span>".repeat(25)}</div>
-                    <input class="k-slider" id="seatAngleSlider" type="range" min="12" max="88" step="1" value="${beamPct}" style="--pct:${(((beamPct - 12) / 76) * 100).toFixed(1)}%" aria-label="Ángulo de visión sobre el escenario"/>
-                    <div class="row-between xs mono muted">
-                      <span>Izquierda</span>
-                      <span id="seatAngleLbl">${esc(angleLbl)}</span>
-                      <span>Derecha</span>
+                  ${isOutdoor ? `
+                    <div class="k-seat-scrubber-wrap">
+                      <div class="row-between xs muted">
+                        <span>Orientación solar y cubierta (recinto al aire libre)</span>
+                        <strong class="mono" id="seatTimeVal">${timeStr} h</strong>
+                      </div>
+                      <div class="k-seat-ticks" aria-hidden="true">${"<span></span>".repeat(25)}</div>
+                      <input class="k-slider" id="seatAngleSlider" type="range" min="12" max="88" step="1" value="${beamPct}" style="--pct:${(((beamPct - 12) / 76) * 100).toFixed(1)}%" aria-label="Hora para consultar exposición solar"/>
+                      <div class="row-between xs mono muted">
+                        <span>17:00 (Sol)</span>
+                        <span>19:00 (Atardecer)</span>
+                        <span>21:00 (Noche)</span>
+                      </div>
                     </div>
-                  </div>
+                  ` : ""}
 
                   <div class="k-seat-summary">
                     <div class="small" style="font-weight:600">
-                      ${selectedSeat ? `${esc(selZone ? selZone.name : "")} · ${esc(selectedSeat.row)}${selectedSeat.num} · ${eur(selectedSeat.price)}` : "Toca una butaca libre para ver distancia y acceso"}
+                      ${selectedSeat ? `${esc(selZone ? selZone.name : "")} · ${esc(selectedSeat.row)}${selectedSeat.num} · ${eur(selectedSeat.price)}` : "Toca una butaca libre para seleccionarla"}
                     </div>
-                    <div class="xs mono" style="color:var(--accent);font-weight:600" id="seatDistLbl">
-                      ${selectedSeat ? `~${distM} m al escenario · ${angleLbl}` : `~${distM} m · Vista orientativa`}
-                    </div>
+                    <div class="xs mono" style="color:var(--accent);font-weight:600" id="seatDistLbl">${esc(weatherLbl)}</div>
                   </div>
                 </div>
               `;
@@ -3742,76 +3755,120 @@
       openModal(`
         <div class="k-pack-stage" id="kPackStage">
           <div class="row-between" style="width:100%;z-index:5">
-            <span class="mono xs" style="color:#CBB8FF;letter-spacing:0.08em">KROWD · SOBRE DIGITAL</span>
+            <span class="mono xs" style="color:#CBB8FF">KROWD · Sobre coleccionable</span>
             <button class="btn btn-ghost btn-sm" id="closePackM" type="button" style="color:#F3F1F8">Cerrar</button>
           </div>
           <div class="k-pack-rings" aria-hidden="true"></div>
-          <button class="k-foil-pack" id="foilPackBtn" type="button" aria-label="Abrir sobre KROWD">
-            <div class="row-between" style="width:100%;padding-top:10px">
-              <span class="mono" style="font-size:0.65rem;letter-spacing:0.12em;color:#CBB8FF">EDICIÓN VERIFICADA</span>
-              <span class="mono" style="font-size:0.65rem;color:#B8D4FF">${esc(p.edition)}</span>
-            </div>
-            <div style="text-align:center">
-              <div style="font-family:var(--font-display);font-size:2.2rem;font-weight:800;letter-spacing:-0.04em;line-height:1">KROWD<span style="color:#CBB8FF">.</span></div>
-              <div class="mono xs" style="color:#D6D2E3;margin-top:8px">${esc(p.venue)}</div>
-            </div>
-            <div class="row-between" style="width:100%;padding-bottom:10px">
-              <span class="mono" style="font-size:0.66rem;color:#F3F1F8">+${p.kwd} Krowdies</span>
-              <span class="mono" style="font-size:0.66rem;color:#CBB8FF">1 CARTA</span>
-            </div>
-          </button>
-          <div class="xs mono" style="color:#B3AEC2;z-index:4">Pulsa o desliza el sobre para revelarlo</div>
+          <div class="k-foil-pack-wrap" id="foilPackWrap">
+            <button class="k-foil-pack" id="foilPackBtn" type="button" aria-label="Abrir sobre KROWD">
+              <div class="k-foil-cap" aria-hidden="true">
+                <span class="mono" style="font-size:0.62rem;color:#CBB8FF">Edición verificada</span>
+                <span class="mono" style="font-size:0.62rem;color:#B8D4FF">${esc(p.edition)}</span>
+              </div>
+              <div class="k-tear-beam" aria-hidden="true"></div>
+              <div style="text-align:center;margin:auto 0">
+                <div style="font-family:var(--font-display);font-size:2.3rem;font-weight:800;letter-spacing:-0.04em;line-height:1">KROWD<span style="color:#CBB8FF">.</span></div>
+                <div class="mono xs" style="color:#D6D2E3;margin-top:8px">${esc(p.venue)}</div>
+              </div>
+              <div class="row-between" style="width:100%">
+                <span class="mono" style="font-size:0.68rem;color:#F3F1F8">+${p.kwd} Krowdies</span>
+                <span class="mono" style="font-size:0.68rem;color:#CBB8FF">1 recuerdo</span>
+              </div>
+            </button>
+          </div>
+          <div class="k-rip-control">
+            <input class="k-slider" id="packRipRange" type="range" min="0" max="100" value="0" style="--pct:0%" aria-label="Desliza para rasgar el sobre"/>
+            <span class="xs mono" style="color:#C4BFD4">Desliza la barra o pulsa el sobre para rasgarlo</span>
+          </div>
         </div>
       `);
       $("closePackM").onclick = closeModal;
+      const wrap = $("foilPackWrap");
+      const btn = $("foilPackBtn");
+      if (wrap && btn) {
+        btn.addEventListener("pointermove", (e) => {
+          if (e.pointerType === "touch") return;
+          const r = btn.getBoundingClientRect();
+          const px = (e.clientX - r.left) / r.width;
+          const py = (e.clientY - r.top) / r.height;
+          wrap.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
+          wrap.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
+          wrap.style.setProperty("--rx", `${((0.5 - py) * 12).toFixed(2)}deg`);
+          wrap.style.setProperty("--ry", `${((px - 0.5) * 14).toFixed(2)}deg`);
+        });
+        btn.addEventListener("pointerleave", () => {
+          wrap.style.setProperty("--rx", "0deg");
+          wrap.style.setProperty("--ry", "0deg");
+        });
+      }
       const triggerOpen = () => {
-        const btn = $("foilPackBtn");
         if (!btn || btn.dataset.opening) return;
         btn.dataset.opening = "1";
+        btn.classList.add("is-ripped");
         btn.classList.add("is-tearing");
         const stage = $("kPackStage");
         if (stage) {
-          const burst = document.createElement("div");
-          burst.className = "k-pack-burst";
-          const colors = ["#CBB8FF", "#B8D4FF", "#FFFFFF", "#FBBF24", "#5A3FC0"];
-          for (let i = 0; i < 18; i++) {
-            const ang = (Math.PI * 2 * i) / 18;
-            const dist = 95 + (i % 3) * 42;
-            const v = document.createElement("span");
-            v.className = "k-voxel";
-            v.style.background = colors[i % colors.length];
-            v.style.setProperty("--vx", `${Math.round(Math.cos(ang) * dist)}px`);
-            v.style.setProperty("--vy", `${Math.round(Math.sin(ang) * dist)}px`);
-            v.style.setProperty("--vr", `${(i % 2 ? 1 : -1) * 140}deg`);
-            burst.appendChild(v);
-          }
-          stage.appendChild(burst);
+          setTimeout(() => {
+            const wave = document.createElement("div");
+            wave.className = "k-pack-shockwave";
+            stage.appendChild(wave);
+            const burst = document.createElement("div");
+            burst.className = "k-pack-burst";
+            const colors = ["#CBB8FF", "#5A3FC0", "#B8D4FF", "#2F5FB3", "#F3F1F8"];
+            for (let i = 0; i < 32; i++) {
+              const ang = (Math.PI * 2 * i) / 32 + (i % 2 ? 0.08 : -0.05);
+              const isOuter = i % 2 === 0;
+              const dist = isOuter ? (135 + (i % 4) * 32) : (78 + (i % 3) * 26);
+              const v = document.createElement("span");
+              v.className = "k-voxel";
+              v.style.background = colors[i % colors.length];
+              v.style.setProperty("--vs", isOuter ? "10px" : "6px");
+              v.style.setProperty("--vd", isOuter ? "840ms" : "620ms");
+              v.style.setProperty("--vdelay", `${(i % 4) * 28}ms`);
+              v.style.setProperty("--vx", `${Math.round(Math.cos(ang) * dist)}px`);
+              v.style.setProperty("--vy", `${Math.round(Math.sin(ang) * dist)}px`);
+              v.style.setProperty("--vr", `${(i % 2 ? 1 : -1) * (120 + (i % 5) * 45)}deg`);
+              burst.appendChild(v);
+            }
+            stage.appendChild(burst);
+          }, 220);
         }
-        setTimeout(() => renderRevealed(), 460);
+        setTimeout(() => renderRevealed(), 760);
       };
-      $("foilPackBtn").onclick = triggerOpen;
+      btn.onclick = triggerOpen;
+      if ($("packRipRange")) {
+        $("packRipRange").oninput = (e) => {
+          const val = Number(e.target.value || 0);
+          e.target.style.setProperty("--pct", `${val}%`);
+          if (val >= 72) triggerOpen();
+        };
+      }
       let sx = 0;
-      $("foilPackBtn").addEventListener("pointerdown", (e) => { sx = e.clientX; });
-      $("foilPackBtn").addEventListener("pointerup", (e) => { if (Math.abs(e.clientX - sx) > 28) triggerOpen(); });
+      btn.addEventListener("pointerdown", (e) => { sx = e.clientX; });
+      btn.addEventListener("pointerup", (e) => { if (Math.abs(e.clientX - sx) > 28) triggerOpen(); });
     };
 
     const renderRevealed = () => {
       openModal(`
         <div class="k-pack-stage">
+          <div class="k-holo-aura" aria-hidden="true"></div>
           <div class="row-between" style="width:100%;z-index:5">
-            <span class="mono xs" style="color:#4ADE80;letter-spacing:0.08em">DESBLOQUEADO · +${p.kwd} KROWDIES</span>
-            <button class="btn btn-ghost btn-sm" id="closePackM" type="button" style="color:#F3F1F8">Cerrar</button>
+            <span class="mono xs" style="color:#CBB8FF">Desbloqueado · +${p.kwd} Krowdies</span>
+            <div class="row" style="gap:6px">
+              <button class="btn btn-ghost btn-sm" id="replayPackM" type="button" style="color:#C4BFD4">Repetir</button>
+              <button class="btn btn-ghost btn-sm" id="closePackM" type="button" style="color:#F3F1F8">Cerrar</button>
+            </div>
           </div>
           <div class="k-holo-card" id="holoRevealCard">
             <div class="k-holo-foil" aria-hidden="true"></div>
             <img class="k-holo-img" src="${esc(p.img)}" alt="${esc(p.title)}"/>
             <div class="k-holo-body">
               <div class="row-between">
-                <span class="mono" style="font-size:0.66rem;color:#CBB8FF;text-transform:uppercase">${esc(p.kind)}</span>
+                <span class="mono" style="font-size:0.68rem;color:#CBB8FF">${esc(p.kind)}</span>
                 <span class="mono" style="font-size:0.68rem;color:#B8D4FF;font-weight:700">${esc(p.edition)}</span>
               </div>
               <div style="font-family:var(--font-display);font-size:1.12rem;font-weight:800;color:#FFFFFF;line-height:1.2">${esc(p.title)}</div>
-              <div class="xs" style="color:#B3AEC2">${esc(p.artist)} · ${esc(p.venue)}</div>
+              <div class="xs" style="color:#C4BFD4">${esc(p.artist)} · ${esc(p.venue)}</div>
             </div>
           </div>
           <div class="k-pack-actions">
@@ -3821,6 +3878,7 @@
         </div>
       `);
       $("closePackM").onclick = closeModal;
+      if ($("replayPackM")) $("replayPackM").onclick = renderSealed;
       const card = $("holoRevealCard");
       if (card) {
         card.addEventListener("pointermove", (e) => {
@@ -7186,9 +7244,20 @@
       e.target.style.setProperty("--pct", `${(((val - 12) / 76) * 100).toFixed(1)}%`);
       const vp = $("kSeatViewport");
       if (vp) vp.style.setProperty("--beam-x", `${val}%`);
-      const lbl = val < 36 ? "Foco lateral izquierdo" : (val > 64 ? "Foco lateral derecho" : "Visión frontal centrada");
-      if ($("seatAngleLbl")) $("seatAngleLbl").textContent = lbl;
-      if ($("seatDistLbl")) $("seatDistLbl").textContent = `${lbl} · Vista orientativa`;
+      const hourVal = 17 + ((val - 12) / 76) * 4;
+      const hh = Math.floor(hourVal);
+      const mm = Math.round((hourVal - hh) * 60 / 15) * 15;
+      const timeStr = `${String(mm === 60 ? hh + 1 : hh).padStart(2, "0")}:${String(mm === 60 ? 0 : mm).padStart(2, "0")}`;
+      if ($("seatTimeVal")) $("seatTimeVal").textContent = `${timeStr} h`;
+      const ev = getEvent(ui.eventId);
+      const map = ev ? state.seatMaps[ev.mapId] : null;
+      const selSeat = map && ui.seatId ? map.seats.find(s => s.id === ui.seatId) : null;
+      const selZone = map ? (selSeat ? map.zones.find(z => z.id === selSeat.zoneId) : map.zones[0]) : null;
+      const isCovered = selZone ? selZone.covered !== false : false;
+      const lbl = isCovered
+        ? `Grada cubierta · Protegida de sol y lluvia (${timeStr})`
+        : (hourVal < 19.5 ? `Zona descubierta · Sol directo a las ${timeStr}` : `Zona descubierta · Sombra al atardecer (${timeStr})`);
+      if ($("seatDistLbl")) $("seatDistLbl").textContent = lbl;
     };
     if (!window.matchMedia || !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       document.querySelectorAll(".k-strat-card").forEach(card => {

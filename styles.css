@@ -8607,54 +8607,147 @@ html.theme-fading *::after {
   pointer-events: none;
 }
 
+.k-foil-pack-wrap {
+  position: relative;
+  z-index: 2;
+  perspective: 900px;
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 50%;
+  --my: 50%;
+}
+
 .k-foil-pack {
   position: relative;
-  width: 210px;
-  height: 292px;
+  width: 218px;
+  height: 298px;
   border-radius: 18px;
-  border: 1.5px solid rgba(203, 184, 255, 0.55);
+  border: 1.5px solid rgba(203, 184, 255, 0.52);
   background:
-    linear-gradient(125deg, rgba(255, 255, 255, 0.22) 0%, transparent 32%, rgba(184, 212, 255, 0.18) 54%, transparent 72%, rgba(203, 184, 255, 0.3) 100%),
-    linear-gradient(160deg, #271B54 0%, #141126 55%, #1D2D57 100%);
+    radial-gradient(circle 160px at var(--mx) var(--my), rgba(203, 184, 255, 0.32), transparent 65%),
+    linear-gradient(125deg, rgba(255, 255, 255, 0.2) 0%, transparent 32%, rgba(184, 212, 255, 0.2) 54%, transparent 72%, rgba(203, 184, 255, 0.28) 100%),
+    linear-gradient(160deg, #2A1E5C 0%, #15131C 56%, #1C2F59 100%);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 36px rgba(90, 63, 192, 0.42);
   cursor: pointer;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 18px 16px;
+  padding: 54px 16px 18px;
   text-align: left;
   color: #FFFFFF;
-  z-index: 2;
-  transition: transform 240ms var(--ease-out), box-shadow 240ms var(--ease-out);
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 220ms var(--ease-out), box-shadow 240ms var(--ease-out);
+  overflow: visible;
 }
 
-.k-foil-pack::before,
-.k-foil-pack::after {
-  content: "";
+.k-foil-cap {
   position: absolute;
-  left: 0;
-  right: 0;
-  height: 14px;
-  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0 4px, transparent 4px 8px);
-  opacity: 0.55;
+  top: -1px;
+  left: -1px;
+  right: -1px;
+  height: 44px;
+  border-radius: 18px 18px 4px 4px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0 4px, transparent 4px 8px) top / 100% 10px no-repeat,
+    linear-gradient(135deg, #3C2985 0%, #241B4D 60%, #2F5FB3 100%);
+  border-bottom: 1.5px dashed rgba(203, 184, 255, 0.65);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 14px 8px;
+  pointer-events: none;
+  transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1), opacity 420ms ease;
 }
 
-.k-foil-pack::before { top: 0; border-radius: 16px 16px 0 0; }
-.k-foil-pack::after { bottom: 0; border-radius: 0 0 16px 16px; }
+.k-foil-pack.is-ripped .k-foil-cap {
+  transform: translate(56px, -68px) rotate(16deg);
+  opacity: 0;
+}
 
-.k-foil-pack:hover {
-  transform: translateY(-6px) rotate(-1.5deg) scale(1.02);
-  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.72), 0 0 48px rgba(203, 184, 255, 0.5);
+.k-tear-beam {
+  position: absolute;
+  top: 41px;
+  left: -8px;
+  right: -8px;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #CBB8FF, #FFFFFF, #B8D4FF, transparent);
+  box-shadow: 0 0 18px #CBB8FF, 0 0 32px #B8D4FF;
+  opacity: 0;
+  transform: scaleX(0.1);
+  pointer-events: none;
+  z-index: 6;
+}
+
+.k-foil-pack.is-ripped .k-tear-beam {
+  animation: kTearFlash 460ms var(--ease-out) forwards;
+}
+
+@keyframes kTearFlash {
+  0% { opacity: 0; transform: scaleX(0.15); }
+  35% { opacity: 1; transform: scaleX(1.18); }
+  100% { opacity: 0; transform: scaleX(1.35); }
 }
 
 .k-foil-pack.is-tearing {
-  animation: kPackTear 520ms var(--ease-out) forwards;
+  animation: kPackTear 580ms var(--ease-out) 160ms forwards;
 }
 
 @keyframes kPackTear {
   0% { transform: scale(1) rotate(0deg); opacity: 1; }
-  45% { transform: scale(1.12) rotate(3deg); opacity: 1; filter: brightness(1.6); }
-  100% { transform: scale(1.42) rotate(-6deg); opacity: 0; filter: brightness(2.4); }
+  38% { transform: scale(0.94, 1.05) rotate(-1.5deg); opacity: 1; filter: brightness(1.45); }
+  100% { transform: scale(1.32) translateY(28px) rotate(4deg); opacity: 0; filter: brightness(2.1); }
+}
+
+.k-pack-shockwave {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2px solid #CBB8FF;
+  box-shadow: 0 0 28px rgba(203, 184, 255, 0.7), inset 0 0 18px rgba(184, 212, 255, 0.5);
+  transform: translate(-50%, -50%) scale(0.2);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+  animation: kShockwave 700ms var(--ease-out) forwards;
+}
+
+@keyframes kShockwave {
+  0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0.95; }
+  100% { transform: translate(-50%, -50%) scale(7.2); opacity: 0; }
+}
+
+.k-rip-control {
+  width: 100%;
+  max-width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  z-index: 4;
+}
+
+.k-holo-aura {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 310px;
+  height: 310px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(203, 184, 255, 0.34), rgba(184, 212, 255, 0.14), rgba(90, 63, 192, 0.32), rgba(203, 184, 255, 0.34));
+  filter: blur(34px);
+  pointer-events: none;
+  z-index: 1;
+  animation: kAuraSpin 9s linear infinite;
+}
+
+@keyframes kAuraSpin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
 }
 
 .k-pack-burst {
@@ -8667,37 +8760,43 @@ html.theme-fading *::after {
 .k-voxel {
   position: absolute;
   left: 50%;
-  top: 46%;
-  width: 10px;
-  height: 10px;
+  top: 45%;
+  width: var(--vs, 9px);
+  height: var(--vs, 9px);
   border-radius: 2px;
   opacity: 0;
-  animation: kVoxelPop 760ms var(--ease-out) forwards;
+  animation: kVoxelPop var(--vd, 780ms) var(--ease-out) var(--vdelay, 0ms) forwards;
 }
 
 @keyframes kVoxelPop {
-  0% { transform: translate(-50%, -50%) scale(0.3) rotate(0deg); opacity: 1; }
-  75% { opacity: 0.95; }
-  100% { transform: translate(calc(-50% + var(--vx)), calc(-50% + var(--vy))) scale(1.1) rotate(var(--vr)); opacity: 0; }
+  0% { transform: translate(-50%, -50%) scale(0.25) rotate(0deg); opacity: 1; }
+  70% { opacity: 0.95; }
+  100% { transform: translate(calc(-50% + var(--vx)), calc(-50% + var(--vy))) scale(1.15) rotate(var(--vr)); opacity: 0; }
 }
 
 .k-holo-card {
   position: relative;
-  width: 244px;
+  width: 248px;
   border-radius: 20px;
   overflow: hidden;
   background: #17151F;
-  border: 2px solid rgba(203, 184, 255, 0.72);
-  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.75), 0 0 48px rgba(203, 184, 255, 0.36);
+  border: 2px solid rgba(203, 184, 255, 0.78);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.75), 0 0 48px rgba(203, 184, 255, 0.38);
   z-index: 4;
-  animation: kHoloReveal 560ms var(--ease-out) both;
+  animation: kHoloReveal 680ms cubic-bezier(0.22, 1, 0.36, 1) both, kHoloFloat 4.2s ease-in-out 700ms infinite;
   --mx: 50%;
   --my: 50%;
 }
 
 @keyframes kHoloReveal {
-  0% { opacity: 0; transform: scale(0.72) rotateY(-28deg) translateY(18px); }
-  100% { opacity: 1; transform: scale(1) rotateY(0deg) translateY(0); }
+  0% { opacity: 0; transform: perspective(900px) scale(0.62) rotateY(-150deg) translateY(26px); }
+  65% { opacity: 1; transform: perspective(900px) scale(1.03) rotateY(8deg) translateY(-4px); }
+  100% { opacity: 1; transform: perspective(900px) scale(1) rotateY(0deg) translateY(0); }
+}
+
+@keyframes kHoloFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
 }
 
 .k-holo-foil {
@@ -8787,15 +8886,19 @@ html.theme-fading *::after {
 
 .k-seat-beam {
   position: absolute;
-  top: -10px;
+  top: -12px;
   left: var(--beam-x, 50%);
   transform: translateX(-50%);
-  width: 66%;
-  height: 115%;
-  background: radial-gradient(ellipse at 50% 0%, rgba(203, 184, 255, 0.26) 0%, rgba(184, 212, 255, 0.1) 46%, transparent 74%);
+  width: 68%;
+  height: 112%;
+  background: radial-gradient(ellipse at 50% 0%, rgba(203, 184, 255, 0.24) 0%, rgba(184, 212, 255, 0.14) 46%, transparent 74%);
   pointer-events: none;
-  transition: left 200ms var(--ease-out);
+  transition: left 200ms var(--ease-out), opacity 200ms var(--ease-out);
   z-index: 0;
+}
+
+.k-seat-beam.is-sun {
+  background: radial-gradient(ellipse at 50% 0%, rgba(184, 212, 255, 0.34) 0%, rgba(203, 184, 255, 0.18) 48%, transparent 76%);
 }
 
 [data-theme="dark"] .k-seat-beam {
