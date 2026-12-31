@@ -1,7 +1,7 @@
 // KROWD F0 Prototype - Realistic Mock Dataset (Spain / Catalonia focus)
 // Covers: 3 organizers, 6 artists, 12 events, 40 fans, seat maps, tickets,
 // resale & waitlists, memberships (abonos) & SeatShare, 3 auction types,
-// POAPs, Moments, $KWD ledger, rewards, social feed, communities, disputes & audit log.
+// POAPs, Moments, Krowdies ledger, rewards, social feed, communities, disputes & audit log.
 
 window.KROWD_INITIAL_DATA = (() => {
   const firstNames = [
@@ -367,7 +367,7 @@ window.KROWD_INITIAL_DATA = (() => {
       {
         id: "evt-3", title: "Cala Vento - Aniversario La (2)", category: "Música", orgId: "org-1", venueId: "ven-2", mapId: "map-apolo-1",
         artistIds: ["art-3"], date: "2027-01-15", time: "21:30", status: "on_sale", minAge: 18,
-        description: "Formato íntimo para 600 personas. Incluye prueba de sonido subastable en puntos $KWD.",
+        description: "Formato íntimo para 600 personas. Incluye prueba de sonido subastable en Krowdies.",
         standard: "ERC-1155", queueEnabled: false,
         policy: { resaleEnabled: true, giftEnabled: true, hardLock: false, maxResalePct: 105, tieredPenalty: true, lockHoursBefore: 24, officialMarketplaceDiscount: true, returnToOrgEnabled: false, returnRefundPct: 0, waitlistEnabled: true, exclusiveListEnabled: false, orgRoyaltyPct: 5 },
         ticketTypes: [
@@ -586,13 +586,13 @@ window.KROWD_INITIAL_DATA = (() => {
       }
     ],
     communities: [
-      { id: "com-1", ownerName: "Sala Apolo Barcelona", minTier: "Explorer", members: 3420, posts: [{ author: "Sala Apolo", date: "Hoy, 11:20", text: "Hemos liberado 40 accesos prioritarios en el catálogo de recompensas por 120 $KWD." }] },
+      { id: "com-1", ownerName: "Sala Apolo Barcelona", minTier: "Explorer", members: 3420, posts: [{ author: "Sala Apolo", date: "Hoy, 11:20", text: "Hemos liberado 40 accesos prioritarios en el catálogo de recompensas por 120 Krowdies." }] },
       { id: "com-2", ownerName: "Mushka - Club Elite", minTier: "Fan", members: 890, posts: [{ author: "Mushka", date: "Ayer, 19:05", text: "Preventa privada para la fecha de febrero abierta el lunes a las 12:00 solo aquí." }] },
       { id: "com-3", ownerName: "Abonats CB Gràcia", minTier: "Explorer", members: 612, posts: [{ author: "CB Gràcia", date: "Hace 2 días", text: "Recordatorio: el servicio SeatShare para el derbi del 10 de enero cierra 12 h antes del salto inicial." }] }
     ],
     disputes: [
       { id: "DSP-104", orgId: "org-3", fanName: "Hugo Sánchez", reason: "Contracargo tarjeta en evento finalizado (asistencia verificada on-chain / registro inmutable de puerta)", amountEur: 32, status: "open", proof: "Escaneo puerta 1 · 19:54 · Hash 0x8a3c...19f0 (firma criptográfica de acceso)" },
-      { id: "DSP-103", orgId: "org-2", fanName: "Lucía García", reason: "Incidencia con código de cesión en puerta 2", amountEur: 14, status: "resolved", proof: "Resuelto: acceso validado manualmente y 50 $KWD compensatorios" }
+      { id: "DSP-103", orgId: "org-2", fanName: "Lucía García", reason: "Incidencia con código de cesión en puerta 2", amountEur: 14, status: "resolved", proof: "Resuelto: acceso validado manualmente y 50 Krowdies compensatorios" }
     ],
     waitlists: [],
     polls: [
@@ -619,7 +619,7 @@ window.KROWD_INITIAL_DATA = (() => {
     notifications: [
       { id: "not-1", unread: true, time: "Hace 18 min", title: "Tu entrada para Mushka está lista", body: "El QR dinámico se activará automáticamente al llegar a Sala Apolo." },
       { id: "not-2", unread: true, time: "Hace 2 h", title: "Nueva encuesta de Mushka", body: "Tu nivel Fan te permite votar el bis acústico del 19 de diciembre." },
-      { id: "not-3", unread: false, time: "Ayer", title: "+60 pts $KWD recibidos", body: "Drop de comunidad enviado por Sala Apolo Barcelona." }
+      { id: "not-3", unread: false, time: "Ayer", title: "+60 Krowdies recibidos", body: "Drop de comunidad enviado por Sala Apolo Barcelona." }
     ],
     referrals: {
       code: "MARC-KWD-2026",
@@ -631,7 +631,7 @@ window.KROWD_INITIAL_DATA = (() => {
     },
     auditLog: [
       { time: "2026-12-09 18:10", actor: "KROWD Admin", action: "Verificó KYB y asignó badge Bronze a Teatre Lliure Montjuïc" },
-      { time: "2026-12-08 14:42", actor: "KROWD Admin", action: "Aprobó presupuesto mensual de 12.000 $KWD para Sala Apolo Barcelona" }
+      { time: "2026-12-08 14:42", actor: "KROWD Admin", action: "Aprobó presupuesto mensual de 12.000 Krowdies para Sala Apolo Barcelona" }
     ],
     fans
   };

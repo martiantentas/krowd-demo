@@ -88,6 +88,7 @@
     evMapRadius: "all", // all | near
     homeCat: "Todos",
     homeCatJustSwitched: false,
+    newEvPreset: "standard",
     anActiveView: { organizer: "v-general", admin: "v-general", artist: "v-general" },
     anWidgets: { gauge: true, spline: true, channels: true, heatmap: true, topList: true, table: true },
     qrTick: 0,
@@ -100,6 +101,49 @@
     { id: "mom-102", title: "Triple sobre la bocina", artist: "CB Gràcia", orgId: "org-2", edition: "03 / 25", priceEur: 32, royOrg: 6, royArt: 4, ipfs: "bafybeihkoviema7g3gxyt6la7vd", desc: "Canasta ganadora en el Pavelló Nord. Sorteo entre asistentes." },
     { id: "mom-103", title: "Prueba de sonido privada", artist: "Mushka", orgId: "org-1", edition: "01 / 10", priceEur: 68, royOrg: 5, royArt: 5, ipfs: "bafybeiczsscdsbs7ffqz55asqdf", desc: "Edición limitada con acceso al club Elite." }
   ];
+
+  const SPACE_ARCHETYPES = [
+    { id: "ga", label: "Pista / GA", sub: "Aforo único · tramos de precio", numbered: false },
+    { id: "zoned", label: "Sala por zonas", sub: "Pista, Galería, Balcón · aforo por zona", numbered: false },
+    { id: "theater", label: "Teatro / Auditorio", sub: "Platea / Anfiteatro · Fila · Butaca", numbered: true },
+    { id: "stadium", label: "Estadio / Pabellón", sub: "Grada · Puerta · Boca · Fila · Butaca", numbered: true }
+  ];
+
+  const EVENT_PRESETS = {
+    standard: {
+      id: "standard",
+      title: "Estándar",
+      desc: "Reventa tope 100 % · Regalo OK · Bloqueo 24 h",
+      maxPerUser: 6,
+      visibility: "public",
+      nominal: false,
+      policy: { resaleEnabled: true, giftEnabled: true, tieredPenalty: true, returnToOrgEnabled: false, exclusiveListEnabled: false, maxResalePct: 100, lockHoursBefore: 24 }
+    },
+    high_demand: {
+      id: "high_demand",
+      title: "Alta demanda",
+      desc: "Límite 4/persona · Nominal · Lista Fan+",
+      maxPerUser: 4,
+      visibility: "presale",
+      nominal: true,
+      policy: { resaleEnabled: true, giftEnabled: true, tieredPenalty: true, returnToOrgEnabled: true, exclusiveListEnabled: true, maxResalePct: 100, lockHoursBefore: 24 }
+    },
+    private_club: {
+      id: "private_club",
+      title: "Privado / Club",
+      desc: "Acceso restringido · Sin reventa externa",
+      maxPerUser: 2,
+      visibility: "hidden",
+      nominal: true,
+      policy: { resaleEnabled: false, giftEnabled: false, tieredPenalty: false, returnToOrgEnabled: true, exclusiveListEnabled: true, maxResalePct: 100, lockHoursBefore: 48 }
+    }
+  };
+
+  function getMapArchetype(map) {
+    if (!map) return "zoned";
+    if (map.archetype) return map.archetype;
+    return map.mode === "seated" ? "theater" : "zoned";
+  }
 
   const ROLE_CARDS = [
     { id: "fan", name: "Fan", who: "Marc Soler", desc: "Cartelera, entradas en el móvil, reventa oficial, abonos y comunidad.", defaultTab: "events" },
@@ -1451,7 +1495,7 @@
                       <div class="row-between" style="padding-top:8px;border-top:1px solid var(--border)">
                         <div>
                           <div class="xs mono muted">PUJA ACTUAL</div>
-                          <div class="mono" style="font-weight:700">${a.currency === "EUR" ? eur(a.currentBid ?? a.startPrice) : `${a.currentBid ?? a.startPrice} $KWD`}</div>
+                          <div class="mono" style="font-weight:700">${a.currency === "EUR" ? eur(a.currentBid ?? a.startPrice) : `${a.currentBid ?? a.startPrice} Krowdies`}</div>
                         </div>
                         <button class="btn btn-primary btn-sm" data-bid="${a.id}" type="button">${a.format === "dutch" ? "Comprar" : "Pujar"}</button>
                       </div>
@@ -1563,7 +1607,7 @@
             { label: "Recuerdos coleccionables y asistencia verificada", vals: [true, true, true] },
             { label: "Abonos de temporada con periodo de gracia", vals: [false, true, true] },
             { label: "Cesión temporal de plaza (SeatShare)", vals: [false, true, true] },
-            { label: "Recompensas y drops canjeables por $KWD", vals: [false, true, true] }
+            { label: "Recompensas y drops canjeables por Krowdies", vals: [false, true, true] }
           ]
         },
         {
@@ -2600,7 +2644,7 @@
             <span class="mono xs muted">RECOMPENSAS DEL ARTISTA</span>
             ${rews.length ? rews.map(r => `
               <div class="list-row">
-                <div><div class="small" style="font-weight:600">${esc(r.title)}</div><div class="xs muted">${r.costKwd} pts $KWD · Quedan ${r.stock}</div></div>
+                <div><div class="small" style="font-weight:600">${esc(r.title)}</div><div class="xs muted">${r.costKwd} Krowdies · Quedan ${r.stock}</div></div>
                 <button class="btn btn-sm ${f.kwdBalance >= r.costKwd ? "btn-primary" : ""}" data-redeem="${r.id}" ${f.kwdBalance < r.costKwd || r.stock <= 0 ? "disabled" : ""} type="button">Canjear</button>
               </div>
             `).join("") : `<p class="xs muted">Aún no ha publicado recompensas activas.</p>`}
@@ -2663,7 +2707,7 @@
                 <div class="small muted">${esc(a.endsInLabel)} · ${a.bids.length} pujas</div>
               </div>
               <div class="row">
-                <strong class="mono">${a.currency === "EUR" ? eur(a.currentBid ?? a.startPrice) : `${a.currentBid ?? a.startPrice} $KWD`}</strong>
+                <strong class="mono">${a.currency === "EUR" ? eur(a.currentBid ?? a.startPrice) : `${a.currentBid ?? a.startPrice} Krowdies`}</strong>
                 <button class="btn btn-primary btn-sm" data-bid="${a.id}" type="button">${a.format === "dutch" ? "Comprar" : "Pujar"}</button>
               </div>
             </div>
@@ -2993,7 +3037,7 @@
             <div class="surface stack-sm">
               <div class="row-between">
                 <div>
-                  <h3>Invita a amigos y gana puntos $KWD</h3>
+                  <h3>Invita a amigos y gana Krowdies</h3>
                   <p class="xs muted" style="margin-top:2px">Recompensa por hitos verificados: +30 pts al registrarse, +50 pts en su primera compra y +70 pts al validar asistencia en puerta.</p>
                 </div>
                 <button class="btn btn-sm" id="simRefBtn" type="button">Simular hito (+70 pts)</button>
@@ -3512,7 +3556,7 @@
             <div class="surface stack-sm">
               <div class="row-between">
                 <div>
-                  <h3>Invita a amigos y gana puntos $KWD</h3>
+                  <h3>Invita a amigos y gana Krowdies</h3>
                   <p class="xs muted" style="margin-top:2px">Recompensa por hitos verificados: +30 pts al registrarse, +50 pts en su primera compra y +70 pts al validar asistencia en puerta.</p>
                 </div>
                 <button class="btn btn-sm" id="simRefBtn" type="button">Simular hito (+70 pts)</button>
@@ -3556,7 +3600,7 @@
                   <div class="reward-card-foot">
                     <div>
                       <div class="xs muted">Coste</div>
-                      <div class="mono small" style="font-weight:700">${r.costKwd} pts $KWD</div>
+                      <div class="mono small" style="font-weight:700">${r.costKwd} Krowdies</div>
                     </div>
                     <button class="btn ${f.kwdBalance >= r.costKwd ? "btn-primary" : ""} btn-sm" data-redeem="${r.id}" ${f.kwdBalance < r.costKwd || r.stock <= 0 ? "disabled" : ""} type="button">Canjear</button>
                   </div>
@@ -3757,7 +3801,7 @@
       "Plan": "Plan",
       "Eventos y reparto": "Eventos",
       "Perfil y encuestas": "Perfil",
-      "Premios ($KWD)": "Premios",
+      "Premios (Krowdies)": "Premios",
       "Organizers": "Recintos",
       "Usuarios y eventos": "Usuarios",
       "Planes y fees": "Planes",
@@ -4517,6 +4561,9 @@
       const evs = state.events.filter(e => e.orgId === org.id);
       const activeVenue = org.venues.find(v => v.id === ui.orgVenueId) || org.venues[0];
       const map = state.seatMaps[activeVenue.mapId];
+      const archId = getMapArchetype(map);
+      const archMeta = SPACE_ARCHETYPES.find(a => a.id === archId) || SPACE_ARCHETYPES[1];
+      const activePreset = EVENT_PRESETS[ui.newEvPreset] || EVENT_PRESETS.standard;
       body = `
         <div class="page-head">
           <h1>Eventos y plano</h1>
@@ -4529,28 +4576,62 @@
           <div class="split-main">
             <div class="surface stack">
               <div class="row-between">
-                <div><h3>${esc(map.name)}</h3><div class="xs muted">${esc(activeVenue.name)} · Aforo ${activeVenue.capacity} · Pulsa asientos para cambiar disponibilidad</div></div>
+                <div>
+                  <h3>${esc(map.name)}</h3>
+                  <div class="xs muted">${esc(activeVenue.name)} · Aforo ${activeVenue.capacity} · <strong>${esc(archMeta.label)}</strong> (${esc(archMeta.sub)})</div>
+                </div>
                 ${org.venues.length > 1 ? `<select class="select" id="orgMapVenueSel" style="width:auto;height:34px;font-size:0.82rem">${org.venues.map(v => `<option value="${v.id}" ${v.id === activeVenue.id ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select>` : ""}
               </div>
-              <div class="stage-bar">Escenario / Pista</div>
-              ${map.mode === "seated" ? map.zones.map(z => `
+              <div class="stack-sm">
+                <div class="xs mono muted">ARQUETIPO FÍSICO DEL RECINTO</div>
+                <div class="k-arch-pills">
+                  ${SPACE_ARCHETYPES.map(a => `<button class="k-arch-pill ${archId === a.id ? "active" : ""}" data-space-arch="${a.id}" type="button">${esc(a.label)}</button>`).join("")}
+                </div>
+              </div>
+              <div class="stage-bar">${archId === "stadium" ? "Terreno de juego / Pista central" : (archId === "theater" ? "Escenario · Telón" : "Escenario / Pista")}</div>
+              ${archMeta.numbered ? map.zones.map(z => `
                 <div class="seat-zone">
-                  <div class="row-between small"><strong>${esc(z.name)}</strong><span class="mono">${eur(z.price)}</span></div>
-                  <div class="seat-grid" style="grid-template-columns:repeat(${z.cols}, minmax(0,1fr))">
-                    ${map.seats.filter(s => s.zoneId === z.id).map(s => `<button class="seat-btn ${s.status !== "available" ? s.status : ""}" data-edit-seat="${s.id}" type="button">${s.row}${s.num}</button>`).join("")}
+                  <div class="row-between small">
+                    <div class="row" style="gap:8px">
+                      <strong>${esc(z.name)}</strong>
+                      ${archId === "stadium" ? `<span class="tag tag-sky">${esc(z.gate || "Puerta 14")} · ${esc(z.boca || "Boca 204")}</span>` : ""}
+                    </div>
+                    <span class="mono">${eur(z.price)}</span>
+                  </div>
+                  <div class="seat-grid" style="grid-template-columns:repeat(${z.cols || 6}, minmax(0,1fr))">
+                    ${map.seats.filter(s => s.zoneId === z.id).map(s => {
+                      const accessTip = archId === "stadium"
+                        ? `${z.name} · ${z.gate || "Puerta 14"} · ${z.boca || "Boca 204"} · Fila ${s.row} · Asiento ${s.num}`
+                        : `${z.name} · Fila ${s.row} · Butaca ${s.num}`;
+                      return `<button class="seat-btn ${s.status !== "available" ? s.status : ""}" data-edit-seat="${s.id}" title="${esc(accessTip)}" type="button">${s.row}${s.num}</button>`;
+                    }).join("")}
                   </div>
                 </div>
-              `).join("") : `<div class="list-clean">${map.zones.map((z, zi) => `<div class="list-row"><div><strong>${esc(z.name)}</strong><div class="xs muted">${z.capacity} plazas</div></div><div class="row" style="gap:8px"><span class="mono small">${eur(z.price)}</span><button class="btn btn-ghost btn-sm" data-zprice="${zi}" type="button">+2 €</button></div></div>`).join("")}</div>`}
+              `).join("") : `<div class="list-clean">${map.zones.map((z, zi) => `<div class="list-row"><div><strong>${esc(z.name)}</strong><div class="xs muted">${z.capacity} plazas · ${archId === "ga" ? "Tramo de admisión general" : "Zona con aforo propio"}</div></div><div class="row" style="gap:8px"><span class="mono small">${eur(z.price)}</span><button class="btn btn-ghost btn-sm" data-zprice="${zi}" type="button">+2 €</button></div></div>`).join("")}</div>`}
             </div>
             <form class="surface stack" id="addZoneForm">
-              <h3>Añadir zona al plano</h3>
-              <p class="xs muted">Los planos se guardan por recinto y se reutilizan en futuros eventos.</p>
-              <div class="field"><label for="znName">Nombre de la zona</label><input class="input" id="znName" required placeholder="Ej. Palco VIP / Grada Norte"/></div>
-              <div class="grid-2">
-                <div class="field"><label for="znCap">Plazas</label><input class="input mono" id="znCap" type="number" min="10" value="120"/></div>
+              <h3>${archId === "stadium" ? "Generar grada / sector" : (archId === "theater" ? "Generar sector numerado" : (archId === "ga" ? "Añadir tramo de pista" : "Añadir zona al plano"))}</h3>
+              <p class="xs muted">Se adapta automáticamente a <strong>${esc(archMeta.label)}</strong> y se reutiliza en todos los eventos del recinto.</p>
+              <div class="field"><label for="znName">${archId === "stadium" ? "Grada / Sector" : (archId === "theater" ? "Sector (Platea / Anfiteatro)" : (archId === "ga" ? "Nombre del tramo" : "Nombre de la zona"))}</label><input class="input" id="znName" required placeholder="${archId === "stadium" ? "Ej. Gol Norte / Tribuna" : (archId === "theater" ? "Ej. Platea Central" : (archId === "ga" ? "Ej. Early Bird / General" : "Ej. Palco VIP / Galería"))}"/></div>
+              ${archId === "stadium" ? `
+                <div class="grid-2">
+                  <div class="field"><label for="znGate">Puerta</label><input class="input mono" id="znGate" required value="Puerta 14"/></div>
+                  <div class="field"><label for="znBoca">Boca</label><input class="input mono" id="znBoca" required value="Boca 204"/></div>
+                </div>
+              ` : ""}
+              ${archMeta.numbered ? `
+                <div class="grid-2">
+                  <div class="field"><label for="znRows">Filas</label><input class="input mono" id="znRows" type="number" min="1" max="8" value="2"/></div>
+                  <div class="field"><label for="znCols">Butacas</label><input class="input mono" id="znCols" type="number" min="4" max="10" value="6"/></div>
+                </div>
                 <div class="field"><label for="znPr">Precio base (€)</label><input class="input mono" id="znPr" type="number" min="1" value="35"/></div>
-              </div>
-              <button class="btn btn-primary" type="submit">Guardar zona en recinto</button>
+              ` : `
+                <div class="grid-2">
+                  <div class="field"><label for="znCap">Plazas</label><input class="input mono" id="znCap" type="number" min="10" value="120"/></div>
+                  <div class="field"><label for="znPr">Precio base (€)</label><input class="input mono" id="znPr" type="number" min="1" value="24"/></div>
+                </div>
+              `}
+              <button class="btn btn-primary" type="submit">Guardar en el plano</button>
             </form>
           </div>
         ` : `
@@ -4559,29 +4640,49 @@
               ${evs.map(ev => `<div class="list-row"><div><strong>${esc(ev.title)}</strong><div class="xs muted mono">${esc(ev.date)} ${esc(ev.time || "")} · ${ev.standard === "ERC-721" ? "Asiento numerado" : "Admisión general / zonas"}</div></div><div class="row">${statusTag(ev.status)}${ev.status === "on_sale" ? `<button class="btn btn-sm" data-postpone-ev="${ev.id}" type="button">Aplazar</button><button class="btn btn-danger btn-sm" data-cancel-ev="${ev.id}" type="button">Cancelar</button>` : ""}</div></div>`).join("")}
             </div>
             <form class="surface stack" id="newEvForm">
-              <h3>Asistente: nuevo evento</h3>
+              <div>
+                <h3>Publicar evento en 30 segundos</h3>
+                <p class="xs muted" style="margin-top:2px">Elige espacio y modo preconfigurado; el resto se ajusta solo.</p>
+              </div>
               <div class="field"><label for="neT">Título del evento</label><input class="input" id="neT" required placeholder="Ej. Concierto Fin de Gira"/></div>
               <div class="grid-2">
                 <div class="field"><label for="neCat">Categoría</label><select class="select" id="neCat"><option value="Música">Música</option><option value="Deporte">Deporte</option><option value="Cultura">Cultura</option><option value="Otros">Otros</option></select></div>
-                <div class="field"><label for="neVenue">Recinto</label><select class="select" id="neVenue">${org.venues.map(v => `<option value="${v.id}">${esc(v.name)}</option>`).join("")}</select></div>
+                <div class="field"><label for="neVenue">Recinto (hereda plano)</label><select class="select" id="neVenue">${org.venues.map(v => {
+                  const a = SPACE_ARCHETYPES.find(x => x.id === getMapArchetype(state.seatMaps[v.mapId]));
+                  return `<option value="${v.id}">${esc(v.name)} (${esc(a ? a.label : "Zonas")})</option>`;
+                }).join("")}</select></div>
               </div>
-              <div class="grid-2">
+              <div class="grid-3">
                 <div class="field"><label for="neD">Fecha</label><input class="input mono" id="neD" type="date" value="2027-02-20"/></div>
                 <div class="field"><label for="neTime">Hora</label><input class="input mono" id="neTime" type="time" value="21:00"/></div>
-              </div>
-              <div class="grid-2">
-                <div class="field"><label for="neTtName">Tipo de entrada</label><input class="input" id="neTtName" value="Pista General"/></div>
                 <div class="field"><label for="neP">Precio (€)</label><input class="input mono" id="neP" type="number" min="0" value="24"/></div>
               </div>
-              <div class="grid-2">
-                <div class="field"><label for="neQuota">Cupo total</label><input class="input mono" id="neQuota" type="number" min="10" value="400"/></div>
-                <div class="field"><label for="neLim">Límite / persona</label><input class="input mono" id="neLim" type="number" min="1" max="10" value="6"/></div>
+              <div class="stack-sm">
+                <label class="xs mono muted">MODO PRECONFIGURADO (ZERO-CONFIG)</label>
+                <div class="k-preset-grid">
+                  ${Object.values(EVENT_PRESETS).map(pr => `
+                    <button class="k-preset-btn ${ui.newEvPreset === pr.id ? "active" : ""}" data-ev-preset="${pr.id}" type="button">
+                      <span class="k-preset-title">${esc(pr.title)}</span>
+                      <span class="k-preset-desc">${esc(pr.desc)}</span>
+                    </button>
+                  `).join("")}
+                </div>
               </div>
-              <div class="grid-2">
-                <div class="field"><label for="neVis">Visibilidad</label><select class="select" id="neVis"><option value="public">Pública</option><option value="presale">Preventa Fan+</option><option value="hidden">Oculta con enlace</option></select></div>
-                <div class="field"><label for="neArt">Artista vinculado</label><select class="select" id="neArt"><option value="">Sin artista</option>${state.artists.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select></div>
-              </div>
-              <label class="row small" style="gap:8px"><input type="checkbox" id="neNom"/> Entrada nominal (requiere DNI verificado)</label>
+              <details class="k-adv-box">
+                <summary>Personalizar reglas avanzadas (opcional)</summary>
+                <div class="k-adv-body">
+                  <div class="grid-2">
+                    <div class="field"><label for="neTtName">Tipo de entrada</label><input class="input" id="neTtName" value="General"/></div>
+                    <div class="field"><label for="neQuota">Cupo total</label><input class="input mono" id="neQuota" type="number" min="10" value="400"/></div>
+                  </div>
+                  <div class="grid-2">
+                    <div class="field"><label for="neLim">Límite / persona</label><input class="input mono" id="neLim" type="number" min="1" max="10" value="${activePreset.maxPerUser}"/></div>
+                    <div class="field"><label for="neVis">Visibilidad</label><select class="select" id="neVis"><option value="public" ${activePreset.visibility === "public" ? "selected" : ""}>Pública</option><option value="presale" ${activePreset.visibility === "presale" ? "selected" : ""}>Preventa Fan+</option><option value="hidden" ${activePreset.visibility === "hidden" ? "selected" : ""}>Oculta con enlace</option></select></div>
+                  </div>
+                  <div class="field"><label for="neArt">Artista vinculado</label><select class="select" id="neArt"><option value="">Sin artista</option>${state.artists.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select></div>
+                  <label class="row small" style="gap:8px"><input type="checkbox" id="neNom" ${activePreset.nominal ? "checked" : ""}/> Entrada nominal (requiere DNI verificado)</label>
+                </div>
+              </details>
               <button class="btn btn-primary" type="submit">Publicar evento</button>
             </form>
           </div>
@@ -4598,19 +4699,35 @@
       body = `
         <div class="page-head"><h1>Reventa, subastas y abonos</h1></div>
         <div class="split-main">
-          <div class="surface stack-sm">
-            <h3>Reglas anti-especulación por defecto</h3>
-            <div class="list-clean">
-              <label class="list-row"><span>Reventa oficial activa ${tipHtml("Reventa controlada", "Permite a tus fans revender dentro de KROWD respetando tus límites de precio y royalties automáticos.", "left")}</span><input type="checkbox" data-pol="resaleEnabled" ${p.resaleEnabled ? "checked" : ""}/></label>
-              <label class="list-row"><span>Regalo a contactos ${tipHtml("Transferencia sin coste", "Autoriza ceder una entrada gratis a un amigo verificado sin pasar por el mercado secundario.", "left")}</span><input type="checkbox" data-pol="giftEnabled" ${p.giftEnabled ? "checked" : ""}/></label>
-              <label class="list-row"><span>Comisión abusiva por tramos ${tipHtml("Freno anti-especulación", "Si alguien intenta revender por encima del precio nominal, la comisión escala de forma punitiva.", "left")}</span><input type="checkbox" data-pol="tieredPenalty" ${p.tieredPenalty ? "checked" : ""}/></label>
-              <label class="list-row"><span>Devolución voluntaria al organizer ${tipHtml("Retorno a taquilla", "Permite al comprador devolver la entrada al organizador (85 %) para recolocarla.", "left")}</span><input type="checkbox" data-pol="returnToOrgEnabled" ${p.returnToOrgEnabled ? "checked" : ""}/></label>
-              <label class="list-row"><span>Lista de espera exclusiva (Fan+)</span><input type="checkbox" data-pol="exclusiveListEnabled" ${p.exclusiveListEnabled ? "checked" : ""}/></label>
+          <div class="surface stack">
+            <div>
+              <h3>Reglas anti-especulación por defecto</h3>
+              <p class="xs muted" style="margin-top:2px">Aplica un modo en un clic o despliega los ajustes avanzados.</p>
             </div>
-            <div class="grid-2" style="padding-top:8px">
-              <div class="field"><label for="polMaxPct">Tope máximo de reventa</label><select class="select" id="polMaxPct"><option value="100" ${(p.maxResalePct || 100) === 100 ? "selected" : ""}>100 % (precio nominal)</option><option value="110" ${p.maxResalePct === 110 ? "selected" : ""}>110 % (+10 %)</option><option value="120" ${p.maxResalePct === 120 ? "selected" : ""}>120 % (+20 %)</option></select></div>
-              <div class="field"><label for="polLockH">Bloqueo antes del evento</label><select class="select" id="polLockH"><option value="12" ${p.lockHoursBefore === 12 ? "selected" : ""}>12 horas antes</option><option value="24" ${(p.lockHoursBefore || 24) === 24 ? "selected" : ""}>24 horas antes</option><option value="48" ${p.lockHoursBefore === 48 ? "selected" : ""}>48 horas antes</option></select></div>
+            <div class="k-preset-grid">
+              ${Object.values(EVENT_PRESETS).map(pr => `
+                <button class="k-preset-btn ${p.resaleEnabled === pr.policy.resaleEnabled && p.exclusiveListEnabled === pr.policy.exclusiveListEnabled ? "active" : ""}" data-pol-preset="${pr.id}" type="button">
+                  <span class="k-preset-title">${esc(pr.title)}</span>
+                  <span class="k-preset-desc">${esc(pr.desc)}</span>
+                </button>
+              `).join("")}
             </div>
+            <details class="k-adv-box">
+              <summary>Personalizar reglas al detalle</summary>
+              <div class="k-adv-body">
+                <div class="list-clean">
+                  <label class="list-row"><span>Reventa oficial activa ${tipHtml("Reventa controlada", "Permite a tus fans revender dentro de KROWD respetando tus límites de precio y royalties automáticos.", "left")}</span><input type="checkbox" data-pol="resaleEnabled" ${p.resaleEnabled ? "checked" : ""}/></label>
+                  <label class="list-row"><span>Regalo a contactos ${tipHtml("Transferencia sin coste", "Autoriza ceder una entrada gratis a un amigo verificado sin pasar por el mercado secundario.", "left")}</span><input type="checkbox" data-pol="giftEnabled" ${p.giftEnabled ? "checked" : ""}/></label>
+                  <label class="list-row"><span>Comisión abusiva por tramos ${tipHtml("Freno anti-especulación", "Si alguien intenta revender por encima del precio nominal, la comisión escala de forma punitiva.", "left")}</span><input type="checkbox" data-pol="tieredPenalty" ${p.tieredPenalty ? "checked" : ""}/></label>
+                  <label class="list-row"><span>Devolución voluntaria al organizer ${tipHtml("Retorno a taquilla", "Permite al comprador devolver la entrada al organizador (85 %) para recolocarla.", "left")}</span><input type="checkbox" data-pol="returnToOrgEnabled" ${p.returnToOrgEnabled ? "checked" : ""}/></label>
+                  <label class="list-row"><span>Lista de espera exclusiva (Fan+)</span><input type="checkbox" data-pol="exclusiveListEnabled" ${p.exclusiveListEnabled ? "checked" : ""}/></label>
+                </div>
+                <div class="grid-2">
+                  <div class="field"><label for="polMaxPct">Tope máximo de reventa</label><select class="select" id="polMaxPct"><option value="100" ${(p.maxResalePct || 100) === 100 ? "selected" : ""}>100 % (precio nominal)</option><option value="110" ${p.maxResalePct === 110 ? "selected" : ""}>110 % (+10 %)</option><option value="120" ${p.maxResalePct === 120 ? "selected" : ""}>120 % (+20 %)</option></select></div>
+                  <div class="field"><label for="polLockH">Bloqueo antes del evento</label><select class="select" id="polLockH"><option value="12" ${p.lockHoursBefore === 12 ? "selected" : ""}>12 horas antes</option><option value="24" ${(p.lockHoursBefore || 24) === 24 ? "selected" : ""}>24 horas antes</option><option value="48" ${p.lockHoursBefore === 48 ? "selected" : ""}>48 horas antes</option></select></div>
+                </div>
+              </div>
+            </details>
           </div>
           <div class="surface stack">
             <h3>Simulador de reventa</h3>
@@ -4630,7 +4747,7 @@
           <div class="surface stack-sm">
             <h3>Subastas activas (${orgAucs.length})</h3>
             <div class="list-clean">
-              ${orgAucs.map(a => `<div class="list-row"><div><strong>${esc(a.title)}</strong><div class="xs muted">${esc(a.format)} · ${esc(a.currency)} · ${a.bids.length} pujas</div></div><span class="mono small">${a.currency === "EUR" ? eur(a.currentBid ?? a.startPrice) : `${a.currentBid ?? a.startPrice} $KWD`}</span></div>`).join("") || `<p class="xs muted">Aún no has creado subastas.</p>`}
+              ${orgAucs.map(a => `<div class="list-row"><div><strong>${esc(a.title)}</strong><div class="xs muted">${esc(a.format)} · ${esc(a.currency)} · ${a.bids.length} pujas</div></div><span class="mono small">${a.currency === "EUR" ? eur(a.currentBid ?? a.startPrice) : `${a.currentBid ?? a.startPrice} Krowdies`}</span></div>`).join("") || `<p class="xs muted">Aún no has creado subastas.</p>`}
             </div>
           </div>
           <form class="surface stack" id="newAucForm">
@@ -4638,7 +4755,7 @@
             <div class="field"><label for="naTitle">Artículo o experiencia</label><input class="input" id="naTitle" required placeholder="Ej. Acceso backstage + 2 entradas VIP"/></div>
             <div class="grid-2">
               <div class="field"><label for="naFmt">Formato</label><select class="select" id="naFmt"><option value="english">Inglesa (ascendente)</option><option value="dutch">Holandesa (descendente)</option><option value="sealed">Sellada (puja oculta)</option></select></div>
-              <div class="field"><label for="naCur">Moneda</label><select class="select" id="naCur"><option value="EUR">Euros (€)</option><option value="KWD">Puntos $KWD</option></select></div>
+              <div class="field"><label for="naCur">Moneda</label><select class="select" id="naCur"><option value="EUR">Euros (€)</option><option value="KWD">Krowdies</option></select></div>
             </div>
             <div class="field"><label for="naPrice">Precio inicial</label><input class="input mono" id="naPrice" type="number" min="1" value="90"/></div>
             <button class="btn btn-primary" type="submit">Publicar subasta</button>
@@ -4677,18 +4794,18 @@
           <div class="surface stack-sm">
             <h3>Catálogo activo de ${esc(org.name)} (${orgRews.length})</h3>
             <div class="list-clean">
-              ${orgRews.map(r => `<div class="list-row"><div><strong>${esc(r.title)}</strong><div class="xs muted">${esc(r.kind || "Recompensa")} · Nivel ${esc(r.minTier)}+ · Quedan ${r.stock}</div></div><span class="mono small">${r.costKwd} $KWD</span></div>`).join("") || `<p class="xs muted">Publica tu primera recompensa para premiar la recurrencia.</p>`}
+              ${orgRews.map(r => `<div class="list-row"><div><strong>${esc(r.title)}</strong><div class="xs muted">${esc(r.kind || "Recompensa")} · Nivel ${esc(r.minTier)}+ · Quedan ${r.stock}</div></div><span class="mono small">${r.costKwd} Krowdies</span></div>`).join("") || `<p class="xs muted">Publica tu primera recompensa para premiar la recurrencia.</p>`}
             </div>
           </div>
           <form class="surface stack" id="orgRewForm">
-            <h3>Publicar recompensa ($KWD)</h3>
+            <h3>Publicar recompensa (Krowdies)</h3>
             <div class="field"><label for="orTitle">Título</label><input class="input" id="orTitle" required placeholder="Ej. Acceso rápido sin cola para 2"/></div>
             <div class="grid-2">
               <div class="field"><label for="orKind">Tipo</label><select class="select" id="orKind"><option value="Acceso exclusivo">Acceso exclusivo</option><option value="Descuento">Descuento</option><option value="Objeto físico">Objeto físico</option><option value="Experiencia">Experiencia</option><option value="Coleccionable">Coleccionable</option></select></div>
               <div class="field"><label for="orTier">Nivel mínimo</label><select class="select" id="orTier"><option value="Explorer">Explorer+</option><option value="Fan">Fan+</option><option value="Elite">Elite+</option><option value="Insider">Insider</option></select></div>
             </div>
             <div class="grid-2">
-              <div class="field"><label for="orCost">Coste ($KWD)</label><input class="input mono" id="orCost" type="number" min="10" value="150"/></div>
+              <div class="field"><label for="orCost">Coste (Krowdies)</label><input class="input mono" id="orCost" type="number" min="10" value="150"/></div>
               <div class="field"><label for="orStock">Unidades</label><input class="input mono" id="orStock" type="number" min="1" value="30"/></div>
             </div>
             <button class="btn btn-primary" type="submit">Publicar en catálogo</button>
@@ -4850,7 +4967,7 @@
       { id: "art-splits", label: "Eventos y reparto" },
       { id: "art-analytics", label: "Analítica e ingresos" },
       { id: "art-feed", label: "Comunidad" },
-      { id: "art-comm", label: "Premios ($KWD)" },
+      { id: "art-comm", label: "Premios (Krowdies)" },
       { id: "art-profile", label: "Perfil y encuestas" }
     ];
     let body = "";
@@ -5059,10 +5176,10 @@
       `;
     } else {
       body = `
-        <div class="page-head"><h1>Publicar recompensa ($KWD)</h1></div>
+        <div class="page-head"><h1>Publicar recompensa (Krowdies)</h1></div>
         <form class="surface stack" id="artRewF" style="max-width:480px">
           <div class="field"><label for="arT">Recompensa</label><input class="input" id="arT" required placeholder="Prueba de sonido para 2"/></div>
-          <div class="grid-2"><div class="field"><label for="arC">Coste $KWD</label><input class="input mono" id="arC" type="number" value="250"/></div><div class="field"><label for="arS">Stock</label><input class="input mono" id="arS" type="number" value="10"/></div></div>
+          <div class="grid-2"><div class="field"><label for="arC">Coste (Krowdies)</label><input class="input mono" id="arC" type="number" value="250"/></div><div class="field"><label for="arS">Stock</label><input class="input mono" id="arS" type="number" value="10"/></div></div>
           <button class="btn btn-primary" type="submit">Publicar</button>
         </form>
       `;
@@ -5261,7 +5378,7 @@
               </div>
               <div class="an-mini-kpis">
                 ${fl.mini1 !== false ? `<div class="an-mini-kpi"><span class="xs muted">Reventa interna</span><span class="an-mini-kpi-val">96%</span><span class="xs muted">Prima media 1,00×</span></div>` : ""}
-                ${fl.mini2 !== false ? `<div class="an-mini-kpi"><span class="xs muted">Canje $KWD</span><span class="an-mini-kpi-val">41%</span><span class="xs muted">Salud economía</span></div>` : ""}
+                ${fl.mini2 !== false ? `<div class="an-mini-kpi"><span class="xs muted">Canje Krowdies</span><span class="an-mini-kpi-val">41%</span><span class="xs muted">Salud economía</span></div>` : ""}
                 ${fl.mini3 !== false ? `<div class="an-mini-kpi"><span class="xs muted">Gas / entrada</span><span class="an-mini-kpi-val">0,018 €</span><span class="xs muted">Objetivo &lt; 0,05 €</span></div>` : ""}
               </div>
             </div>
@@ -5441,15 +5558,15 @@
             <button class="btn btn-primary btn-sm" type="submit" style="width:fit-content">Guardar parámetros globales</button>
           </form>
           <div class="surface stack-sm">
-            <h3>Presupuesto mensual de puntos $KWD</h3>
-            <p class="xs muted">Asigna cupos de emisión mensual de puntos $KWD según la relevancia y actividad de cada recinto.</p>
+            <h3>Presupuesto mensual de Krowdies</h3>
+            <p class="xs muted">Asigna cupos de emisión mensual de Krowdies según la relevancia y actividad de cada recinto.</p>
             <div class="list-clean">
               ${state.organizers.map(o => `
                 <div class="list-row small">
                   <div><strong>${esc(o.name)}</strong><div class="xs muted">Nivel ${esc(o.badge)} · ${o.followers.toLocaleString("es-ES")} seguidores</div></div>
                   <div class="row" style="gap:6px">
                     <input class="input mono" type="number" step="500" style="width:110px;height:34px" data-org-kwd-budget="${o.id}" value="${o.kwdBudget ?? 15000}"/>
-                    <span class="xs mono muted">$KWD</span>
+                    <span class="xs mono muted">Krowdies</span>
                   </div>
                 </div>
               `).join("")}
@@ -6508,7 +6625,7 @@
             if (subSeat) { subSeat.status = "ceded"; subSeat.price = price; }
           }
           getFan().kwdBalance += 120;
-          save(); closeModal(); toast("Plaza cedida con SeatShare (+120 pts $KWD). Ya aparece disponible en el plano."); render();
+          save(); closeModal(); toast("Plaza cedida con SeatShare (+120 Krowdies). Ya aparece disponible en el plano."); render();
         };
       });
     });
@@ -6526,7 +6643,7 @@
             ${a.format === "dutch"
               ? `<div class="surface small" style="padding:12px">Precio actual de cierre inmediato: <strong class="mono">${eur(minVal)}</strong></div>`
               : `<div class="field"><label for="aucVal">${a.format === "sealed" ? `Tu puja secreta (mín. ${minVal} ${a.currency})` : `Tu puja (mín. ${minVal} ${a.currency})`}</label><input class="input mono" id="aucVal" type="number" min="${minVal}" value="${minVal}" required/></div>`}
-            ${a.currency === "KWD" ? `<div class="xs muted">Saldo disponible: <strong>${f.kwdBalance} pts $KWD</strong> (se reservan al pujar).</div>` : `<div class="xs muted">Preautorización en tarjeta. El tope de reventa posterior seguirá siendo el precio nominal.</div>`}
+            ${a.currency === "KWD" ? `<div class="xs muted">Saldo disponible: <strong>${f.kwdBalance} Krowdies</strong> (se reservan al pujar).</div>` : `<div class="xs muted">Preautorización en tarjeta. El tope de reventa posterior seguirá siendo el precio nominal.</div>`}
             <button class="btn btn-primary" type="submit">${a.format === "dutch" ? `Comprar ahora por ${eur(minVal)}` : (a.format === "sealed" ? "Enviar puja oculta" : "Confirmar puja")}</button>
           </form>
         `);
@@ -6534,7 +6651,7 @@
         $("aucF").onsubmit = (e) => {
           e.preventDefault();
           const val = a.format === "dutch" ? minVal : Number($("aucVal").value || minVal);
-          if (a.currency === "KWD" && f.kwdBalance < val) { toast("No tienes suficientes puntos $KWD disponibles."); return; }
+          if (a.currency === "KWD" && f.kwdBalance < val) { toast("No tienes suficientes Krowdies disponibles."); return; }
           if (a.currency === "KWD") f.kwdBalance -= val;
           if (a.format === "english") a.currentBid = val;
           if (a.format === "dutch") { a.closed = true; a.endsInLabel = "Adjudicada"; }
@@ -6578,7 +6695,7 @@
                 ${c.posts.map(p => `<div class="surface stack-sm" style="padding:12px"><div class="row-between xs"><strong>${esc(p.author)}</strong><span class="muted">${esc(p.date)}</span></div><p class="small">${esc(p.text)}</p></div>`).join("")}
               </div>
               <form class="row" id="clubPostF"><input class="input" id="clubTxt" placeholder="Escribe en este club..." style="flex:1" required/><button class="btn btn-primary btn-sm" type="submit">Publicar</button></form>
-            ` : `<div class="surface small" style="padding:14px">Este club requiere nivel <strong>${esc(c.minTier)}</strong> o superior. Bloquea puntos $KWD en tu perfil para desbloquear el acceso.</div>`}
+            ` : `<div class="surface small" style="padding:14px">Este club requiere nivel <strong>${esc(c.minTier)}</strong> o superior. Bloquea Krowdies en tu perfil para desbloquear el acceso.</div>`}
           </div>
         `);
         $("closeClubM").onclick = closeModal;
@@ -6604,7 +6721,7 @@
       if (pending) { pending.stage = 3; pending.rewardPts = 150; pending.status = "Asistencia validada (+150 pts)"; }
       else { state.referrals.invited.unshift({ name: "Carla Bosch", stage: 3, rewardPts: 150, status: "Asistencia validada (+150 pts)" }); }
       f.kwdBalance += 70;
-      save(); toast("+70 pts $KWD liberados por asistencia verificada de tu invitado."); render();
+      save(); toast("+70 Krowdies liberados por asistencia verificada de tu invitado."); render();
     };
 
     document.querySelectorAll("[data-kudos]").forEach(b => { b.onclick = () => { const p = state.feedPosts.find(x => x.id === b.dataset.kudos); p.kudosByMe = !p.kudosByMe; p.kudos += p.kudosByMe ? 1 : -1; save(); render(); }; });
@@ -7094,7 +7211,7 @@
         description: `Evento publicado en ${v.name} con política anti-especulación activa.`,
         image: "./assets/venue-apolo.jpg",
         standard: map && map.mode === "seated" ? "ERC-721" : "ERC-1155",
-        policy: { ...o.defaultPolicy },
+        policy: { ...o.defaultPolicy, ...(EVENT_PRESETS[ui.newEvPreset]?.policy || {}) },
         ticketTypes: [{ id: `tt-${Date.now()}`, name: ttName, price, nominal, quota, sold: 0 }]
       });
       save();
@@ -7133,29 +7250,81 @@
         if (z) { z.price = Number(z.price || 0) + 2; save(); toast(`Precio de «${z.name}» actualizado a ${eur(z.price)}.`); render(); }
       };
     });
+    document.querySelectorAll("[data-ev-preset]").forEach(b => {
+      b.onclick = () => { ui.newEvPreset = b.dataset.evPreset; render(); };
+    });
+    document.querySelectorAll("[data-pol-preset]").forEach(b => {
+      b.onclick = () => {
+        const pr = EVENT_PRESETS[b.dataset.polPreset];
+        if (!pr) return;
+        Object.assign(getOrg().defaultPolicy, pr.policy);
+        save();
+        toast(`Modo «${pr.title}» aplicado a las reglas por defecto.`);
+        render();
+      };
+    });
+    document.querySelectorAll("[data-space-arch]").forEach(b => {
+      b.onclick = () => {
+        const o = getOrg();
+        const activeVenue = o.venues.find(v => v.id === ui.orgVenueId) || o.venues[0];
+        const map = state.seatMaps[activeVenue.mapId];
+        if (!map) return;
+        const arch = b.dataset.spaceArch;
+        map.archetype = arch;
+        const numbered = arch === "theater" || arch === "stadium";
+        map.mode = numbered ? "seated" : "ga";
+        if (numbered && (!map.seats || !map.seats.length)) {
+          map.seats = [];
+          map.zones.forEach((z, zi) => {
+            z.cols = z.cols || 6;
+            if (arch === "stadium") { z.gate = z.gate || `Puerta ${12 + zi * 2}`; z.boca = z.boca || `Boca ${202 + zi * 2}`; }
+            const rowL = String.fromCharCode(65 + zi);
+            for (let i = 1; i <= z.cols; i++) {
+              map.seats.push({ id: `${z.id || `z${zi}`}-${rowL}${i}`, zoneId: z.id || `z${zi}`, row: rowL, num: i, status: "available" });
+            }
+          });
+        } else if (arch === "stadium") {
+          map.zones.forEach((z, zi) => { z.gate = z.gate || `Puerta ${12 + zi * 2}`; z.boca = z.boca || `Boca ${202 + zi * 2}`; });
+        }
+        save();
+        const lbl = SPACE_ARCHETYPES.find(x => x.id === arch)?.label || arch;
+        toast(`Espacio adaptado a «${lbl}».`);
+        render();
+      };
+    });
     if ($("addZoneForm")) $("addZoneForm").onsubmit = (e) => {
       e.preventDefault();
       const o = getOrg();
       const activeVenue = o.venues.find(v => v.id === ui.orgVenueId) || o.venues[0];
       const map = state.seatMaps[activeVenue.mapId];
+      const arch = getMapArchetype(map);
+      const numbered = arch === "theater" || arch === "stadium";
       const name = ($("znName").value || "").trim();
-      const cap = Math.max(10, Number($("znCap").value || 100));
       const price = Math.max(1, Number($("znPr").value || 30));
       if (!map || !name) return;
       const zid = `z-${Date.now()}`;
-      if (map.mode === "seated") {
-        const cols = Math.min(8, Math.max(4, Math.round(cap / 20)));
-        map.zones.push({ id: zid, name, cols, price, capacity: cap });
-        const rowLetter = String.fromCharCode(65 + map.zones.length);
-        for (let i = 1; i <= cols; i++) {
-          map.seats.push({ id: `${zid}-${rowLetter}${i}`, zoneId: zid, row: rowLetter, num: i, status: "available" });
+      let addedCap = 0;
+      if (numbered) {
+        const rows = Math.max(1, Math.min(8, Number($("znRows")?.value || 2)));
+        const cols = Math.max(4, Math.min(10, Number($("znCols")?.value || 6)));
+        addedCap = rows * cols;
+        const gate = arch === "stadium" ? (($("znGate")?.value || "Puerta 14").trim()) : null;
+        const boca = arch === "stadium" ? (($("znBoca")?.value || "Boca 204").trim()) : null;
+        map.zones.push({ id: zid, name, cols, price, capacity: addedCap, gate, boca });
+        map.seats = map.seats || [];
+        for (let r = 0; r < rows; r++) {
+          const rowLetter = String.fromCharCode(65 + ((map.zones.length + r) % 26));
+          for (let i = 1; i <= cols; i++) {
+            map.seats.push({ id: `${zid}-${rowLetter}${i}`, zoneId: zid, row: rowLetter, num: i, status: "available" });
+          }
         }
       } else {
-        map.zones.push({ id: zid, name, capacity: cap, price });
+        addedCap = Math.max(10, Number($("znCap")?.value || 100));
+        map.zones.push({ id: zid, name, capacity: addedCap, price });
       }
-      activeVenue.capacity = Number(activeVenue.capacity || 0) + cap;
+      activeVenue.capacity = Number(activeVenue.capacity || 0) + addedCap;
       save();
-      toast(`Zona «${name}» añadida a ${activeVenue.name}.`);
+      toast(`«${name}» (${addedCap} plazas) guardado en ${activeVenue.name}.`);
       render();
     };
     document.querySelectorAll("[data-pol]").forEach(cb => { cb.onchange = () => { getOrg().defaultPolicy[cb.dataset.pol] = cb.checked; save(); render(); }; });
@@ -7429,7 +7598,7 @@
         f.eventsAttended += 1; f.kwdBalance += 100;
         const poapAdded = deliverAttendancePoap(f, ev);
         save();
-        ui.staffLastScan = { ok: true, t: `Acceso Abono / SeatShare OK: ${f.name}`, d: `${mem.seatLabel} · +100 $KWD${poapAdded ? " · Recuerdo entregado" : ""}`, dniCheck: true };
+        ui.staffLastScan = { ok: true, t: `Acceso Abono / SeatShare OK: ${f.name}`, d: `${mem.seatLabel} · +100 Krowdies${poapAdded ? " · Recuerdo entregado" : ""}`, dniCheck: true };
         render(); return;
       }
       // Check regular ticket
@@ -7454,7 +7623,7 @@
           f.eventsAttended += 1; f.kwdBalance += 100;
           const poapAdded = deliverAttendancePoap(f, ev);
           save();
-          ui.staffLastScan = { ok: true, t: `Acceso OK: ${f.name}`, d: `${t.seatLabel} · +100 $KWD${poapAdded ? " · Recuerdo entregado" : ""}`, dniCheck: needDni };
+          ui.staffLastScan = { ok: true, t: `Acceso OK: ${f.name}`, d: `${t.seatLabel} · +100 Krowdies${poapAdded ? " · Recuerdo entregado" : ""}`, dniCheck: needDni };
         }
       }
       render();
@@ -7579,8 +7748,8 @@
         const o = getOrg(inp.dataset.orgKwdBudget);
         if (!o) return;
         o.kwdBudget = Math.max(0, Number(inp.value || 0));
-        logAdminAction("Presupuesto $KWD ajustado", `${o.name}: ${o.kwdBudget.toLocaleString("es-ES")} $KWD/mes.`);
-        save(); toast(`Presupuesto $KWD de ${o.name} actualizado.`);
+        logAdminAction("Presupuesto Krowdies ajustado", `${o.name}: ${o.kwdBudget.toLocaleString("es-ES")} Krowdies/mes.`);
+        save(); toast(`Presupuesto Krowdies de ${o.name} actualizado.`);
       };
     });
     document.querySelectorAll("[data-resd]").forEach(b => {
