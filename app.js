@@ -119,7 +119,7 @@
     standard: {
       id: "standard",
       title: "Estándar",
-      desc: "Reventa tope 100 % · Regalo OK · Bloqueo 24 h",
+      desc: "Tope 100 % · Regalo OK · Bloqueo 24\u00A0h",
       maxPerUser: 6,
       visibility: "public",
       nominal: false,
@@ -227,6 +227,31 @@
   const getArtist = (id = state.activeArtistId) => state.artists.find(a => a.id === id) || state.artists[0];
   const getEvent = (id) => state.events.find(e => e.id === id);
   const getPlan = (id) => state.platformConfig.plans.find(p => p.id === id) || state.platformConfig.plans[0];
+  const isEventPubliclyListed = (ev) => Boolean(ev && ev.status !== "draft" && ev.visibility !== "hidden");
+
+  function checkTransactionAllowed(ev) {
+    if (state.platformConfig && state.platformConfig.contractsPaused) {
+      toast("Operaciones pausadas temporalmente por seguridad de la plataforma.");
+      return false;
+    }
+    const f = getFan();
+    if (f && f.globalBanned) {
+      toast("Tu cuenta está restringida por seguridad. Contacta con soporte.");
+      return false;
+    }
+    if (ev) {
+      if (ev.status === "suspended" || ev.status === "cancelled") {
+        toast("Este evento no permite compras ni reventa en este momento.");
+        return false;
+      }
+      const org = getOrg(ev.orgId);
+      if (org && Array.isArray(org.blacklist) && f && org.blacklist.some(b => String(b).toLowerCase() === String(f.email || "").toLowerCase())) {
+        toast(`Tu cuenta tiene restringida la compra en ${org.name}.`);
+        return false;
+      }
+    }
+    return true;
+  }
 
   function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
 
@@ -554,7 +579,7 @@
   }
 
   function statusTag(status) {
-    const m = { on_sale: ["A la venta", "tag-ok"], sold_out: ["Agotado", "tag-warn"], draft: ["Borrador", ""], live: ["Hoy", "tag-accent"], finished: ["Finalizado", ""], cancelled: ["Cancelado", "tag-danger"], postponed: ["Aplazado", "tag-warn"] };
+    const m = { on_sale: ["A la venta", "tag-ok"], sold_out: ["Agotado", "tag-warn"], draft: ["Borrador", ""], live: ["Hoy", "tag-accent"], finished: ["Finalizado", ""], cancelled: ["Cancelado", "tag-danger"], postponed: ["Aplazado", "tag-warn"], suspended: ["Suspendido", "tag-danger"] };
     const [lbl, cls] = m[status] || [status, ""];
     return `<span class="tag ${cls}">${esc(lbl)}</span>`;
   }
@@ -1415,7 +1440,7 @@
 
     if (ui.pubPage === "events") {
       const cats = ["Todos", "Música", "Deporte", "Cultura"];
-      const list = state.events.filter(e => e.status !== "draft" && (ui.category === "Todos" || e.category === ui.category) && (!ui.search || e.title.toLowerCase().includes(ui.search.toLowerCase())));
+      const list = state.events.filter(e => isEventPubliclyListed(e) && (ui.category === "Todos" || e.category === ui.category) && (!ui.search || e.title.toLowerCase().includes(ui.search.toLowerCase())));
       return renderPublicShell(`
         <div style="padding-top:40px">
           <div class="page-head">
@@ -2299,7 +2324,7 @@
     }
 
     const cats = ["Todos", "Música", "Deporte", "Cultura"];
-    const list = state.events.filter(e => e.status !== "draft" && (ui.category === "Todos" || e.category === ui.category) && (!ui.search || e.title.toLowerCase().includes(ui.search.toLowerCase())));
+    const list = state.events.filter(e => isEventPubliclyListed(e) && (ui.category === "Todos" || e.category === ui.category) && (!ui.search || e.title.toLowerCase().includes(ui.search.toLowerCase())));
     return `
       <div class="page-head">
         <h1>Eventos</h1>
@@ -3364,6 +3389,8 @@
   function openNewPostModal() {
     const role = state.sessionRole || "fan";
     const f = getFan(), org = getOrg(), art = getArtist();
+    if (role === "staff") { toast("El perfil de puerta no puede publicar en la comunidad."); return; }
+    if (role === "fan" && f && f.globalBanned) { toast("Tu cuenta está restringida y no puede publicar."); return; }
     const presets = [
       { id: "none", label: "Sin foto", src: "" },
       { id: "p1", label: "Concierto", src: "./assets/crowd-community.jpg" },
@@ -4328,8 +4355,8 @@
     const sel = `
       <div class="ws-identity-card">
         <img class="avatar avatar-sm" src="${orgImage(org)}" alt="${esc(org.name)}"/>
-        <div style="min-width:0">
-          <div class="small name-with-badge" style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(org.name)} ${tierBadgeHtml(org.badge, { size: "sm" })}</div>
+        <div class="ws-id-body">
+          <div class="small name-with-badge" style="font-weight:700"><span class="ws-id-name">${esc(org.name)}</span>${tierBadgeHtml(org.badge, { size: "sm" })}</div>
           <div class="xs muted">Plan ${esc(getPlan(org.plan).name)}</div>
         </div>
       </div>
@@ -4338,8 +4365,8 @@
       { id: "org-overview", label: "Resumen" },
       { id: "org-analytics", label: "Analítica y finanzas" },
       { id: "org-events", label: "Eventos y plano" },
-      { id: "org-rules", label: "Reventa, subastas y abonos" },
-      { id: "org-rewards", label: "Recompensas y recuerdos" },
+      { id: "org-rules", label: "Reventa y abonos" },
+      { id: "org-rewards", label: "Recompensas" },
       { id: "org-comm", label: "Comunidad" },
       { id: "org-crm", label: "CRM y seguridad" },
       { id: "org-team", label: "Equipo y artistas" },
@@ -4783,7 +4810,7 @@
                 <div class="field"><label for="neP">Precio (€)</label><input class="input mono" id="neP" type="number" min="0" value="24"/></div>
               </div>
               <div class="stack-sm">
-                <label class="xs mono muted">MODO PRECONFIGURADO (ZERO-CONFIG)</label>
+                <label class="xs muted" style="font-weight:600">Modo de venta</label>
                 <div class="k-preset-grid">
                   ${Object.values(EVENT_PRESETS).map(pr => `
                     <button class="k-preset-btn ${ui.newEvPreset === pr.id ? "active" : ""}" data-ev-preset="${pr.id}" type="button">
@@ -5086,8 +5113,8 @@
           ]
         }
       };
-      const tixPct = (((tixM - 200) / (25000 - 200)) * 100).toFixed(1);
-      const pxPct = (((px - 10) / (80 - 10)) * 100).toFixed(1);
+      const tixPct = Math.min(100, Math.max(0, ((tixM - 200) / (150000 - 200)) * 100)).toFixed(1);
+      const pxPct = Math.min(100, Math.max(0, ((px - 10) / (300 - 10)) * 100)).toFixed(1);
       body = `
         <div class="page-head">
           <div>
@@ -5111,11 +5138,11 @@
           <div class="xs muted">Comisión activa: <strong class="mono">${curPl.feePct} % + ${eur(curPl.feeFixedEur)}</strong> / entrada</div>
         </div>
 
-        <section class="plan-sim-card" style="margin-bottom:24px" aria-label="Simulador económico en tiempo real">
+        <section class="plan-sim-card" style="margin-bottom:24px" aria-label="Simulador de costes y ahorro">
           <div class="row-between" style="flex-wrap:wrap;gap:10px">
             <div>
-              <h3>Simulador económico en tiempo real (IRT)</h3>
-              <p class="xs muted" style="margin-top:2px">Mueve el volumen y el precio medio para ver qué plan te sale más rentable.</p>
+              <h3>Simulador de costes y ahorro</h3>
+              <p class="xs muted" style="margin-top:2px">Ajusta tu volumen mensual y precio medio (hasta 150.000 entradas y 300 €) o escribe la cifra exacta.</p>
             </div>
             <div class="seg-tabs" role="tablist" aria-label="Periodo de simulación">
               <button class="seg-btn ${ui.orgPlanSimPeriod === "monthly" ? "active" : ""}" data-sim-period="monthly" type="button">Mensual</button>
@@ -5126,12 +5153,24 @@
 
           <div class="grid-2">
             <div class="stack-sm">
-              <div class="row-between small"><span>Volumen estimado / mes</span><strong class="mono" id="psimTixVal">${tixM.toLocaleString("es-ES")} entradas</strong></div>
-              <input class="k-slider" id="orgPlanSimTix" type="range" min="200" max="25000" step="200" value="${tixM}" style="--pct:${tixPct}%"/>
+              <div class="row-between small">
+                <span>Volumen estimado / mes</span>
+                <label class="plan-sim-num-wrap">
+                  <input class="plan-sim-num" id="orgPlanSimTixNum" type="number" min="200" max="500000" step="100" value="${tixM}" aria-label="Entradas al mes"/>
+                  <span class="xs muted">entradas</span>
+                </label>
+              </div>
+              <input class="k-slider" id="orgPlanSimTix" type="range" min="200" max="150000" step="500" value="${Math.min(150000, tixM)}" style="--pct:${tixPct}%"/>
             </div>
             <div class="stack-sm">
-              <div class="row-between small"><span>Precio medio de entrada</span><strong class="mono" id="psimPxVal">${px} €</strong></div>
-              <input class="k-slider" id="orgPlanSimPx" type="range" min="10" max="80" step="2" value="${px}" style="--pct:${pxPct}%"/>
+              <div class="row-between small">
+                <span>Precio medio de entrada</span>
+                <label class="plan-sim-num-wrap">
+                  <input class="plan-sim-num" id="orgPlanSimPxNum" type="number" min="5" max="1000" step="1" value="${px}" aria-label="Precio medio en euros"/>
+                  <span class="xs muted">€</span>
+                </label>
+              </div>
+              <input class="k-slider" id="orgPlanSimPx" type="range" min="10" max="300" step="2" value="${Math.min(300, px)}" style="--pct:${pxPct}%"/>
             </div>
           </div>
 
@@ -5227,8 +5266,8 @@
         ${art.id === "art-1"
           ? `<img class="avatar avatar-sm" src="./assets/event-music-1.jpg" alt="${esc(art.name)}"/>`
           : `<span class="avatar avatar-sm avatar-initials" style="background:#CBB8FF;color:#17151F">${esc(art.name.split(" ").slice(0, 2).map(w => w[0]).join("").toUpperCase())}</span>`}
-        <div style="min-width:0">
-          <div class="small name-with-badge" style="font-weight:700">${esc(art.name)} ${tierBadgeHtml(art.badge || "Gold", { size: "sm" })}</div>
+        <div class="ws-id-body">
+          <div class="small name-with-badge" style="font-weight:700"><span class="ws-id-name">${esc(art.name)}</span>${tierBadgeHtml(art.badge || "Gold", { size: "sm" })}</div>
           <div class="xs muted">${esc(art.genre)}</div>
         </div>
       </div>
@@ -6689,7 +6728,9 @@
     document.querySelectorAll("[data-seat]").forEach(b => { b.onclick = () => { ui.seatId = ui.seatId === b.dataset.seat ? null : b.dataset.seat; render(); }; });
 
     if ($("buyBtn")) $("buyBtn").onclick = () => {
-      const ev = getEvent(ui.eventId), tt = ev.ticketTypes.find(t => t.id === ui.ticketTypeId) || ev.ticketTypes[0];
+      const ev = getEvent(ui.eventId);
+      if (!checkTransactionAllowed(ev)) return;
+      const tt = ev.ticketTypes.find(t => t.id === ui.ticketTypeId) || ev.ticketTypes[0];
       const map = state.seatMaps[ev.mapId];
       const isSeated = !!(map && map.mode === "seated");
       const seat = isSeated ? map.seats.find(s => s.id === ui.seatId) : null;
@@ -6773,6 +6814,8 @@
     document.querySelectorAll("[data-buy-resale]").forEach(b => {
       b.onclick = () => {
         const t = state.tickets.find(x => x.id === b.dataset.buyResale);
+        const ev = t ? getEvent(t.eventId) : null;
+        if (!t || !checkTransactionAllowed(ev)) return;
         const run = () => { if (!state.sessionRole) state.sessionRole = "fan"; t.ownerFanId = getFan().id; t.listedForResale = false; t.status = "valid"; save(); ui.tab = "tickets"; ui.eventId = null; toast(`Ya estás dentro. Entrada ${t.id} comprada.`); render(); };
         if (t.nominal) requireKycL2("comprar entrada nominal en reventa", run); else run();
       };
@@ -6787,7 +6830,7 @@
     document.querySelectorAll("[data-unresale]").forEach(b => {
       b.onclick = () => {
         const t = state.tickets.find(x => x.id === b.dataset.unresale);
-        if (!t) return;
+        if (!t || t.ownerFanId !== getFan().id) { toast("Solo el titular puede retirar esta entrada."); return; }
         t.listedForResale = false; t.resalePrice = null; t.status = "valid";
         save(); toast(`Entrada ${t.id} retirada de la reventa oficial.`); render();
       };
@@ -6795,7 +6838,10 @@
     document.querySelectorAll("[data-resale]").forEach(b => {
       b.onclick = () => requireKycL2("revender tu entrada", () => {
         const t = state.tickets.find(x => x.id === b.dataset.resale);
-        const ev = getEvent(t.eventId), org = getOrg(ev.orgId);
+        const ev = t ? getEvent(t.eventId) : null;
+        if (!t || t.ownerFanId !== getFan().id) { toast("Solo el titular puede revender esta entrada."); return; }
+        if (!checkTransactionAllowed(ev)) return;
+        const org = getOrg(ev.orgId);
         const maxPrice = +(t.nominalPrice * ((ev.policy.maxResalePct || 100) / 100)).toFixed(2);
         openModal(`
           <form class="stack" id="resaleF">
@@ -6902,6 +6948,8 @@
     document.querySelectorAll("[data-bid]").forEach(b => {
       b.onclick = () => requireKycL2("participar en subasta", () => {
         const a = state.auctions.find(x => x.id === b.dataset.bid);
+        const ev = a ? getEvent(a.eventId) : null;
+        if (!a || !checkTransactionAllowed(ev)) return;
         const f = getFan();
         if (a.closed) { toast("Esta subasta ya ha finalizado."); return; }
         const minVal = a.format === "english" ? (a.currentBid + a.minIncrement) : (a.format === "dutch" ? (a.currentBid ?? a.startPrice) : a.startPrice);
@@ -7716,19 +7764,25 @@
       render();
     };
 
-    // Organizer Plan Real-Time Simulator (IRT - zero full re-render on slider drag)
+    // Organizer Plan Cost Simulator (zero full re-render on slider/number input)
     const updateOrgPlanSimDom = () => {
       const o = getOrg();
       const plans = state.platformConfig.plans;
       const isAnn = ui.billingCycle === "annual";
       const mult = ui.orgPlanSimPeriod === "annual" ? 12 : (ui.orgPlanSimPeriod === "quarterly" ? 3 : 1);
       const periodLbl = ui.orgPlanSimPeriod === "annual" ? "al año" : (ui.orgPlanSimPeriod === "quarterly" ? "al trimestre" : "al mes");
-      const tixM = ui.orgPlanSimTix;
-      const px = ui.orgPlanSimPx;
-      if ($("psimTixVal")) $("psimTixVal").textContent = `${tixM.toLocaleString("es-ES")} entradas`;
-      if ($("psimPxVal")) $("psimPxVal").textContent = `${px} €`;
-      if ($("orgPlanSimTix")) $("orgPlanSimTix").style.setProperty("--pct", `${(((tixM - 200) / (25000 - 200)) * 100).toFixed(1)}%`);
-      if ($("orgPlanSimPx")) $("orgPlanSimPx").style.setProperty("--pct", `${(((px - 10) / (80 - 10)) * 100).toFixed(1)}%`);
+      const tixM = Math.max(100, Number(ui.orgPlanSimTix || 200));
+      const px = Math.max(1, Number(ui.orgPlanSimPx || 10));
+      if ($("orgPlanSimTix")) {
+        $("orgPlanSimTix").value = String(Math.min(150000, tixM));
+        $("orgPlanSimTix").style.setProperty("--pct", `${Math.min(100, Math.max(0, ((tixM - 200) / (150000 - 200)) * 100)).toFixed(1)}%`);
+      }
+      if ($("orgPlanSimPx")) {
+        $("orgPlanSimPx").value = String(Math.min(300, px));
+        $("orgPlanSimPx").style.setProperty("--pct", `${Math.min(100, Math.max(0, ((px - 10) / (300 - 10)) * 100)).toFixed(1)}%`);
+      }
+      if ($("orgPlanSimTixNum") && document.activeElement !== $("orgPlanSimTixNum")) $("orgPlanSimTixNum").value = String(tixM);
+      if ($("orgPlanSimPxNum") && document.activeElement !== $("orgPlanSimPxNum")) $("orgPlanSimPxNum").value = String(px);
       const costs = plans.map(pl => {
         const subM = pl.monthlyEur === 0 ? 0 : (isAnn ? Math.round(pl.monthlyEur * 0.8) : pl.monthlyEur);
         const fixedTotal = subM * mult;
@@ -7768,6 +7822,8 @@
     };
     if ($("orgPlanSimTix")) $("orgPlanSimTix").oninput = (e) => { ui.orgPlanSimTix = Number(e.target.value); updateOrgPlanSimDom(); };
     if ($("orgPlanSimPx")) $("orgPlanSimPx").oninput = (e) => { ui.orgPlanSimPx = Number(e.target.value); updateOrgPlanSimDom(); };
+    if ($("orgPlanSimTixNum")) $("orgPlanSimTixNum").oninput = (e) => { const v = Number(e.target.value); if (v >= 100) { ui.orgPlanSimTix = v; updateOrgPlanSimDom(); } };
+    if ($("orgPlanSimPxNum")) $("orgPlanSimPxNum").oninput = (e) => { const v = Number(e.target.value); if (v >= 1) { ui.orgPlanSimPx = v; updateOrgPlanSimDom(); } };
     document.querySelectorAll("[data-sim-period]").forEach(b => { b.onclick = () => { ui.orgPlanSimPeriod = b.dataset.simPeriod; render(); }; });
     document.querySelectorAll("[data-pol]").forEach(cb => { cb.onchange = () => { getOrg().defaultPolicy[cb.dataset.pol] = cb.checked; save(); render(); }; });
     if ($("polMaxPct")) $("polMaxPct").onchange = (e) => { getOrg().defaultPolicy.maxResalePct = Number(e.target.value); save(); toast(`Tope de reventa fijado al ${e.target.value} %.`); render(); };
