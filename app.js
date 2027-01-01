@@ -224,7 +224,7 @@
   }
 
   const ROLE_CARDS = [
-    { id: "fan", name: "Fan", who: "Marc Soler", desc: "Cartelera, entradas en el móvil, reventa oficial, abonos y comunidad.", defaultTab: "events" },
+    { id: "fan", name: "Fan", who: "Marc Soler", desc: "Comunidad en directo, cartelera, entradas en el móvil, reventa oficial y abonos.", defaultTab: "community" },
     { id: "organizer", name: "Organizador", who: "Sala Apolo Barcelona", desc: "Gestión de eventos, plano del recinto, reglas de reventa y finanzas.", defaultTab: "org-overview" },
     { id: "artist", name: "Artista", who: "Mushka / Rigoberta Bandini", desc: "Invitaciones, acuerdos de reparto y ventajas para seguidores.", defaultTab: "art-splits" },
     { id: "staff", name: "Control de acceso", who: "Puerta Pavelló Nord", desc: "Validación rápida en puerta, incluso sin cobertura.", defaultTab: "staff-scan" },
@@ -2463,10 +2463,10 @@
     const tInfo = getFanTierInfo(f);
     const tixCount = state.tickets.filter(t => t.ownerFanId === f.id).length;
     const nav = [
+      { id: "community", label: "Comunidad" },
       { id: "events", label: "Eventos" },
-      { id: "market", label: "Marketplace" },
       { id: "tickets", label: "Mis entradas", count: tixCount },
-      { id: "community", label: "Comunidad" }
+      { id: "market", label: "Marketplace" }
     ];
     let body = "";
     if (ui.fanPublicId) body = renderPublicFanProfile(ui.fanPublicId);
@@ -2553,10 +2553,10 @@
       </header>
       <main class="main view-enter">${body}</main>
       <nav class="mobile-tabbar" aria-label="Menú inferior Fan">
-        <button class="mob-tab ${!ui.fanPublicId && ui.tab === "events" ? "active" : ""}" data-tab="events" type="button">${mobIconSvg("events")}<span>Eventos</span></button>
-        <button class="mob-tab ${!ui.fanPublicId && ui.tab === "market" ? "active" : ""}" data-tab="market" type="button">${mobIconSvg("resale")}<span>Mercado</span></button>
-        <button class="mob-tab ${!ui.fanPublicId && ui.tab === "tickets" ? "active" : ""}" data-tab="tickets" type="button">${mobIconSvg("tickets")}${tixCount ? `<span class="mob-tab-badge">${tixCount}</span>` : ""}<span>Entradas</span></button>
         <button class="mob-tab ${ui.fanPublicId || ui.tab === "community" ? "active" : ""}" data-tab="community" type="button">${mobIconSvg("community")}<span>Comunidad</span></button>
+        <button class="mob-tab ${!ui.fanPublicId && ui.tab === "events" ? "active" : ""}" data-tab="events" type="button">${mobIconSvg("events")}<span>Eventos</span></button>
+        <button class="mob-tab ${!ui.fanPublicId && ui.tab === "tickets" ? "active" : ""}" data-tab="tickets" type="button">${mobIconSvg("tickets")}${tixCount ? `<span class="mob-tab-badge">${tixCount}</span>` : ""}<span>Entradas</span></button>
+        <button class="mob-tab ${!ui.fanPublicId && ui.tab === "market" ? "active" : ""}" data-tab="market" type="button">${mobIconSvg("resale")}<span>Mercado</span></button>
         <button class="mob-tab ${!ui.fanPublicId && (ui.tab === "profile" || ui.tab === "settings") ? "active" : ""}" data-tab="profile" type="button">${mobTabAvatar}<span>Perfil</span></button>
       </nav>
     `;
@@ -7089,7 +7089,7 @@
       setTimeout(() => document.addEventListener("click", closeMenu), 0);
     }
     if ($("wsBrand")) $("wsBrand").onclick = logout;
-    if ($("goFanHome")) $("goFanHome").onclick = () => { ui.tab = "events"; ui.eventId = null; render(); };
+    if ($("goFanHome")) $("goFanHome").onclick = () => { ui.tab = "community"; ui.eventId = null; ui.fanPublicId = null; ui.orgPublicId = null; ui.artistPublicId = null; render(); };
     if ($("resetBtn")) $("resetBtn").onclick = () => { localStorage.removeItem(STORAGE_KEY); state = loadState(); toast("Datos reiniciados."); render(); };
 
     document.querySelectorAll("[data-pub]").forEach(b => {
