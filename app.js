@@ -46,7 +46,8 @@
     orgCalcTickets: 3200,
     orgCalcPrice: 24,
     pgcCollapsed: {},
-    commFilter: "all", // all | organizer | artist | fan
+    commFilter: "all",
+    commSection: "feed", // feed | polls // all | organizer | artist | fan
     userMenuOpen: false,
     momentId: null,
     seatId: null,
@@ -244,7 +245,7 @@
   const I18N = {
     es: {
       navEvents: "Eventos", navVenues: "Recintos", navHow: "Cómo funciona", navOrgs: "Para organizadores",
-      navHome: "Inicio", navHowShort: "Cómo va", navOrgsShort: "Empresas", signIn: "Entrar", loginCta: "Iniciar sesión",
+      navHome: "Inicio", navHowShort: "Cómo funciona", navOrgsShort: "Empresas", signIn: "Entrar", loginCta: "Iniciar sesión",
       howTitle: "Cómo funciona KROWD", howSub: "Desde que encuentras un concierto o un partido hasta que guardas el recuerdo en tu perfil. Sin letra pequeña ni reventa inflada.",
       howFaqTitle: "Preguntas frecuentes (Q&A)", howFaqSub: "Todo lo que necesitas saber antes de comprar, revender o entrar por la puerta.",
       heroKicker: "Directo, entradas y comunidad",
@@ -304,13 +305,15 @@
       ddProfile: "Ver mi perfil", ddTickets: "Mis entradas y abonos", ddSettings: "Configuración", ddLogout: "Cerrar sesión",
       subLineup: "Cartelera", subVenues: "Recintos", searchEvPh: "Buscar evento, artista o sala...",
       commAll: "Todo", commOrgs: "Organizadores", commArtists: "Artistas", commFans: "Fans", commNewPost: "Nueva publicación",
+      commTabFeed: "Feed", commTabPolls: "Participa",
       mktResale: "Reventa", mktAuctions: "Subastas", mktMoments: "Momentos", mktVerified: "Precio oficial verificado",
+      mktSellerVer: "Identidad verificada", mktNoMarkup: "0 % sobreprecio", mktBuyNow: "Comprar",
       tixTab: "Entradas", memTab: "Abonos", calTab: "Mi calendario",
       stFinished: "Finalizado", stCancelled: "Cancelado", stPostponed: "Aplazado", btnSummary: "Ver resumen"
     },
     ca: {
       navEvents: "Esdeveniments", navVenues: "Recintes", navHow: "Com funciona", navOrgs: "Per a organitzadors",
-      navHome: "Inici", navHowShort: "Com va", navOrgsShort: "Empreses", signIn: "Entrar", loginCta: "Iniciar sessió",
+      navHome: "Inici", navHowShort: "Com funciona", navOrgsShort: "Empreses", signIn: "Entrar", loginCta: "Iniciar sessió",
       howTitle: "Com funciona KROWD", howSub: "Des que trobes un concert o un partit fins que guardes el record al teu perfil. Sense lletra petita ni reventa inflada.",
       howFaqTitle: "Preguntes freqüents (Q&A)", howFaqSub: "Tot el que necessites saber abans de comprar, revendre o passar per la porta.",
       heroKicker: "Directe, entrades i comunitat",
@@ -370,13 +373,15 @@
       ddProfile: "Veure el meu perfil", ddTickets: "Les meves entrades i abonaments", ddSettings: "Configuració", ddLogout: "Tancar sessió",
       subLineup: "Cartellera", subVenues: "Recintes", searchEvPh: "Cerca esdeveniment, artista o sala...",
       commAll: "Tot", commOrgs: "Organitzadors", commArtists: "Artistes", commFans: "Fans", commNewPost: "Nova publicació",
+      commTabFeed: "Feed", commTabPolls: "Participa",
       mktResale: "Reventa", mktAuctions: "Subhastes", mktMoments: "Moments", mktVerified: "Preu oficial verificat",
+      mktSellerVer: "Identitat verificada", mktNoMarkup: "0 % sobrepreu", mktBuyNow: "Comprar",
       tixTab: "Entrades", memTab: "Abonaments", calTab: "El meu calendari",
       stFinished: "Finalitzat", stCancelled: "Cancel·lat", stPostponed: "Ajornat", btnSummary: "Veure resum"
     },
     en: {
       navEvents: "Events", navVenues: "Venues", navHow: "How it works", navOrgs: "For organizers",
-      navHome: "Home", navHowShort: "Guide", navOrgsShort: "Business", signIn: "Sign in", loginCta: "Log in",
+      navHome: "Home", navHowShort: "How it works", navOrgsShort: "Business", signIn: "Sign in", loginCta: "Log in",
       howTitle: "How KROWD works", howSub: "From finding a show or match to keeping the memory in your profile. No hidden fees, no scalped resale.",
       howFaqTitle: "Frequently asked questions (Q&A)", howFaqSub: "Everything you need to know before buying, reselling, or scanning at the door.",
       heroKicker: "Live events, tickets, and community",
@@ -436,7 +441,9 @@
       ddProfile: "View profile", ddTickets: "My tickets & passes", ddSettings: "Settings", ddLogout: "Sign out",
       subLineup: "Lineup", subVenues: "Venues", searchEvPh: "Search event, artist, or venue...",
       commAll: "All", commOrgs: "Organizers", commArtists: "Artists", commFans: "Fans", commNewPost: "New post",
+      commTabFeed: "Feed", commTabPolls: "Engage",
       mktResale: "Resale", mktAuctions: "Auctions", mktMoments: "Moments", mktVerified: "Verified face value",
+      mktSellerVer: "Verified ID", mktNoMarkup: "0% markup", mktBuyNow: "Buy now",
       tixTab: "Tickets", memTab: "Season passes", calTab: "My calendar",
       stFinished: "Finished", stCancelled: "Cancelled", stPostponed: "Postponed", btnSummary: "View recap"
     }
@@ -3177,14 +3184,46 @@
           `).join("")}
         </div>
       ` : `
-        <div class="list-clean">
+        <div class="mkt-resale-grid sub-stage">
           ${resales.map(rt => {
             const ev = getEvent(rt.eventId);
+            const org = getOrg(ev.orgId);
+            const seller = getFan(rt.ownerFanId);
+            const sellerTier = getFanTierInfo(seller);
+            const isMe = seller.id === getFan().id;
             return `
-              <div class="list-row">
-                <div><div style="font-weight:600">${esc(ev.title)}</div><div class="small muted">${esc(rt.seatLabel)} · ${esc(rt.id)} · Tope nominal</div></div>
-                <div class="row"><strong class="mono">${eur(rt.resalePrice)}</strong><button class="btn btn-primary btn-sm" data-buy-resale="${rt.id}" type="button">Comprar</button></div>
-              </div>
+              <article class="mkt-resale-card">
+                <div class="mkt-resale-head">
+                  <img class="mkt-resale-thumb" src="${eventImage(ev)}" alt="${esc(ev.title)}" loading="lazy" decoding="async"/>
+                  <div class="stack-sm" style="gap:4px;min-width:0;flex:1">
+                    <div class="row-between" style="gap:6px">
+                      <span class="xs mono muted">${fmtShortDate(ev.date)} · ${esc(ev.time || "")}</span>
+                      <span class="tag tag-ok">${esc(t("mktNoMarkup"))}</span>
+                    </div>
+                    <strong style="font-size:1rem;line-height:1.25">${esc(ev.title)}</strong>
+                    <div class="xs muted">${esc(org ? org.name : "")} · ${esc(rt.seatLabel)}</div>
+                  </div>
+                </div>
+                <div class="mkt-seller-box">
+                  <button class="user-link-btn" data-open-fan="${seller.id}" type="button" style="text-align:left;min-width:0">
+                    ${fanAvatarHtml(seller, "avatar-sm")}
+                    <div style="min-width:0">
+                      <div class="small name-with-badge" style="font-weight:700">${esc(seller.name)} ${tierBadgeHtml(sellerTier.badge, { size: "sm" })}</div>
+                      <div class="xs muted">${seller.eventsAttended} asistencias · En KROWD desde ${esc(seller.memberSince || "2025")}</div>
+                    </div>
+                  </button>
+                  <span class="xs mono" style="color:var(--ok);font-weight:600;flex-shrink:0">${esc(t("mktSellerVer"))}</span>
+                </div>
+                <div class="mkt-resale-foot">
+                  <div>
+                    <div class="xs muted">Nominal ${eur(rt.nominalPrice)} · Pase #${esc(rt.id)}</div>
+                    <div class="mono" style="font-size:1.2rem;font-weight:800">${eur(rt.resalePrice)}</div>
+                  </div>
+                  ${isMe
+                    ? `<button class="btn btn-sm" data-unresale="${rt.id}" type="button">Retirar</button>`
+                    : `<button class="btn btn-primary btn-sm" data-buy-resale="${rt.id}" type="button">${esc(t("mktBuyNow"))} · ${eur(rt.resalePrice)}</button>`}
+                </div>
+              </article>
             `;
           }).join("") || `<p class="muted">Sin entradas listadas ahora mismo.</p>`}
         </div>
@@ -3589,127 +3628,113 @@
       artist: "Comparte ventajas exclusivas, preventas y momentos con tus seguidores.",
       admin: "Publica comunicados oficiales y supervisa la actividad de la comunidad."
     };
-    const filters = [
-      { id: "all", label: t("commAll") },
-      { id: "organizer", label: t("commOrgs") },
-      { id: "artist", label: t("commArtists") },
-      { id: "fan", label: t("commFans") }
-    ];
-    const posts = state.feedPosts.filter(p => ui.commFilter === "all" || (p.authorRole || "fan") === ui.commFilter);
+    const posts = state.feedPosts;
+    const isPolls = ui.commSection === "polls";
+    const pollsCount = (state.polls || []).length;
 
     return `
-      <div class="row-between" style="margin-bottom:20px;flex-wrap:wrap;gap:12px">
-        <div class="row" style="gap:6px">
-          ${filters.map(fl => `<button class="btn btn-sm ${ui.commFilter === fl.id ? "btn-primary" : "btn-ghost"}" data-comm-filter="${fl.id}" type="button">${esc(fl.label)}</button>`).join("")}
+      <div class="comm-ig-bar">
+        <div class="comm-ig-tabs" role="tablist" aria-label="Secciones de comunidad">
+          <button class="comm-ig-tab ${!isPolls ? "active" : ""}" data-comm-sec="feed" role="tab" aria-selected="${!isPolls}" type="button">${esc(t("commTabFeed"))}</button>
+          <button class="comm-ig-tab ${isPolls ? "active" : ""}" data-comm-sec="polls" role="tab" aria-selected="${isPolls}" type="button">${esc(t("commTabPolls"))} <span class="line-tab-count">${pollsCount}</span></button>
         </div>
         <button class="btn btn-primary btn-sm" id="newPostBtn" type="button">${esc(viewerRole === "fan" ? t("commNewPost") : (ctaByRole[viewerRole] || t("commNewPost")))}</button>
       </div>
 
-      <div class="split-main">
-        <div class="feed-list">
-          ${posts.map(p => {
-            const au = resolvePostAuthor(p);
-            const authorHeader = au.clickable
-              ? `<button class="user-link-btn" ${au.clickable} type="button">${au.avatarHtml}<div><div class="small name-with-badge"><strong>${esc(au.name)}</strong> ${tierBadgeHtml(au.badge, { size: "sm" })}${au.roleLabel ? `<span class="tag ${au.roleCls}">${esc(au.roleLabel)}</span>` : ""}</div><div class="xs muted">${esc(p.venue || "KROWD")} · ${esc(p.date)}</div></div></button>`
-              : `<div class="row" style="gap:10px;flex-wrap:nowrap">${au.avatarHtml}<div><div class="small name-with-badge"><strong>${esc(au.name)}</strong> ${tierBadgeHtml(au.badge, { size: "sm" })}${au.roleLabel ? `<span class="tag ${au.roleCls}">${esc(au.roleLabel)}</span>` : ""}</div><div class="xs muted">${esc(p.venue || "KROWD")} · ${esc(p.date)}</div></div></div>`;
-            return `
-              <article class="feed-card">
-                <div class="row-between">
-                  ${authorHeader}
-                  <div class="row" style="gap:8px">
-                    ${p.postType ? `<span class="xs mono muted">${esc(p.postType)}</span>` : ""}
-                    ${viewerRole === "admin" ? `<button class="btn btn-danger btn-sm" data-del-post="${p.id}" type="button">Eliminar</button>` : ""}
-                  </div>
-                </div>
-                <p>${esc(p.text)}</p>
-                ${p.photo ? `<div class="feed-photo"><img src="${esc(p.photo)}" alt="Foto compartida por ${esc(au.name)}" loading="lazy"/></div>` : ""}
-                <div class="feed-attachments">
-                  ${p.eventId ? (viewerRole === "fan"
-                    ? `<button class="attach-chip" data-feed-ev="${esc(p.eventId)}" type="button">${evSvg}<span>${esc(p.eventTitle)}</span></button>`
-                    : `<span class="attach-chip">${evSvg}<span>${esc(p.eventTitle)}</span></span>`
-                  ) : (p.eventTitle ? `<span class="attach-chip">${evSvg}<span>${esc(p.eventTitle)}</span></span>` : "")}
-                  ${p.poapLabel ? `<span class="attach-chip attach-chip-poap">${poapSvg}<span>${esc(p.poapLabel)}</span></span>` : ""}
-                  ${p.rewardLabel ? `<span class="attach-chip attach-chip-reward">${rewSvg}<span>${esc(p.rewardLabel)}</span></span>` : ""}
-                </div>
-                <div class="feed-actions">
-                  <button class="btn btn-sm ${p.kudosByMe ? "btn-primary" : ""}" data-kudos="${p.id}" type="button">${clapSvg}<span>Cheers · ${p.kudos}</span></button>
-                  <span class="xs muted">${p.comments.length} ${p.comments.length === 1 ? "comentario" : "comentarios"}</span>
-                </div>
-                <div class="feed-comments">
-                  ${p.comments.map(c => `<div class="xs"><strong>${esc(c.author)}</strong> <span class="secondary">${esc(c.text)}</span></div>`).join("")}
-                  <form class="comment-inline-form" data-comment-form="${p.id}">
-                    <input class="input" name="ctext" placeholder="Responder en este hilo..." required/>
-                    <button class="btn btn-sm" type="submit">Enviar</button>
-                  </form>
-                </div>
-              </article>
-            `;
-          }).join("") || `<p class="muted small">Aún no hay publicaciones en esta categoría.</p>`}
-        </div>
-        <aside class="stack">
-          ${viewerRole === "fan" ? `
-            <div class="surface stack-sm">
-              <h3>Personas en KROWD</h3>
-              <p class="xs muted">Haz clic en cualquier perfil para explorar su actividad, entradas o privacidad.</p>
-              <div class="list-clean">
-                ${featuredUsers.map(u => `
-                  <div class="list-row">
-                    <button class="user-link-btn" data-open-fan="${u.id}" type="button">
-                      ${fanAvatarHtml(u, "avatar-sm")}
-                      <div>
-                        <div class="small name-with-badge"><strong>${esc(u.name)}</strong> ${tierBadgeHtml(fanTierBadge(u), { size: "sm" })}</div>
-                        <div class="xs muted">${esc(getFanTierInfo(u).name)}${u.privacy === "followers" ? " · Privado" : ` · ${u.eventsAttended} ev.`}</div>
+      <div class="comm-swipe-shell" id="commSwipeShell">
+        <div class="comm-swipe-track ${isPolls ? "show-polls" : ""}" id="commSwipeTrack">
+          <div class="comm-swipe-pane">
+            <div class="comm-ig-feed">
+              ${posts.map(p => {
+                const au = resolvePostAuthor(p);
+                const authorHeader = au.clickable
+                  ? `<button class="user-link-btn" ${au.clickable} type="button">${au.avatarHtml}<div><div class="small name-with-badge"><strong>${esc(au.name)}</strong> ${tierBadgeHtml(au.badge, { size: "sm" })}${au.roleLabel ? `<span class="tag ${au.roleCls}">${esc(au.roleLabel)}</span>` : ""}</div><div class="xs muted">${esc(p.venue || "KROWD")} · ${esc(p.date)}</div></div></button>`
+                  : `<div class="row" style="gap:10px;flex-wrap:nowrap">${au.avatarHtml}<div><div class="small name-with-badge"><strong>${esc(au.name)}</strong> ${tierBadgeHtml(au.badge, { size: "sm" })}${au.roleLabel ? `<span class="tag ${au.roleCls}">${esc(au.roleLabel)}</span>` : ""}</div><div class="xs muted">${esc(p.venue || "KROWD")} · ${esc(p.date)}</div></div></div>`;
+                return `
+                  <article class="feed-card">
+                    <div class="row-between">
+                      ${authorHeader}
+                      <div class="row" style="gap:8px">
+                        ${p.postType ? `<span class="xs mono muted">${esc(p.postType)}</span>` : ""}
+                        ${viewerRole === "admin" ? `<button class="btn btn-danger btn-sm" data-del-post="${p.id}" type="button">Eliminar</button>` : ""}
                       </div>
-                    </button>
-                    <button class="btn btn-ghost btn-sm" data-open-fan="${u.id}" type="button">Ver</button>
+                    </div>
+                    ${p.photo ? `<div class="feed-photo"><img src="${esc(p.photo)}" alt="Foto compartida por ${esc(au.name)}" loading="lazy" decoding="async"/></div>` : ""}
+                    <p>${esc(p.text)}</p>
+                    <div class="feed-attachments">
+                      ${p.eventId ? (viewerRole === "fan"
+                        ? `<button class="attach-chip" data-feed-ev="${esc(p.eventId)}" type="button">${evSvg}<span>${esc(p.eventTitle)}</span></button>`
+                        : `<span class="attach-chip">${evSvg}<span>${esc(p.eventTitle)}</span></span>`
+                      ) : (p.eventTitle ? `<span class="attach-chip">${evSvg}<span>${esc(p.eventTitle)}</span></span>` : "")}
+                      ${p.poapLabel ? `<span class="attach-chip attach-chip-poap">${poapSvg}<span>${esc(p.poapLabel)}</span></span>` : ""}
+                      ${p.rewardLabel ? `<span class="attach-chip attach-chip-reward">${rewSvg}<span>${esc(p.rewardLabel)}</span></span>` : ""}
+                    </div>
+                    <div class="feed-actions">
+                      <button class="btn btn-sm ${p.kudosByMe ? "btn-primary" : ""}" data-kudos="${p.id}" type="button">${clapSvg}<span>Cheers · ${p.kudos}</span></button>
+                      <span class="xs muted">${p.comments.length} ${p.comments.length === 1 ? "comentario" : "comentarios"}</span>
+                    </div>
+                    <div class="feed-comments">
+                      ${p.comments.map(c => `<div class="xs"><strong>${esc(c.author)}</strong> <span class="secondary">${esc(c.text)}</span></div>`).join("")}
+                      <form class="comment-inline-form" data-comment-form="${p.id}">
+                        <input class="input" name="ctext" placeholder="Responder en este hilo..." required/>
+                        <button class="btn btn-sm" type="submit">Enviar</button>
+                      </form>
+                    </div>
+                  </article>
+                `;
+              }).join("") || `<p class="muted small">Aún no hay publicaciones.</p>`}
+            </div>
+          </div>
+
+          <div class="comm-swipe-pane">
+            <div class="comm-polls-grid">
+              <div class="surface stack-sm">
+                <h3>Encuestas y feedback activo</h3>
+                <p class="xs muted">Tu voto influye en setlists, horarios y ventajas de tus salas y artistas.</p>
+                <div class="stack" style="gap:16px;margin-top:6px">
+                  ${(state.polls || []).map(pl => {
+                    const total = Math.max(1, pl.options.reduce((a, b) => a + b.votes, 0));
+                    return `
+                      <div class="stack-sm" style="gap:6px">
+                        <div class="row-between"><span class="xs" style="font-weight:700">${esc(pl.ownerName)}</span><span class="tag">${esc(pl.minTier)}+</span></div>
+                        <div class="small" style="font-weight:600">${esc(pl.question)}</div>
+                        ${pl.options.map(opt => {
+                          const pct = Math.round((opt.votes / total) * 100);
+                          const isV = pl.votedOptionId === opt.id;
+                          return `
+                            <button class="poll-opt-btn ${isV ? "voted" : ""}" data-vote-poll="${pl.id}" data-vote-opt="${opt.id}" type="button">
+                              <span class="poll-opt-bar" style="width:${pl.votedOptionId ? pct : 0}%"></span>
+                              <span class="poll-opt-content"><span>${isV ? "✓ " : ""}${esc(opt.label)}</span><span class="mono xs muted">${pl.votedOptionId ? `${pct}%` : ""}</span></span>
+                            </button>
+                          `;
+                        }).join("")}
+                        <div class="xs muted">${esc(pl.endsIn)} · ${total} votos</div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+
+              <div class="stack">
+                <div class="surface stack-sm">
+                  <h3>Clubes activos</h3>
+                  <div class="list-clean">
+                    ${state.communities.map(c => `<div class="list-row small"><button class="user-link-btn" data-open-club="${c.id}" type="button"><span><strong>${esc(c.ownerName)}</strong><div class="xs muted">Acceso ${esc(c.minTier)}+</div></span></button><span class="mono muted">${c.members}</span></div>`).join("")}
                   </div>
-                `).join("")}
+                </div>
+                <div class="surface stack-sm">
+                  <h3>Ranking 90 días</h3>
+                  <div class="list-clean">
+                    ${top.map((tf, i) => `<div class="list-row small">${viewerRole === "fan"
+                      ? `<button class="user-link-btn" data-open-fan="${tf.id}" type="button"><span class="mono muted">#${i + 1}</span> <strong>${esc(tf.name)}</strong> ${tierBadgeHtml(fanTierBadge(tf), { size: "sm" })}</button>`
+                      : `<span class="name-with-badge"><span class="mono muted">#${i + 1}</span> <strong>${esc(tf.name)}</strong> ${tierBadgeHtml(fanTierBadge(tf), { size: "sm" })}</span>`
+                    }<span class="mono muted">${tf.eventsAttended} ev.</span></div>`).join("")}
+                  </div>
+                </div>
               </div>
             </div>
-          ` : ""}
-          <div class="surface stack-sm">
-            <h3>Ranking 90 días</h3>
-            <div class="list-clean">
-              ${top.map((tf, i) => `<div class="list-row small">${viewerRole === "fan"
-                ? `<button class="user-link-btn" data-open-fan="${tf.id}" type="button"><span class="mono muted">#${i + 1}</span> <strong>${esc(tf.name)}</strong> ${tierBadgeHtml(fanTierBadge(tf), { size: "sm" })}</button>`
-                : `<span class="name-with-badge"><span class="mono muted">#${i + 1}</span> <strong>${esc(tf.name)}</strong> ${tierBadgeHtml(fanTierBadge(tf), { size: "sm" })}</span>`
-              }<span class="mono muted">${tf.eventsAttended} ev.</span></div>`).join("")}
-            </div>
           </div>
-          <div class="surface stack-sm">
-            <h3>Encuestas para fans</h3>
-            <p class="xs muted">Votaciones exclusivas para miembros verificados.</p>
-            <div class="stack" style="gap:14px;margin-top:4px">
-              ${(state.polls || []).map(pl => {
-                const total = Math.max(1, pl.options.reduce((a, b) => a + b.votes, 0));
-                return `
-                  <div class="stack-sm" style="gap:6px">
-                    <div class="row-between"><span class="xs" style="font-weight:700">${esc(pl.ownerName)}</span><span class="tag">${esc(pl.minTier)}+</span></div>
-                    <div class="small" style="font-weight:600">${esc(pl.question)}</div>
-                    ${pl.options.map(opt => {
-                      const pct = Math.round((opt.votes / total) * 100);
-                      const isV = pl.votedOptionId === opt.id;
-                      return `
-                        <button class="poll-opt-btn ${isV ? "voted" : ""}" data-vote-poll="${pl.id}" data-vote-opt="${opt.id}" type="button">
-                          <span class="poll-opt-bar" style="width:${pl.votedOptionId ? pct : 0}%"></span>
-                          <span class="poll-opt-content"><span>${isV ? "✓ " : ""}${esc(opt.label)}</span><span class="mono xs muted">${pl.votedOptionId ? `${pct}%` : ""}</span></span>
-                        </button>
-                      `;
-                    }).join("")}
-                    <div class="xs muted">${esc(pl.endsIn)} · ${total} votos</div>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          </div>
-          <div class="surface stack-sm">
-            <h3>Clubes activos</h3>
-            <p class="xs muted">Pulsa para entrar al muro privado de cada club.</p>
-            <div class="list-clean">
-              ${state.communities.map(c => `<div class="list-row small"><button class="user-link-btn" data-open-club="${c.id}" type="button"><span><strong>${esc(c.ownerName)}</strong><div class="xs muted">Acceso ${esc(c.minTier)}+</div></span></button><span class="mono muted">${c.members}</span></div>`).join("")}
-            </div>
-          </div>
-        </aside>
+        </div>
       </div>
     `;
   }
@@ -7986,6 +8011,45 @@
     };
 
     document.querySelectorAll("[data-kudos]").forEach(b => { b.onclick = () => { const p = state.feedPosts.find(x => x.id === b.dataset.kudos); p.kudosByMe = !p.kudosByMe; p.kudos += p.kudosByMe ? 1 : -1; save(); render(); }; });
+    document.querySelectorAll("[data-comm-sec]").forEach(b => {
+      b.onclick = () => {
+        ui.commSection = b.dataset.commSec;
+        const tr = $("commSwipeTrack");
+        if (tr) tr.classList.toggle("show-polls", ui.commSection === "polls");
+        document.querySelectorAll("[data-comm-sec]").forEach(x => {
+          const active = x.dataset.commSec === ui.commSection;
+          x.classList.toggle("active", active);
+          x.setAttribute("aria-selected", active ? "true" : "false");
+        });
+      };
+    });
+    if ($("commSwipeShell")) {
+      let csx = 0, csy = 0;
+      $("commSwipeShell").addEventListener("touchstart", (e) => {
+        const t0 = e.touches?.[0];
+        if (!t0) return;
+        csx = t0.clientX; csy = t0.clientY;
+      }, { passive: true });
+      $("commSwipeShell").addEventListener("touchend", (e) => {
+        const t1 = e.changedTouches?.[0];
+        if (!t1) return;
+        const dx = t1.clientX - csx;
+        const dy = t1.clientY - csy;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          const next = dx < 0 ? "polls" : "feed";
+          if (next !== ui.commSection) {
+            ui.commSection = next;
+            const tr = $("commSwipeTrack");
+            if (tr) tr.classList.toggle("show-polls", ui.commSection === "polls");
+            document.querySelectorAll("[data-comm-sec]").forEach(x => {
+              const active = x.dataset.commSec === ui.commSection;
+              x.classList.toggle("active", active);
+              x.setAttribute("aria-selected", active ? "true" : "false");
+            });
+          }
+        }
+      }, { passive: true });
+    }
     document.querySelectorAll("[data-comm-filter]").forEach(b => { b.onclick = () => { ui.commFilter = b.dataset.commFilter; render(); }; });
     document.querySelectorAll("[data-del-post]").forEach(b => { b.onclick = () => { state.feedPosts = state.feedPosts.filter(x => x.id !== b.dataset.delPost); save(); toast("Publicación eliminada."); render(); }; });
     document.querySelectorAll("[data-comment-form]").forEach(form => {
