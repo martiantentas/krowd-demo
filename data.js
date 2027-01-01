@@ -215,6 +215,52 @@ window.KROWD_INITIAL_DATA = (() => {
         { id: "z-out-platea", name: "Platea Descubierta", rows: 4, cols: 9, price: 32, subscriberPct: 15 },
         { id: "z-out-cubierta", name: "Grada Cubierta", rows: 3, cols: 9, price: 24, subscriberPct: 0 }
       ])
+    },
+    "map-stad-1": {
+      id: "map-stad-1",
+      venueId: "ven-6",
+      name: "Nou Sardenya - Estadio (Exterior)",
+      mode: "seated",
+      archetype: "stadium",
+      outdoor: true,
+      zones: [
+        { id: "z-stad-tribuna", name: "Tribuna Cubierta", rows: 4, cols: 10, price: 26, subscriberPct: 45, gate: "Puerta 1", boca: "Boca 102", covered: true },
+        { id: "z-stad-gol", name: "Gol Nord (Sol)", rows: 3, cols: 10, price: 15, subscriberPct: 30, gate: "Puerta 4", boca: "Boca 208", covered: false }
+      ],
+      seats: makeSeats([
+        { id: "z-stad-tribuna", name: "Tribuna Cubierta", rows: 4, cols: 10, price: 26, subscriberPct: 45 },
+        { id: "z-stad-gol", name: "Gol Nord (Sol)", rows: 3, cols: 10, price: 15, subscriberPct: 30 }
+      ])
+    },
+    "map-forum-1": {
+      id: "map-forum-1",
+      venueId: "ven-7",
+      name: "Parc del Fòrum - Escenario Mar",
+      mode: "zones",
+      archetype: "zoned",
+      outdoor: true,
+      zones: [
+        { id: "z-for-ga", name: "Pista General", type: "ga", capacity: 6500, price: 42, color: "#5A3FC0" },
+        { id: "z-for-front", name: "Front Stage", type: "ga", capacity: 1500, price: 68, color: "#2F5FB3" },
+        { id: "z-for-vip", name: "Terraza Mar VIP", type: "ga", capacity: 500, price: 115, color: "#17151F" }
+      ],
+      seats: []
+    },
+    "map-molino-1": {
+      id: "map-molino-1",
+      venueId: "ven-8",
+      name: "El Molino - Platea y Mesas",
+      mode: "seated",
+      archetype: "theater",
+      outdoor: false,
+      zones: [
+        { id: "z-mol-mesas", name: "Mesas Primera Fila", rows: 3, cols: 8, price: 28, subscriberPct: 10, gate: "Acceso Paral·lel", boca: "Sala Principal", covered: true },
+        { id: "z-mol-platea", name: "Platea Cabaret", rows: 3, cols: 8, price: 19, subscriberPct: 0, gate: "Acceso Paral·lel", boca: "Anfiteatro", covered: true }
+      ],
+      seats: makeSeats([
+        { id: "z-mol-mesas", name: "Mesas Primera Fila", rows: 3, cols: 8, price: 28, subscriberPct: 10 },
+        { id: "z-mol-platea", name: "Platea Cabaret", rows: 3, cols: 8, price: 19, subscriberPct: 0 }
+      ])
     }
   };
   // Mark one seat as ceded via SeatShare in Pavelló Nord
@@ -348,6 +394,86 @@ window.KROWD_INITIAL_DATA = (() => {
           { email: "produccio@teatrelliure.com", name: "Gemma Ribas", role: "Admin" }
         ],
         financials: { grossEur: 24100, escrowHeldEur: 15800, releasedEur: 7200, feesPaidEur: 1100, royaltiesEarnedEur: 0 }
+      },
+      {
+        id: "org-4",
+        name: "CE Europa Futbol",
+        category: "Deporte",
+        city: "Barcelona",
+        kybStatus: "verified",
+        badge: "Silver",
+        reputationScore: 91,
+        escrowInstantPct: 75,
+        plan: "pro",
+        ticketsThisMonth: 6420,
+        followers: 11250,
+        kwdBudget: 8500,
+        defaultPolicy: {
+          resaleEnabled: true, giftEnabled: true, hardLock: false, maxResalePct: 100, tieredPenalty: false,
+          lockHoursBefore: 12, officialMarketplaceDiscount: true, returnToOrgEnabled: true, returnRefundPct: 80,
+          waitlistEnabled: true, exclusiveListEnabled: false, orgRoyaltyPct: 5
+        },
+        venues: [
+          { id: "ven-6", name: "Nou Sardenya (Estadio)", capacity: 4200, address: "C/ Camèlies 32, Gràcia, Barcelona", mapId: "map-stad-1", outdoor: true }
+        ],
+        team: [
+          { email: "club@ceeuropa.cat", name: "Hèctor Ibarz", role: "Admin" },
+          { email: "portes@ceeuropa.cat", name: "Arnau Bosch", role: "Staff" }
+        ],
+        financials: { grossEur: 94800, escrowHeldEur: 12400, releasedEur: 78500, feesPaidEur: 2940, royaltiesEarnedEur: 890 }
+      },
+      {
+        id: "org-5",
+        name: "Fòrum Live & Festivals",
+        category: "Festivales",
+        city: "Barcelona",
+        kybStatus: "verified",
+        badge: "Gold",
+        reputationScore: 97,
+        escrowInstantPct: 100,
+        plan: "enterprise",
+        ticketsThisMonth: 18400,
+        followers: 28900,
+        kwdBudget: 24000,
+        defaultPolicy: {
+          resaleEnabled: true, giftEnabled: true, hardLock: false, maxResalePct: 100, tieredPenalty: true,
+          lockHoursBefore: 24, officialMarketplaceDiscount: true, returnToOrgEnabled: false, returnRefundPct: 0,
+          waitlistEnabled: true, exclusiveListEnabled: true, orgRoyaltyPct: 5
+        },
+        venues: [
+          { id: "ven-7", name: "Parc del Fòrum · Escenario Mar", capacity: 8500, address: "Plaça del Fòrum 1, Barcelona", mapId: "map-forum-1", outdoor: true }
+        ],
+        team: [
+          { email: "ops@forumlive.es", name: "Clàudia Ferrer", role: "Admin" },
+          { email: "ticketing@forumlive.es", name: "Pol Serra", role: "Finanzas" }
+        ],
+        financials: { grossEur: 412600, escrowHeldEur: 0, releasedEur: 398200, feesPaidEur: 9420, royaltiesEarnedEur: 4180 }
+      },
+      {
+        id: "org-6",
+        name: "El Molino Comedy & Club",
+        category: "Comedia",
+        city: "Barcelona",
+        kybStatus: "verified",
+        badge: "Silver",
+        reputationScore: 93,
+        escrowInstantPct: 60,
+        plan: "pro",
+        ticketsThisMonth: 2340,
+        followers: 8740,
+        kwdBudget: 5200,
+        defaultPolicy: {
+          resaleEnabled: true, giftEnabled: true, hardLock: false, maxResalePct: 100, tieredPenalty: false,
+          lockHoursBefore: 6, officialMarketplaceDiscount: true, returnToOrgEnabled: false, returnRefundPct: 0,
+          waitlistEnabled: true, exclusiveListEnabled: false, orgRoyaltyPct: 5
+        },
+        venues: [
+          { id: "ven-8", name: "El Molino · Paral·lel", capacity: 320, address: "C/ Vila i Vilà 99, Barcelona", mapId: "map-molino-1", outdoor: false }
+        ],
+        team: [
+          { email: "programacio@elmolinobcn.com", name: "Marta Solà", role: "Admin" }
+        ],
+        financials: { grossEur: 48900, escrowHeldEur: 6200, releasedEur: 41100, feesPaidEur: 1620, royaltiesEarnedEur: 410 }
       }
     ],
     artists: [
@@ -356,7 +482,10 @@ window.KROWD_INITIAL_DATA = (() => {
       { id: "art-3", name: "Cala Vento", genre: "Indie Rock", kycStatus: "verified", badge: "Silver", followers: 18500, bio: "Dúo de guitarra y batería. Sin reventa especulativa en ninguna fecha de gira.", kwdBudget: 3100, splits: [{ eventId: "evt-3", primaryPct: 60, secondaryPct: 50, accepted: true, externalPayout: false }] },
       { id: "art-4", name: "CB Gràcia Primer Equip", genre: "Baloncesto LEB", kycStatus: "verified", badge: "Silver", followers: 5900, bio: "Temporada 2026-27 en el Pavelló Nord. Abonados con SeatShare oficial.", kwdBudget: 2800, splits: [{ eventId: "evt-4", primaryPct: 0, secondaryPct: 0, accepted: true, externalPayout: true }] },
       { id: "art-5", name: "Rigoberta Bandini", genre: "Pop", kycStatus: "verified", badge: "Gold", followers: 48200, bio: "Sesión especial acústica en Barcelona.", kwdBudget: 6000, splits: [{ eventId: "evt-5", primaryPct: 75, secondaryPct: 50, accepted: false, externalPayout: false }] },
-      { id: "art-6", name: "Companyia La Brutal", genre: "Teatro contemporáneo", kycStatus: "verified", badge: "Bronze", followers: 4100, bio: "Producción residente en el Teatre Lliure.", kwdBudget: 1800, splits: [{ eventId: "evt-6", primaryPct: 55, secondaryPct: 30, accepted: true, externalPayout: false }] }
+      { id: "art-6", name: "Companyia La Brutal", genre: "Teatro contemporáneo", kycStatus: "verified", badge: "Bronze", followers: 4100, bio: "Producción residente en el Teatre Lliure.", kwdBudget: 1800, splits: [{ eventId: "evt-6", primaryPct: 55, secondaryPct: 30, accepted: true, externalPayout: false }] },
+      { id: "art-7", name: "CE Europa Primer Equip", genre: "Fútbol 1ª RFEF", kycStatus: "verified", badge: "Silver", followers: 11200, bio: "Partidos oficiales en el Nou Sardenya con abono SeatShare para socios.", kwdBudget: 3500, splits: [{ eventId: "evt-13", primaryPct: 0, secondaryPct: 0, accepted: true, externalPayout: true }] },
+      { id: "art-8", name: "La Ruina Show", genre: "Comedia / Podcast live", kycStatus: "verified", badge: "Gold", followers: 39400, bio: "Grabaciones en directo con público y ventajas para seguidores habituales.", kwdBudget: 4400, splits: [{ eventId: "evt-17", primaryPct: 70, secondaryPct: 40, accepted: true, externalPayout: false }] },
+      { id: "art-9", name: "Balkan Paradise & Friends", genre: "Festival / Directo", kycStatus: "verified", badge: "Gold", followers: 26700, bio: "Sesiones al atardecer frente al mar en el Parc del Fòrum.", kwdBudget: 5600, splits: [{ eventId: "evt-15", primaryPct: 68, secondaryPct: 45, accepted: true, externalPayout: false }] }
     ],
     seatMaps,
     events: [
@@ -472,6 +601,72 @@ window.KROWD_INITIAL_DATA = (() => {
         standard: "ERC-721", queueEnabled: true,
         policy: { resaleEnabled: true, giftEnabled: true, hardLock: false, maxResalePct: 100, tieredPenalty: true, lockHoursBefore: 12, officialMarketplaceDiscount: true, returnToOrgEnabled: true, returnRefundPct: 75, waitlistEnabled: true, exclusiveListEnabled: true, orgRoyaltyPct: 6 },
         ticketTypes: [{ id: "tt-12a", name: "Tribuna Central", zoneId: "z-tribuna", price: 25, nominal: true, quota: 40, sold: 32, limitPerUser: 2, visibility: "public" }]
+      },
+      {
+        id: "evt-13", title: "CE Europa vs UE Sant Andreu · Derbi", category: "Deporte", orgId: "org-4", venueId: "ven-6", mapId: "map-stad-1",
+        artistIds: ["art-7"], date: "2027-01-17", time: "17:30", status: "on_sale", minAge: 0,
+        description: "El gran derbi barcelonés en el Nou Sardenya. Estadio exterior con tribuna cubierta y plazas liberadas por socios con SeatShare.",
+        standard: "ERC-721", queueEnabled: true,
+        policy: { resaleEnabled: true, giftEnabled: true, hardLock: false, maxResalePct: 100, tieredPenalty: false, lockHoursBefore: 12, officialMarketplaceDiscount: true, returnToOrgEnabled: true, returnRefundPct: 80, waitlistEnabled: true, exclusiveListEnabled: false, orgRoyaltyPct: 5 },
+        ticketTypes: [
+          { id: "tt-13a", name: "Tribuna Cubierta", zoneId: "z-stad-tribuna", price: 26, nominal: false, quota: 40, sold: 31, limitPerUser: 4, visibility: "public" },
+          { id: "tt-13b", name: "Gol Nord (Sol)", zoneId: "z-stad-gol", price: 15, nominal: false, quota: 30, sold: 24, limitPerUser: 4, visibility: "public" }
+        ]
+      },
+      {
+        id: "evt-14", title: "Barcelona Padel Open · Final", category: "Deporte", orgId: "org-2", venueId: "ven-3", mapId: "map-gracia-1",
+        artistIds: ["art-4"], date: "2027-01-24", time: "18:00", status: "on_sale", minAge: 0,
+        description: "Final masculina y femenina del circuito catalán de pádel en pista central cubierta.",
+        standard: "ERC-721", queueEnabled: false,
+        policy: { resaleEnabled: true, giftEnabled: true, hardLock: false, maxResalePct: 100, tieredPenalty: false, lockHoursBefore: 12, officialMarketplaceDiscount: true, returnToOrgEnabled: false, returnRefundPct: 0, waitlistEnabled: true, exclusiveListEnabled: false, orgRoyaltyPct: 5 },
+        ticketTypes: [
+          { id: "tt-14a", name: "Tribuna Pista Central", zoneId: "z-tribuna", price: 29, nominal: false, quota: 40, sold: 26, limitPerUser: 4, visibility: "public" },
+          { id: "tt-14b", name: "Grada Lateral", zoneId: "z-lateral", price: 18, nominal: false, quota: 30, sold: 16, limitPerUser: 4, visibility: "public" }
+        ]
+      },
+      {
+        id: "evt-15", title: "Fòrum Sunset Fest · Edición Invierno", category: "Festivales", orgId: "org-5", venueId: "ven-7", mapId: "map-forum-1",
+        artistIds: ["art-9", "art-1"], date: "2027-01-30", time: "17:00", status: "on_sale", minAge: 18,
+        description: "Dos escenarios frente al mar en el Parc del Fòrum con seis bandas y sesiones electrónicas hasta medianoche.",
+        standard: "ERC-1155", queueEnabled: true,
+        policy: { resaleEnabled: true, giftEnabled: true, hardLock: false, maxResalePct: 100, tieredPenalty: true, lockHoursBefore: 24, officialMarketplaceDiscount: true, returnToOrgEnabled: false, returnRefundPct: 0, waitlistEnabled: true, exclusiveListEnabled: true, orgRoyaltyPct: 5 },
+        ticketTypes: [
+          { id: "tt-15a", name: "Pista General", zoneId: "z-for-ga", price: 42, nominal: false, quota: 6500, sold: 5120, limitPerUser: 6, visibility: "public" },
+          { id: "tt-15b", name: "Front Stage", zoneId: "z-for-front", price: 68, nominal: true, quota: 1500, sold: 1290, limitPerUser: 4, visibility: "public" }
+        ]
+      },
+      {
+        id: "evt-16", title: "Noche de Stand-up · Club El Molino", category: "Comedia", orgId: "org-6", venueId: "ven-8", mapId: "map-molino-1",
+        artistIds: ["art-8"], date: "2027-01-14", time: "21:00", status: "on_sale", minAge: 16,
+        description: "Cuatro cómicos en formato club con mesas cercanas al escenario y consumición opcional en sala.",
+        standard: "ERC-721", queueEnabled: false,
+        policy: { resaleEnabled: true, giftEnabled: true, hardLock: false, maxResalePct: 100, tieredPenalty: false, lockHoursBefore: 6, officialMarketplaceDiscount: true, returnToOrgEnabled: false, returnRefundPct: 0, waitlistEnabled: true, exclusiveListEnabled: false, orgRoyaltyPct: 5 },
+        ticketTypes: [
+          { id: "tt-16a", name: "Mesas Primera Fila", zoneId: "z-mol-mesas", price: 28, nominal: false, quota: 24, sold: 19, limitPerUser: 4, visibility: "public" },
+          { id: "tt-16b", name: "Platea Cabaret", zoneId: "z-mol-platea", price: 19, nominal: false, quota: 24, sold: 14, limitPerUser: 4, visibility: "public" }
+        ]
+      },
+      {
+        id: "evt-17", title: "La Ruina Live · Especial Barcelona", category: "Comedia", orgId: "org-6", venueId: "ven-8", mapId: "map-molino-1",
+        artistIds: ["art-8"], date: "2027-01-23", time: "20:00", status: "on_sale", minAge: 16,
+        description: "Grabación en directo con público en El Molino. Reventa oficial limitada al 100 % para evitar sobreprecios.",
+        standard: "ERC-721", queueEnabled: true,
+        policy: { resaleEnabled: true, giftEnabled: true, hardLock: false, maxResalePct: 100, tieredPenalty: true, lockHoursBefore: 6, officialMarketplaceDiscount: true, returnToOrgEnabled: false, returnRefundPct: 0, waitlistEnabled: true, exclusiveListEnabled: false, orgRoyaltyPct: 5 },
+        ticketTypes: [
+          { id: "tt-17a", name: "Mesas Primera Fila", zoneId: "z-mol-mesas", price: 30, nominal: true, quota: 24, sold: 22, limitPerUser: 2, visibility: "public" },
+          { id: "tt-17b", name: "Platea Cabaret", zoneId: "z-mol-platea", price: 22, nominal: false, quota: 24, sold: 20, limitPerUser: 4, visibility: "public" }
+        ]
+      },
+      {
+        id: "evt-18", title: "Jazz & Acústico al Atardecer", category: "Música", orgId: "org-3", venueId: "ven-5", mapId: "map-outdoor-1",
+        artistIds: ["art-3"], date: "2027-02-05", time: "18:00", status: "on_sale", minAge: 0,
+        description: "Cuarteto de jazz contemporáneo al aire libre en Montjuïc con opción de grada cubierta.",
+        standard: "ERC-721", queueEnabled: false,
+        policy: { resaleEnabled: true, giftEnabled: true, hardLock: false, maxResalePct: 100, tieredPenalty: false, lockHoursBefore: 24, officialMarketplaceDiscount: false, returnToOrgEnabled: false, returnRefundPct: 0, waitlistEnabled: false, exclusiveListEnabled: false, orgRoyaltyPct: 5 },
+        ticketTypes: [
+          { id: "tt-18a", name: "Platea Descubierta", zoneId: "z-out-platea", price: 26, nominal: false, quota: 36, sold: 14, limitPerUser: 6, visibility: "public" },
+          { id: "tt-18b", name: "Grada Cubierta", zoneId: "z-out-cubierta", price: 22, nominal: false, quota: 27, sold: 12, limitPerUser: 6, visibility: "public" }
+        ]
       }
     ],
     tickets: [

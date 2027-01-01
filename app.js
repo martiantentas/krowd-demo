@@ -1,8 +1,8 @@
 // KROWD F0 - Clean Landing + Role-Based App Architecture (No prototype clutter)
 
 (() => {
-  const STORAGE_KEY = "krowd_f0_state_v15";
-  const SCHEMA_VERSION = 15;
+  const STORAGE_KEY = "krowd_f0_state_v16";
+  const SCHEMA_VERSION = 16;
   const THEME_KEY = "krowd_f0_theme";
 
   // Official Brand Guidelines v3.0: type-only wordmark "KROWD." (dot is the signature)
@@ -263,7 +263,7 @@
       stOnSale: "A la venta", stSoldOut: "Agotado", stLast: "Últimas plazas",
       cardOfficial: "oficial", cardTickets: "Entradas", cardWaitlist: "Lista espera", cardSeeTickets: "Ver entradas", cardFrom: "Desde",
       viewList: "Lista", viewCal: "Calendario", viewMap: "Mapa",
-      catTodos: "Todos", catMusica: "Música", catDeporte: "Deporte", catCultura: "Cultura",
+      catTodos: "Todos", catMusica: "Música", catDeporte: "Deporte", catCultura: "Cultura", catFestivales: "Festivales", catComedia: "Comedia",
       bentoH2: "Lo mejor de ir en directo no acaba cuando se encienden las luces",
       bentoSub: "Cada noche que vives suma: te acerca a otros fans, a tus artistas y a ventajas que solo se ganan estando ahí.",
       bento1H3: "Cada noche que estuviste ahí, guardada contigo.",
@@ -302,7 +302,7 @@
       stOnSale: "A la venda", stSoldOut: "Exhaurit", stLast: "Últimes places",
       cardOfficial: "oficial", cardTickets: "Entrades", cardWaitlist: "Llista d'espera", cardSeeTickets: "Veure entrades", cardFrom: "Des de",
       viewList: "Llista", viewCal: "Calendari", viewMap: "Mapa",
-      catTodos: "Tots", catMusica: "Música", catDeporte: "Esport", catCultura: "Cultura",
+      catTodos: "Tots", catMusica: "Música", catDeporte: "Esport", catCultura: "Cultura", catFestivales: "Festivals", catComedia: "Comèdia",
       bentoH2: "El millor d'anar en directe no acaba quan s'encenen els llums",
       bentoSub: "Cada nit que vius suma: t'apropa a altres fans, als teus artistes i a avantatges que només es guanyen sent-hi.",
       bento1H3: "Cada nit que hi vas ser, guardada amb tu.",
@@ -341,7 +341,7 @@
       stOnSale: "On sale", stSoldOut: "Sold out", stLast: "Last tickets",
       cardOfficial: "face value", cardTickets: "Tickets", cardWaitlist: "Waitlist", cardSeeTickets: "View tickets", cardFrom: "From",
       viewList: "List", viewCal: "Calendar", viewMap: "Map",
-      catTodos: "All", catMusica: "Music", catDeporte: "Sports", catCultura: "Culture",
+      catTodos: "All", catMusica: "Music", catDeporte: "Sports", catCultura: "Culture", catFestivales: "Festivals", catComedia: "Comedy",
       bentoH2: "The best part of going live doesn't end when the lights come up",
       bentoSub: "Every night you attend counts: it connects you with fans, artists, and perks earned simply by showing up.",
       bento1H3: "Every night you were there, kept with you.",
@@ -361,7 +361,7 @@
     }
   };
   const t = (key) => (I18N[ui.lang] && I18N[ui.lang][key]) || I18N.es[key] || key;
-  const tCat = (c) => ({ Todos: t("catTodos"), "Música": t("catMusica"), Deporte: t("catDeporte"), Cultura: t("catCultura") }[c] || c);
+  const tCat = (c) => ({ Todos: t("catTodos"), "Música": t("catMusica"), Deporte: t("catDeporte"), Cultura: t("catCultura"), Festivales: t("catFestivales"), Comedia: t("catComedia") }[c] || c);
   document.documentElement.setAttribute("lang", ui.lang);
 
   function checkTransactionAllowed(ev) {
@@ -651,10 +651,18 @@
       "evt-9": "./assets/event-club-night.jpg",
       "evt-10": "./assets/event-culture-2.jpg",
       "evt-11": "./assets/event-music-5.jpg",
-      "evt-12": "./assets/event-sport-3.jpg"
+      "evt-12": "./assets/event-sport-3.jpg",
+      "evt-13": "./assets/event-football-stadium.jpg",
+      "evt-14": "./assets/event-sport-2.jpg",
+      "evt-15": "./assets/event-festival-sunset.jpg",
+      "evt-16": "./assets/event-comedy-club.jpg",
+      "evt-17": "./assets/event-comedy-club.jpg",
+      "evt-18": "./assets/event-jazz-club.jpg"
     };
     if (byId[ev.id]) return byId[ev.id];
-    if (ev.category === "Deporte") return "./assets/event-basketball-crowd.jpg";
+    if (ev.category === "Deporte") return "./assets/event-football-stadium.jpg";
+    if (ev.category === "Festivales") return "./assets/event-festival-sunset.jpg";
+    if (ev.category === "Comedia") return "./assets/event-comedy-club.jpg";
     if (ev.category === "Cultura") return "./assets/event-outdoor-amphitheater.jpg";
     return "./assets/event-club-night.jpg";
   }
@@ -662,8 +670,14 @@
   function orgImage(org) {
     if (!org) return "./assets/venue-apolo.jpg";
     if (org.id === "org-1") return "./assets/venue-apolo.jpg";
-    if (org.id === "org-2" || org.category === "Deporte") return "./assets/event-basketball-crowd.jpg";
-    if (org.id === "org-3" || org.category.includes("Cultura")) return "./assets/event-outdoor-amphitheater.jpg";
+    if (org.id === "org-2") return "./assets/event-basketball-crowd.jpg";
+    if (org.id === "org-3") return "./assets/event-outdoor-amphitheater.jpg";
+    if (org.id === "org-4") return "./assets/event-football-stadium.jpg";
+    if (org.id === "org-5") return "./assets/event-festival-sunset.jpg";
+    if (org.id === "org-6") return "./assets/event-comedy-club.jpg";
+    if (org.category === "Deporte") return "./assets/event-basketball-crowd.jpg";
+    if (org.category === "Festivales") return "./assets/event-festival-sunset.jpg";
+    if (org.category === "Comedia") return "./assets/event-comedy-club.jpg";
     return "./assets/venue-apolo.jpg";
   }
 
@@ -1525,7 +1539,10 @@
     const coords = {
       "org-1": { lat: 41.3745, lng: 2.1695, distKm: 1.1, hood: "Poble-sec · Paral·lel" },
       "org-2": { lat: 41.4036, lng: 2.1565, distKm: 1.8, hood: "Vila de Gràcia" },
-      "org-3": { lat: 41.3714, lng: 2.1575, distKm: 2.3, hood: "Montjuïc" }
+      "org-3": { lat: 41.3714, lng: 2.1575, distKm: 2.3, hood: "Montjuïc" },
+      "org-4": { lat: 41.4106, lng: 2.1642, distKm: 2.6, hood: "Vila de Gràcia · Nou Sardenya" },
+      "org-5": { lat: 41.4112, lng: 2.2255, distKm: 4.8, hood: "Parc del Fòrum · Besòs" },
+      "org-6": { lat: 41.3752, lng: 2.1671, distKm: 1.2, hood: "Paral·lel · Poble-sec" }
     };
     const orgIds = [...new Set(list.map(e => e.orgId))];
     let pins = orgIds.map((oid, idx) => {
@@ -1607,7 +1624,7 @@
     if (ui.fanPublicId) return renderPublicShell(`<div style="padding-top:32px">${renderPublicFanProfile(ui.fanPublicId)}</div>`);
 
     if (ui.pubPage === "events") {
-      const cats = ["Todos", "Música", "Deporte", "Cultura"];
+      const cats = ["Todos", "Música", "Deporte", "Festivales", "Comedia", "Cultura"];
       const list = state.events.filter(e => isEventPubliclyListed(e) && (ui.category === "Todos" || e.category === ui.category) && (!ui.search || e.title.toLowerCase().includes(ui.search.toLowerCase())));
       return renderPublicShell(`
         <div style="padding-top:40px">
@@ -2189,7 +2206,7 @@
 
     // Home page with Immersive Layered Parallax Hero + Kinetic Marquee + Horizontal Carousel + Asymmetric Bento
     const allFeatured = state.events.filter(e => e.status === "on_sale" || e.status === "sold_out");
-    const homeCats = ["Todos", "Música", "Deporte", "Cultura"];
+    const homeCats = ["Todos", "Música", "Deporte", "Festivales", "Comedia", "Cultura"];
     const featured = ui.homeCat === "Todos" ? allFeatured : allFeatured.filter(e => e.category === ui.homeCat);
     const sampleQr = qrMatrix("TKT-9041", 2);
     const marqueeItems = [
@@ -2541,7 +2558,7 @@
       `;
     }
 
-    const cats = ["Todos", "Música", "Deporte", "Cultura"];
+    const cats = ["Todos", "Música", "Deporte", "Festivales", "Comedia", "Cultura"];
     const list = state.events.filter(e => isEventPubliclyListed(e) && (ui.category === "Todos" || e.category === ui.category) && (!ui.search || e.title.toLowerCase().includes(ui.search.toLowerCase())));
     return `
       <div class="page-head">
@@ -5607,7 +5624,7 @@
               </div>
               <div class="field"><label for="neT">Título del evento</label><input class="input" id="neT" required placeholder="Ej. Concierto Fin de Gira"/></div>
               <div class="grid-2">
-                <div class="field"><label for="neCat">Categoría</label><select class="select" id="neCat"><option value="Música">Música</option><option value="Deporte">Deporte</option><option value="Cultura">Cultura</option><option value="Otros">Otros</option></select></div>
+                <div class="field"><label for="neCat">Categoría</label><select class="select" id="neCat"><option value="Música">Música</option><option value="Deporte">Deporte</option><option value="Festivales">Festivales</option><option value="Comedia">Comedia</option><option value="Cultura">Cultura</option></select></div>
                 <div class="field"><label for="neVenue">Recinto</label><select class="select" id="neVenue">${org.venues.map(v => `<option value="${v.id}" ${v.id === evVenue.id ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select></div>
               </div>
               <div class="field">
