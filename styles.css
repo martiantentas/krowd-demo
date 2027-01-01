@@ -6559,15 +6559,15 @@ html.theme-fading *::after {
 
 .k-apple-alert {
   position: relative;
-  width: 276px;
+  width: min(320px, calc(100vw - 32px));
   padding: 22px 18px 18px;
-  border-radius: 34px;
+  border-radius: 30px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 14px;
   isolation: isolate;
-  background: linear-gradient(0deg, rgba(191, 191, 191, 0.1), rgba(191, 191, 191, 0.1)), rgba(255, 255, 255, 0.84);
+  background: linear-gradient(0deg, rgba(191, 191, 191, 0.1), rgba(191, 191, 191, 0.1)), rgba(255, 255, 255, 0.88);
   backdrop-filter: blur(28px) saturate(180%);
   -webkit-backdrop-filter: blur(28px) saturate(180%);
   box-shadow:
@@ -6577,6 +6577,26 @@ html.theme-fading *::after {
     inset 0 1px 0 rgba(255, 255, 255, 0.85),
     0 18px 48px rgba(0, 0, 0, 0.25);
   animation: kDdReveal 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.k-apple-meta {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: rgba(90, 63, 192, 0.08);
+  border: 1px solid rgba(90, 63, 192, 0.18);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.4;
+}
+
+[data-theme="dark"] .k-apple-meta {
+  background: rgba(203, 184, 255, 0.1);
+  border-color: rgba(203, 184, 255, 0.22);
+  color: #f3f0ff;
 }
 
 [data-theme="dark"] .k-apple-alert {

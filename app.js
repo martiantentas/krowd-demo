@@ -308,6 +308,10 @@
       commTabFeed: "Feed", commTabPolls: "Participa",
       mktResale: "Reventa", mktAuctions: "Subastas", mktMoments: "Momentos", mktVerified: "Precio oficial verificado",
       mktSellerVer: "Identidad verificada", mktNoMarkup: "0 % sobreprecio", mktBuyNow: "Comprar",
+      confirmCancel: "Cancelar", confirmLogoutTitle: "¿Cerrar sesión?", confirmLogoutDesc: "Tendrás que volver a iniciar sesión para acceder a tus entradas y actividad.", confirmLogoutBtn: "Cerrar sesión",
+      confirmBuyResaleTitle: "¿Confirmar compra en reventa?", confirmBuyResaleBtn: "Confirmar compra",
+      confirmUnresaleTitle: "¿Retirar de la reventa?", confirmUnresaleDesc: "La entrada volverá a estar activa en tu cartera y dejará de mostrarse en el mercado secundario.", confirmUnresaleBtn: "Retirar entrada",
+      confirmRedeemTitle: "¿Canjear recompensa?", confirmRedeemBtn: "Canjear ahora",
       tixTab: "Entradas", memTab: "Abonos", calTab: "Mi calendario",
       stFinished: "Finalizado", stCancelled: "Cancelado", stPostponed: "Aplazado", btnSummary: "Ver resumen"
     },
@@ -376,6 +380,10 @@
       commTabFeed: "Feed", commTabPolls: "Participa",
       mktResale: "Reventa", mktAuctions: "Subhastes", mktMoments: "Moments", mktVerified: "Preu oficial verificat",
       mktSellerVer: "Identitat verificada", mktNoMarkup: "0 % sobrepreu", mktBuyNow: "Comprar",
+      confirmCancel: "Cancel·lar", confirmLogoutTitle: "Vols tancar sessió?", confirmLogoutDesc: "Hauràs de tornar a iniciar sessió per accedir a les teves entrades i activitat.", confirmLogoutBtn: "Tancar sessió",
+      confirmBuyResaleTitle: "Confirmar compra en revenda?", confirmBuyResaleBtn: "Confirmar compra",
+      confirmUnresaleTitle: "Retirar de la revenda?", confirmUnresaleDesc: "L'entrada tornarà a estar activa a la teva cartera i deixarà de mostrar-se al mercat secundari.", confirmUnresaleBtn: "Retirar entrada",
+      confirmRedeemTitle: "Bescanviar recompensa?", confirmRedeemBtn: "Bescanviar ara",
       tixTab: "Entrades", memTab: "Abonaments", calTab: "El meu calendari",
       stFinished: "Finalitzat", stCancelled: "Cancel·lat", stPostponed: "Ajornat", btnSummary: "Veure resum"
     },
@@ -444,6 +452,10 @@
       commTabFeed: "Feed", commTabPolls: "Engage",
       mktResale: "Resale", mktAuctions: "Auctions", mktMoments: "Moments", mktVerified: "Verified face value",
       mktSellerVer: "Verified ID", mktNoMarkup: "0% markup", mktBuyNow: "Buy now",
+      confirmCancel: "Cancel", confirmLogoutTitle: "Sign out?", confirmLogoutDesc: "You will need to sign in again to access your tickets and activity.", confirmLogoutBtn: "Sign out",
+      confirmBuyResaleTitle: "Confirm resale purchase?", confirmBuyResaleBtn: "Confirm purchase",
+      confirmUnresaleTitle: "Remove from resale?", confirmUnresaleDesc: "Your ticket will return to your active wallet and stop appearing on the marketplace.", confirmUnresaleBtn: "Remove listing",
+      confirmRedeemTitle: "Redeem reward?", confirmRedeemBtn: "Redeem now",
       tixTab: "Tickets", memTab: "Season passes", calTab: "My calendar",
       stFinished: "Finished", stCancelled: "Cancelled", stPostponed: "Postponed", btnSummary: "View recap"
     }
@@ -5057,6 +5069,33 @@
     $("appleAlertBg").onclick = (e) => { if (e.target.id === "appleAlertBg") closeModal(); };
   }
 
+  function openConfirmModal({ title, desc, meta = "", confirmLabel = "Confirmar", cancelLabel = "", tone = "primary", onConfirm }) {
+    const btnCls = tone === "danger" ? "k-apple-btn-danger" : "k-apple-btn-primary";
+    const cLbl = cancelLabel || t("confirmCancel");
+    $("modalRoot").innerHTML = `
+      <div class="k-apple-backdrop" id="kConfirmBg" role="alertdialog" aria-modal="true" aria-labelledby="kConfirmTitle">
+        <div class="k-apple-alert">
+          <div class="k-apple-head">
+            <div class="k-apple-title" id="kConfirmTitle">${esc(title)}</div>
+            <div class="k-apple-desc">${esc(desc)}</div>
+          </div>
+          ${meta ? `<div class="k-apple-meta">${esc(meta)}</div>` : ""}
+          <div class="k-apple-btns">
+            <button class="k-apple-btn ${btnCls}" id="kConfirmOk" type="button">${esc(confirmLabel)}</button>
+            <button class="k-apple-btn k-apple-btn-neutral" id="kConfirmCancel" type="button">${esc(cLbl)}</button>
+          </div>
+        </div>
+      </div>
+    `;
+    $("kConfirmOk").onclick = () => {
+      closeModal();
+      if (onConfirm) onConfirm();
+    };
+    $("kConfirmCancel").onclick = closeModal;
+    $("kConfirmBg").onclick = (e) => { if (e.target.id === "kConfirmBg") closeModal(); };
+    setTimeout(() => { if ($("kConfirmCancel")) $("kConfirmCancel").focus(); }, 20);
+  }
+
   function guardUnsavedAnalytics(nextFn) {
     if (ui.anEditMode && ui.anDirty) {
       openUnsavedAlertModal(nextFn);
@@ -7032,8 +7071,18 @@
     if ($("openLoginFooter")) $("openLoginFooter").onclick = openLoginModal;
     if ($("heroEnterBtn")) $("heroEnterBtn").onclick = openLoginModal;
     if ($("howSignInBtn")) $("howSignInBtn").onclick = openLoginModal;
-    if ($("logoutBtn")) $("logoutBtn").onclick = () => guardUnsavedAnalytics(() => { ui.userMenuOpen = false; logout(); });
-    document.querySelectorAll("[data-ws-logout], [data-prof-logout]").forEach(b => { b.onclick = () => guardUnsavedAnalytics(() => { ui.userMenuOpen = false; logout(); }); });
+    const confirmLogoutAction = () => guardUnsavedAnalytics(() => {
+      ui.userMenuOpen = false;
+      openConfirmModal({
+        title: t("confirmLogoutTitle"),
+        desc: t("confirmLogoutDesc"),
+        confirmLabel: t("confirmLogoutBtn"),
+        tone: "danger",
+        onConfirm: () => logout()
+      });
+    });
+    if ($("logoutBtn")) $("logoutBtn").onclick = confirmLogoutAction;
+    document.querySelectorAll("[data-ws-logout], [data-prof-logout]").forEach(b => { b.onclick = confirmLogoutAction; });
     document.querySelectorAll("[data-set-theme]").forEach(b => {
       b.onclick = (e) => switchTheme(b.dataset.setTheme, e);
     });
@@ -7781,26 +7830,54 @@
 
     document.querySelectorAll("[data-buy-resale]").forEach(b => {
       b.onclick = () => {
-        const t = state.tickets.find(x => x.id === b.dataset.buyResale);
-        const ev = t ? getEvent(t.eventId) : null;
-        if (!t || !checkTransactionAllowed(ev)) return;
-        const run = () => { if (!state.sessionRole) state.sessionRole = "fan"; t.ownerFanId = getFan().id; t.listedForResale = false; t.status = "valid"; save(); ui.tab = "tickets"; ui.eventId = null; toast(`Ya estás dentro. Entrada ${t.id} comprada.`); render(); };
-        if (t.nominal) requireKycL2("comprar entrada nominal en reventa", run); else run();
+        const tkt = state.tickets.find(x => x.id === b.dataset.buyResale);
+        const ev = tkt ? getEvent(tkt.eventId) : null;
+        if (!tkt || !checkTransactionAllowed(ev)) return;
+        const seller = getFan(tkt.ownerFanId);
+        const run = () => { if (!state.sessionRole) state.sessionRole = "fan"; tkt.ownerFanId = getFan().id; tkt.listedForResale = false; tkt.status = "valid"; save(); ui.tab = "tickets"; ui.eventId = null; toast(`Ya estás dentro. Entrada ${tkt.id} comprada.`); render(); };
+        openConfirmModal({
+          title: t("confirmBuyResaleTitle"),
+          desc: `${ev ? ev.title : tkt.id} · Vendedor: ${seller ? seller.name : "Fan verificado"}. El importe se transfiere al instante y el pase queda a tu nombre.`,
+          meta: `${eur(tkt.resalePrice)} · ${t("mktNoMarkup")} · #${tkt.id}`,
+          confirmLabel: `${t("confirmBuyResaleBtn")} · ${eur(tkt.resalePrice)}`,
+          tone: "primary",
+          onConfirm: () => { if (tkt.nominal) requireKycL2("comprar entrada nominal en reventa", run); else run(); }
+        });
       };
     });
     if ($("buyMomBtn")) $("buyMomBtn").onclick = () => {
       const m = MOMENTS.find(x => x.id === ui.momentId);
-      getFan().moments.unshift({ id: m.id, title: m.title, artist: m.artist, edition: m.edition, floorEur: m.priceEur });
-      save(); toast("Momento añadido a tu perfil."); ui.momentId = null; render();
+      if (!m) return;
+      openConfirmModal({
+        title: "¿Confirmar compra de Momento?",
+        desc: `Añadirás «${m.title}» (${m.artist}) a tu colección verificada de perfil.`,
+        meta: `${eur(m.priceEur)} · Edición ${m.edition}`,
+        confirmLabel: `Comprar · ${eur(m.priceEur)}`,
+        tone: "primary",
+        onConfirm: () => {
+          getFan().moments.unshift({ id: m.id, title: m.title, artist: m.artist, edition: m.edition, floorEur: m.priceEur });
+          save(); toast("Momento añadido a tu perfil."); ui.momentId = null; render();
+        }
+      });
     };
 
     document.querySelectorAll("[data-open-qr]").forEach(b => { b.onclick = (e) => { e.stopPropagation(); openDoorPassModal(b.dataset.openQr); }; });
     document.querySelectorAll("[data-unresale]").forEach(b => {
       b.onclick = () => {
-        const t = state.tickets.find(x => x.id === b.dataset.unresale);
-        if (!t || t.ownerFanId !== getFan().id) { toast("Solo el titular puede retirar esta entrada."); return; }
-        t.listedForResale = false; t.resalePrice = null; t.status = "valid";
-        save(); toast(`Entrada ${t.id} retirada de la reventa oficial.`); render();
+        const tkt = state.tickets.find(x => x.id === b.dataset.unresale);
+        if (!tkt || tkt.ownerFanId !== getFan().id) { toast("Solo el titular puede retirar esta entrada."); return; }
+        const ev = getEvent(tkt.eventId);
+        openConfirmModal({
+          title: t("confirmUnresaleTitle"),
+          desc: t("confirmUnresaleDesc"),
+          meta: `${ev ? ev.title : tkt.id} · #${tkt.id}`,
+          confirmLabel: t("confirmUnresaleBtn"),
+          tone: "primary",
+          onConfirm: () => {
+            tkt.listedForResale = false; tkt.resalePrice = null; tkt.status = "valid";
+            save(); toast(`Entrada ${tkt.id} retirada de la reventa oficial.`); render();
+          }
+        });
       };
     });
     document.querySelectorAll("[data-resale]").forEach(b => {
@@ -8051,7 +8128,17 @@
       }, { passive: true });
     }
     document.querySelectorAll("[data-comm-filter]").forEach(b => { b.onclick = () => { ui.commFilter = b.dataset.commFilter; render(); }; });
-    document.querySelectorAll("[data-del-post]").forEach(b => { b.onclick = () => { state.feedPosts = state.feedPosts.filter(x => x.id !== b.dataset.delPost); save(); toast("Publicación eliminada."); render(); }; });
+    document.querySelectorAll("[data-del-post]").forEach(b => {
+      b.onclick = () => {
+        openConfirmModal({
+          title: "¿Eliminar publicación?",
+          desc: "Esta publicación y sus comentarios se eliminarán de forma permanente de la comunidad.",
+          confirmLabel: "Eliminar publicación",
+          tone: "danger",
+          onConfirm: () => { state.feedPosts = state.feedPosts.filter(x => x.id !== b.dataset.delPost); save(); toast("Publicación eliminada."); render(); }
+        });
+      };
+    });
     document.querySelectorAll("[data-comment-form]").forEach(form => {
       form.onsubmit = (e) => {
         e.preventDefault();
@@ -8159,7 +8246,20 @@
         toast(after.badge !== before ? `Nivel actualizado a ${after.name} (${after.badge}).` : `100 pts liberados a tu saldo.`);
       }
     };
-    document.querySelectorAll("[data-redeem]").forEach(b => { b.onclick = () => { const r = state.rewards.find(x => x.id === b.dataset.redeem), f = getFan(); if (f.kwdBalance >= r.costKwd && r.stock > 0) { f.kwdBalance -= r.costKwd; r.stock -= 1; save(); toast(`Canjeado: ${r.title}`); render(); } }; });
+    document.querySelectorAll("[data-redeem]").forEach(b => {
+      b.onclick = () => {
+        const r = state.rewards.find(x => x.id === b.dataset.redeem), f = getFan();
+        if (!r || f.kwdBalance < r.costKwd || r.stock <= 0) return;
+        openConfirmModal({
+          title: t("confirmRedeemTitle"),
+          desc: `Vas a canjear «${r.title}» (${r.providerName}). Los Krowdies se descontarán de tu saldo disponible.`,
+          meta: `-${r.costKwd} Krowdies · Saldo tras canje: ${f.kwdBalance - r.costKwd}`,
+          confirmLabel: t("confirmRedeemBtn"),
+          tone: "primary",
+          onConfirm: () => { f.kwdBalance -= r.costKwd; r.stock -= 1; save(); toast(`Canjeado: ${r.title}`); render(); }
+        });
+      };
+    });
     document.querySelectorAll("[data-follow-org]").forEach(b => { b.onclick = () => { const f = getFan(), oid = b.dataset.followOrg, o = getOrg(oid); if (f.followingOrgs.includes(oid)) { f.followingOrgs = f.followingOrgs.filter(x => x !== oid); o.followers -= 1; } else { f.followingOrgs.push(oid); o.followers += 1; } save(); render(); }; });
 
     // Organizer / Artist / Staff / Admin
@@ -8404,10 +8504,19 @@
       const views = state.anViews[sc];
       if (!views || views.length <= 1) return;
       const activeId = ui.anActiveView[sc];
-      state.anViews[sc] = views.filter(v => v.id !== activeId);
-      ui.anActiveView[sc] = state.anViews[sc][0].id;
-      ui.anEditMode = false; ui.anDirty = false; ui.anSnapshot = null;
-      save(); toast("Vista eliminada."); render();
+      const vObj = views.find(v => v.id === activeId);
+      openConfirmModal({
+        title: "¿Eliminar vista guardada?",
+        desc: `Se borrará la configuración personalizada «${vObj ? vObj.name : "Vista"}». Esta acción no se puede deshacer.`,
+        confirmLabel: "Eliminar vista",
+        tone: "danger",
+        onConfirm: () => {
+          state.anViews[sc] = views.filter(v => v.id !== activeId);
+          ui.anActiveView[sc] = state.anViews[sc][0].id;
+          ui.anEditMode = false; ui.anDirty = false; ui.anSnapshot = null;
+          save(); toast("Vista eliminada."); render();
+        }
+      });
     };
     document.querySelectorAll("[data-wdg-span]").forEach(b => {
       b.onclick = () => {
@@ -8556,7 +8665,21 @@
         render();
       };
     });
-    document.querySelectorAll("[data-cancel-ev]").forEach(b => { b.onclick = () => { getEvent(b.dataset.cancelEv).status = "cancelled"; save(); toast("Evento cancelado. Reembolso automático disparado."); render(); }; });
+    document.querySelectorAll("[data-cancel-ev]").forEach(b => {
+      b.onclick = () => {
+        const ev = getEvent(b.dataset.cancelEv);
+        if (!ev) return;
+        const soldCnt = (ev.ticketTypes || []).reduce((a, b) => a + (b.sold || 0), 0);
+        openConfirmModal({
+          title: "¿Cancelar este evento?",
+          desc: `Se cancelará «${ev.title}» y se disparará el reembolso automático del 100 % a todos los compradores. Esta acción no se puede revertir.`,
+          meta: `${soldCnt} entradas vendidas · Reembolso automático`,
+          confirmLabel: "Sí, cancelar evento",
+          tone: "danger",
+          onConfirm: () => { ev.status = "cancelled"; save(); toast("Evento cancelado. Reembolso automático disparado."); render(); }
+        });
+      };
+    });
     const getActiveOrgMap = () => {
       const o = getOrg();
       const activeVenue = o.venues.find(v => v.id === ui.orgVenueId) || o.venues[0];
@@ -8597,12 +8720,20 @@
     if ($("delTplBtn")) $("delTplBtn").onclick = () => {
       const { activeVenue, tplIds, activeTplId, map } = getActiveOrgMap();
       if (tplIds.length <= 1) return;
-      activeVenue.templateIds = activeVenue.templateIds.filter(id => id !== activeTplId);
-      if (activeVenue.mapId === activeTplId) activeVenue.mapId = activeVenue.templateIds[0];
-      ui.orgTplId = activeVenue.templateIds[0];
-      save();
-      toast(`Plantilla «${map?.name || ""}» eliminada.`);
-      render();
+      openConfirmModal({
+        title: "¿Eliminar plantilla de plano?",
+        desc: `Se eliminará la plantilla «${map?.name || ""}» de ${activeVenue.name}. Los eventos ya publicados conservarán su plano.`,
+        confirmLabel: "Eliminar plantilla",
+        tone: "danger",
+        onConfirm: () => {
+          activeVenue.templateIds = activeVenue.templateIds.filter(id => id !== activeTplId);
+          if (activeVenue.mapId === activeTplId) activeVenue.mapId = activeVenue.templateIds[0];
+          ui.orgTplId = activeVenue.templateIds[0];
+          save();
+          toast(`Plantilla «${map?.name || ""}» eliminada.`);
+          render();
+        }
+      });
     };
     document.querySelectorAll("[data-edit-seat]").forEach(b => {
       b.onclick = () => {
@@ -8730,12 +8861,20 @@
         if (!z) return;
         const zSeats = (map.seats || []).filter(s => s.zoneId === z.id);
         const remCap = Number(z.capacity || zSeats.length || 0);
-        map.zones.splice(zi, 1);
-        map.seats = (map.seats || []).filter(s => s.zoneId !== z.id);
-        activeVenue.capacity = Math.max(0, Number(activeVenue.capacity || 0) - remCap);
-        save();
-        toast(`Zona «${z.name}» eliminada de la plantilla.`);
-        render();
+        openConfirmModal({
+          title: "¿Eliminar zona del plano?",
+          desc: `Se eliminará «${z.name}» junto con sus ${remCap} plazas de la plantilla actual.`,
+          confirmLabel: "Eliminar zona",
+          tone: "danger",
+          onConfirm: () => {
+            map.zones.splice(zi, 1);
+            map.seats = (map.seats || []).filter(s => s.zoneId !== z.id);
+            activeVenue.capacity = Math.max(0, Number(activeVenue.capacity || 0) - remCap);
+            save();
+            toast(`Zona «${z.name}» eliminada de la plantilla.`);
+            render();
+          }
+        });
       };
     });
     if ($("addZoneForm")) $("addZoneForm").onsubmit = (e) => {
@@ -8981,10 +9120,19 @@
       b.onclick = () => {
         const o = getOrg();
         if (!o.blacklist) o.blacklist = [{ id: "bl-1", name: "Cuenta bot #8912", reason: "Intento de compra masiva automatizada", date: "2026-11-28" }];
-        o.blacklist = o.blacklist.filter(x => x.id !== b.dataset.unban);
-        save();
-        toast("Cuenta retirada de la blacklist del recinto.");
-        render();
+        const item = o.blacklist.find(x => x.id === b.dataset.unban);
+        openConfirmModal({
+          title: "¿Retirar de la blacklist?",
+          desc: `${item ? item.name : "Esta cuenta"} volverá a poder comprar entradas en los eventos de ${o.name}.`,
+          confirmLabel: "Retirar bloqueo",
+          tone: "primary",
+          onConfirm: () => {
+            o.blacklist = o.blacklist.filter(x => x.id !== b.dataset.unban);
+            save();
+            toast("Cuenta retirada de la blacklist del recinto.");
+            render();
+          }
+        });
       };
     });
     if ($("inviteTeamForm")) $("inviteTeamForm").onsubmit = (e) => {
@@ -9010,8 +9158,39 @@
       toast(`Propuesta de reparto (${primaryPct}% / ${secondaryPct}%) enviada a ${a.name}.`);
       render();
     };
-    document.querySelectorAll("[data-mact]").forEach(b => { b.onclick = () => { const m = state.memberships.find(x => x.id === b.dataset.mid); m.status = b.dataset.mact === "retain" ? "retained" : (b.dataset.mact === "restore" ? "active" : "burned"); save(); render(); }; });
-    document.querySelectorAll("[data-pplan]").forEach(b => { b.onclick = () => { getOrg().plan = b.dataset.pplan; save(); toast("Plan actualizado."); render(); }; });
+    document.querySelectorAll("[data-mact]").forEach(b => {
+      b.onclick = () => {
+        const m = state.memberships.find(x => x.id === b.dataset.mid);
+        if (!m) return;
+        const act = b.dataset.mact;
+        const isBurn = act !== "retain" && act !== "restore";
+        openConfirmModal({
+          title: isBurn ? "¿Anular abono permanentemente?" : (act === "retain" ? "¿Retener este abono?" : "¿Restaurar abono?"),
+          desc: isBurn
+            ? `El abono «${m.title}» quedará invalidado de forma irreversible.`
+            : (act === "retain" ? `El abono «${m.title}» quedará retenido temporalmente hasta nueva orden.` : `El abono «${m.title}» volverá a estar activo para el titular.`),
+          confirmLabel: isBurn ? "Anular abono" : (act === "retain" ? "Retener abono" : "Restaurar"),
+          tone: isBurn ? "danger" : "primary",
+          onConfirm: () => {
+            m.status = act === "retain" ? "retained" : (act === "restore" ? "active" : "burned");
+            save(); render();
+          }
+        });
+      };
+    });
+    document.querySelectorAll("[data-pplan]").forEach(b => {
+      b.onclick = () => {
+        const pl = getPlan(b.dataset.pplan);
+        openConfirmModal({
+          title: `¿Cambiar al plan ${pl ? pl.name : b.dataset.pplan}?`,
+          desc: "Las nuevas comisiones y límites de vistas se aplicarán de inmediato a tu cuenta de organizador.",
+          meta: pl ? `${pl.monthlyEur} €/mes · ${pl.pct}% + ${pl.fixedEur.toFixed(2).replace(".", ",")} € / entrada` : "",
+          confirmLabel: `Activar ${pl ? pl.name : "plan"}`,
+          tone: "primary",
+          onConfirm: () => { getOrg().plan = b.dataset.pplan; save(); toast("Plan actualizado."); render(); }
+        });
+      };
+    });
 
     // Artist Profile & Verified Polls
     document.querySelectorAll("[data-acc-sp]").forEach(b => { b.onclick = () => { const sp = getArtist().splits[Number(b.dataset.accSp)]; sp.accepted = true; const ev = getEvent(sp.eventId); if (ev && ev.status === "draft") ev.status = "on_sale"; save(); toast("Reparto aceptado."); render(); }; });
@@ -9180,18 +9359,39 @@
       state.auditLog.unshift({ id: `al-${Date.now()}`, ts, actor: "Superadmin KROWD", action, detail });
     };
     if ($("pauseBtn")) $("pauseBtn").onclick = () => {
-      state.platformConfig.contractsPaused = !state.platformConfig.contractsPaused;
-      logAdminAction(state.platformConfig.contractsPaused ? "Pausa emergencia activada" : "Emisión reanudada", "Interruptor global de emisión de entradas.");
-      save(); render();
+      const willPause = !state.platformConfig.contractsPaused;
+      openConfirmModal({
+        title: willPause ? "¿Activar pausa global de emergencia?" : "¿Reanudar emisión global?",
+        desc: willPause
+          ? "Se bloqueará inmediatamente la compra, reventa y transferencia de entradas en toda la plataforma KROWD."
+          : "Se reactivará la emisión, compra y reventa de entradas en toda la plataforma.",
+        confirmLabel: willPause ? "Activar pausa global" : "Reanudar emisión",
+        tone: willPause ? "danger" : "primary",
+        onConfirm: () => {
+          state.platformConfig.contractsPaused = willPause;
+          logAdminAction(willPause ? "Pausa emergencia activada" : "Emisión reanudada", "Interruptor global de emisión de entradas.");
+          save(); render();
+        }
+      });
     };
     document.querySelectorAll("[data-slash]").forEach(b => {
       b.onclick = () => {
         const o = getOrg(b.dataset.slash);
-        o.reputationScore = Math.max(0, o.reputationScore - 15);
-        o.badge = o.reputationScore >= 90 ? "Gold" : (o.reputationScore >= 80 ? "Silver" : "Bronze");
-        o.escrowInstantPct = o.badge === "Gold" ? 100 : (o.badge === "Silver" ? 50 : 30);
-        logAdminAction("Penalización reputación (-15)", `${o.name} pasa a ${o.badge} (${o.reputationScore}/100, cobro inst. ${o.escrowInstantPct}%).`);
-        save(); render();
+        if (!o) return;
+        openConfirmModal({
+          title: "¿Penalizar reputación (-15 pts)?",
+          desc: `Se reducirá la puntuación de ${o.name}, lo que puede rebajar su nivel de badge y su porcentaje de cobro instantáneo.`,
+          meta: `Actual: ${o.reputationScore}/100 (${o.badge}) -> Nuevo: ${Math.max(0, o.reputationScore - 15)}/100`,
+          confirmLabel: "Aplicar penalización",
+          tone: "danger",
+          onConfirm: () => {
+            o.reputationScore = Math.max(0, o.reputationScore - 15);
+            o.badge = o.reputationScore >= 90 ? "Gold" : (o.reputationScore >= 80 ? "Silver" : "Bronze");
+            o.escrowInstantPct = o.badge === "Gold" ? 100 : (o.badge === "Silver" ? 50 : 30);
+            logAdminAction("Penalización reputación (-15)", `${o.name} pasa a ${o.badge} (${o.reputationScore}/100, cobro inst. ${o.escrowInstantPct}%).`);
+            save(); render();
+          }
+        });
       };
     });
     document.querySelectorAll("[data-boost]").forEach(b => {
@@ -9209,9 +9409,19 @@
         const ev = getEvent(b.dataset.admEvStatus);
         if (!ev) return;
         const wasSusp = ev.status === "suspended";
-        ev.status = wasSusp ? "on_sale" : "suspended";
-        logAdminAction(wasSusp ? "Evento reactivado" : "Evento suspendido", `${ev.title} (${ev.id}).`);
-        save(); toast(wasSusp ? `Evento «${ev.title}» reactivado.` : `Evento «${ev.title}» suspendido.`); render();
+        openConfirmModal({
+          title: wasSusp ? "¿Reactivar evento?" : "¿Suspender evento?",
+          desc: wasSusp
+            ? `«${ev.title}» volverá a estar a la venta en la cartelera.`
+            : `«${ev.title}» quedará suspendido y se detendrá su venta inmediatamente.`,
+          confirmLabel: wasSusp ? "Reactivar evento" : "Suspender evento",
+          tone: wasSusp ? "primary" : "danger",
+          onConfirm: () => {
+            ev.status = wasSusp ? "on_sale" : "suspended";
+            logAdminAction(wasSusp ? "Evento reactivado" : "Evento suspendido", `${ev.title} (${ev.id}).`);
+            save(); toast(wasSusp ? `Evento «${ev.title}» reactivado.` : `Evento «${ev.title}» suspendido.`); render();
+          }
+        });
       };
     });
     document.querySelectorAll("[data-adm-ev-vis]").forEach(b => {
@@ -9228,9 +9438,20 @@
       b.onclick = () => {
         const f = getFan(b.dataset.admBanFan);
         if (!f) return;
-        f.globalBanned = !f.globalBanned;
-        logAdminAction(f.globalBanned ? "Blacklist global aplicada" : "Blacklist global retirada", `${f.name} (${f.email}).`);
-        save(); toast(f.globalBanned ? `${f.name} añadido a la blacklist global.` : `${f.name} desbloqueado.`); render();
+        const willBan = !f.globalBanned;
+        openConfirmModal({
+          title: willBan ? "¿Bloquear cuenta globalmente?" : "¿Desbloquear cuenta?",
+          desc: willBan
+            ? `${f.name} (${f.email}) no podrá comprar, revender ni transferir entradas en ningún recinto de KROWD.`
+            : `${f.name} recuperará el acceso completo a compras y reventa en KROWD.`,
+          confirmLabel: willBan ? "Aplicar bloqueo global" : "Desbloquear cuenta",
+          tone: willBan ? "danger" : "primary",
+          onConfirm: () => {
+            f.globalBanned = willBan;
+            logAdminAction(willBan ? "Blacklist global aplicada" : "Blacklist global retirada", `${f.name} (${f.email}).`);
+            save(); toast(willBan ? `${f.name} añadido a la blacklist global.` : `${f.name} desbloqueado.`); render();
+          }
+        });
       };
     });
     document.querySelectorAll("[data-pi]").forEach(inp => {
