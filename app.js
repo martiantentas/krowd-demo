@@ -279,7 +279,26 @@
       catMusSub: "Salas y giras", catDepSub: "Clubes y liga", catCulSub: "Teatro y arte", catHowSub: "Guía y Q&A",
       nlH2: "Únete a la lista de KROWD", nlP: "Entérate antes de las nuevas fechas, preventas y sorpresas de tus salas favoritas.", nlPh: "tu@correo.com", nlBtn: "Suscribirme",
       orgBandH2: "¿Llevas una sala, un club o una gira?", orgBandP: "Empieza gratis hasta 1.000 entradas al mes, protege tu taquilla de la reventa abusiva y llena cada butaca con SeatShare.", orgBandBtn: "Ver planes y herramientas",
-      tixOfficial: "Precio oficial 24,00 €", tixIn: "Ya estás dentro.", tixPts: "Suma +100 pts al acceder"
+      tixOfficial: "Precio oficial 24,00 €", tixIn: "Ya estás dentro.", tixPts: "Suma +100 pts al acceder",
+      catActive: "Cartelera activa", catShowing: "Mostrando", catOf: "de", catEventsWord: "eventos",
+      catNoRes: "No hay eventos que coincidan con tu búsqueda.",
+      lblDateTime: "Fecha y hora", lblVenue: "Recinto", lblAvail: "Disponibilidad",
+      lblOnlyLeft: "Solo", lblFree: "libres", lblFreeTix: "entradas libres", lblSoldWait: "Agotado · Lista espera",
+      lblSeated: "Numerado", lblStanding: "Pista", lblOffResale: "Reventa oficial", lblNonTransf: "Intransferible",
+      catFootL: "Entradas verificadas directamente con el recinto.", catFootR: "Acceso QR dinámico · 15 s",
+      venActiveEvs: "eventos activos", venFollowers: "seguidores", venSeeLineup: "Ver programación",
+      venTopH2: "Top organizadores", venTopSub: "Las salas y clubes con más movimiento estos días.",
+      rkToday: "Hoy", rkWeek: "Esta semana", rkMonth: "Este mes", rkAll: "Histórico",
+      thOrg: "ORGANIZADOR", thGrowth: "CRECIMIENTO FANS", thTix: "ENTRADAS", thRep: "REPUTACIÓN",
+      orgEyebrow: "Para salas, promotoras, teatros y clubes",
+      orgH1: "Tu taquilla, tus reglas y tu público, de principio a fin.",
+      orgLead: "Vende sin fricciones, acaba con la especulación, recupera ingresos en cada reventa y conoce por fin a quienes llenan tu sala cada semana.",
+      orgBtnOrg: "Entrar como organizador", orgBtnArt: "Acceso para artistas",
+      orgCalcH3: "Calcula tu plan ideal", orgCalcRec: "Recomendado", orgCalcTix: "Entradas al mes",
+      orgCalcPx: "Precio medio entrada", orgCalcVol: "Volumen mensual estimado",
+      orgCalcSave: "Ahorro frente a taquilla tradicional",
+      orgWhyH2: "Por qué los organizadores eligen KROWD",
+      orgWhySub: "Resolvemos los problemas que las ticketeras tradicionales ignoran: fraude, reventa sin control, butacas vacías y pérdida de relación con tu público."
     },
     ca: {
       navEvents: "Esdeveniments", navVenues: "Recintes", navHow: "Com funciona", navOrgs: "Per a organitzadors",
@@ -318,7 +337,26 @@
       catMusSub: "Sales i gires", catDepSub: "Clubs i lliga", catCulSub: "Teatre i art", catHowSub: "Guia i Q&A",
       nlH2: "Uneix-te a la llista de KROWD", nlP: "Assabenta't abans de noves dates, prevendes i sorpreses de les teves sales preferides.", nlPh: "tu@correu.cat", nlBtn: "Subscriure'm",
       orgBandH2: "Portes una sala, un club o una gira?", orgBandP: "Comença gratis fins a 1.000 entrades al mes, protegeix la taquilla de la reventa abusiva i omple cada butaca amb SeatShare.", orgBandBtn: "Veure plans i eines",
-      tixOfficial: "Preu oficial 24,00 €", tixIn: "Ja ets dins.", tixPts: "Suma +100 pts en accedir"
+      tixOfficial: "Preu oficial 24,00 €", tixIn: "Ja ets dins.", tixPts: "Suma +100 pts en accedir",
+      catActive: "Cartellera activa", catShowing: "Mostrant", catOf: "de", catEventsWord: "esdeveniments",
+      catNoRes: "No hi ha esdeveniments que coincideixin amb la cerca.",
+      lblDateTime: "Data i hora", lblVenue: "Recinte", lblAvail: "Disponibilitat",
+      lblOnlyLeft: "Només", lblFree: "lliures", lblFreeTix: "entrades lliures", lblSoldWait: "Exhaurit · Llista d'espera",
+      lblSeated: "Numerat", lblStanding: "Pista", lblOffResale: "Reventa oficial", lblNonTransf: "Intransferible",
+      catFootL: "Entrades verificades directament amb el recinte.", catFootR: "Accés QR dinàmic · 15 s",
+      venActiveEvs: "esdeveniments actius", venFollowers: "seguidors", venSeeLineup: "Veure programació",
+      venTopH2: "Top organitzadors", venTopSub: "Les sales i clubs amb més moviment aquests dies.",
+      rkToday: "Avui", rkWeek: "Aquesta setmana", rkMonth: "Aquest mes", rkAll: "Històric",
+      thOrg: "ORGANITZADOR", thGrowth: "CREIXEMENT FANS", thTix: "ENTRADES", thRep: "REPUTACIÓ",
+      orgEyebrow: "Per a sales, promotores, teatres i clubs",
+      orgH1: "La teva taquilla, les teves regles i el teu públic, de principi a fi.",
+      orgLead: "Ven sense friccions, acaba amb l'especulació, recupera ingressos en cada reventa i coneix per fi qui omple la sala cada setmana.",
+      orgBtnOrg: "Entrar com a organitzador", orgBtnArt: "Accés per a artistes",
+      orgCalcH3: "Calcula el teu pla ideal", orgCalcRec: "Recomanat", orgCalcTix: "Entrades al mes",
+      orgCalcPx: "Preu mitjà entrada", orgCalcVol: "Volum mensual estimat",
+      orgCalcSave: "Estalvi respecte a taquilla tradicional",
+      orgWhyH2: "Per què els organitzadors trien KROWD",
+      orgWhySub: "Resolem els problemes que les ticketeres tradicionals ignoren: frau, reventa sense control, butaques buides i pèrdua de relació amb el teu públic."
     },
     en: {
       navEvents: "Events", navVenues: "Venues", navHow: "How it works", navOrgs: "For organizers",
@@ -357,7 +395,26 @@
       catMusSub: "Venues & tours", catDepSub: "Clubs & league", catCulSub: "Theater & art", catHowSub: "Guide & Q&A",
       nlH2: "Join the KROWD list", nlP: "Hear first about new dates, presales, and perks from your favorite venues.", nlPh: "you@email.com", nlBtn: "Subscribe",
       orgBandH2: "Running a venue, club, or tour?", orgBandP: "Start free up to 1,000 tickets/month, protect your box office from scalpers, and fill every seat with SeatShare.", orgBandBtn: "See plans & tools",
-      tixOfficial: "Face value 24,00 €", tixIn: "You're in.", tixPts: "Earn +100 pts at the door"
+      tixOfficial: "Face value 24,00 €", tixIn: "You're in.", tixPts: "Earn +100 pts at the door",
+      catActive: "Active lineup", catShowing: "Showing", catOf: "of", catEventsWord: "events",
+      catNoRes: "No events match your search.",
+      lblDateTime: "Date & time", lblVenue: "Venue", lblAvail: "Availability",
+      lblOnlyLeft: "Only", lblFree: "left", lblFreeTix: "tickets left", lblSoldWait: "Sold out · Waitlist",
+      lblSeated: "Seated", lblStanding: "Standing", lblOffResale: "Official resale", lblNonTransf: "Non-transferable",
+      catFootL: "Tickets verified directly with the venue.", catFootR: "Dynamic QR entry · 15 s",
+      venActiveEvs: "active events", venFollowers: "followers", venSeeLineup: "View lineup",
+      venTopH2: "Top organizers", venTopSub: "The most active venues and clubs this week.",
+      rkToday: "Today", rkWeek: "This week", rkMonth: "This month", rkAll: "All time",
+      thOrg: "ORGANIZER", thGrowth: "FAN GROWTH", thTix: "TICKETS", thRep: "REPUTATION",
+      orgEyebrow: "For venues, promoters, theaters, and clubs",
+      orgH1: "Your box office, your rules, and your audience, end to end.",
+      orgLead: "Sell without friction, stop scalping, earn revenue on every resale, and finally know who fills your room every week.",
+      orgBtnOrg: "Sign in as organizer", orgBtnArt: "Artist portal",
+      orgCalcH3: "Estimate your ideal plan", orgCalcRec: "Recommended", orgCalcTix: "Tickets per month",
+      orgCalcPx: "Average ticket price", orgCalcVol: "Estimated monthly volume",
+      orgCalcSave: "Savings vs. legacy ticketing",
+      orgWhyH2: "Why organizers choose KROWD",
+      orgWhySub: "We fix what legacy ticketing ignores: fraud, unchecked scalping, empty seats, and losing touch with your audience."
     }
   };
   const t = (key) => (I18N[ui.lang] && I18N[ui.lang][key]) || I18N.es[key] || key;
@@ -1059,15 +1116,15 @@
   // =========================================================================
   function renderRichEventCatalog(list) {
     const totalPub = state.events.filter(e => e.status !== "draft").length;
-    const catTitle = ui.category === "Todos" ? "Cartelera activa" : `Cartelera · ${ui.category}`;
+    const catTitle = ui.category === "Todos" ? t("catActive") : `${t("catalogTitle")} · ${tCat(ui.category)}`;
     if (!list.length) {
-      return `<div class="surface" style="text-align:center;padding:36px"><p class="muted">No hay eventos que coincidan con tu búsqueda.</p></div>`;
+      return `<div class="surface" style="text-align:center;padding:36px"><p class="muted">${esc(t("catNoRes"))}</p></div>`;
     }
     return `
       <div class="ev-cat-frame sub-stage">
         <div class="ev-cat-head">
           <span class="small" style="font-weight:700">${esc(catTitle)}</span>
-          <span class="xs mono muted">Mostrando ${list.length} de ${totalPub} eventos</span>
+          <span class="xs mono muted">${esc(t("catShowing"))} ${list.length} ${esc(t("catOf"))} ${totalPub} ${esc(t("catEventsWord"))}</span>
           <span class="pgc-ch pgc-ch-l" aria-hidden="true"></span>
           <span class="pgc-ch pgc-ch-r" aria-hidden="true"></span>
         </div>
@@ -1084,22 +1141,22 @@
             const isSoldOut = ev.status === "sold_out" || left === 0;
             const isLow = !isSoldOut && (occ >= 85 || left <= 25);
             const statusPill = isSoldOut
-              ? `<span class="ev-rich-pill ev-rich-pill-danger"><span class="ev-pill-dot"></span>Agotado</span>`
+              ? `<span class="ev-rich-pill ev-rich-pill-danger"><span class="ev-pill-dot"></span>${esc(t("stSoldOut"))}</span>`
               : (isLow
-                ? `<span class="ev-rich-pill ev-rich-pill-warn"><span class="ev-pill-dot"></span>Últimas plazas</span>`
-                : `<span class="ev-rich-pill ev-rich-pill-ok"><span class="ev-pill-dot"></span>A la venta</span>`);
+                ? `<span class="ev-rich-pill ev-rich-pill-warn"><span class="ev-pill-dot"></span>${esc(t("stLast"))}</span>`
+                : `<span class="ev-rich-pill ev-rich-pill-ok"><span class="ev-pill-dot"></span>${esc(t("stOnSale"))}</span>`);
             const map = state.seatMaps[ev.mapId];
-            const thirdTag = org.id === "org-2"
+            const thirdTag = org.id === "org-2" || org.id === "org-4"
               ? "SeatShare"
-              : (ev.ticketTypes.some(t => t.nominal) ? "Nominal" : (ev.policy.resaleEnabled ? "Reventa oficial" : "Intransferible"));
+              : (ev.ticketTypes.some(t => t.nominal) ? "Nominal" : (ev.policy.resaleEnabled ? t("lblOffResale") : t("lblNonTransf")));
             const traits = [
-              ev.category,
-              map && map.mode === "seated" ? "Numerado" : "Pista",
+              tCat(ev.category),
+              map && map.mode === "seated" ? t("lblSeated") : t("lblStanding"),
               thirdTag
             ].slice(0, 3);
             const aforoText = isSoldOut
-              ? "Agotado · Lista espera"
-              : (isLow ? `Solo ${left} libres` : `${left} entradas libres`);
+              ? t("lblSoldWait")
+              : (isLow ? `${t("lblOnlyLeft")} ${left} ${t("lblFree")}` : `${left} ${t("lblFreeTix")}`);
             const aforoStyle = isSoldOut
               ? "color:var(--danger)"
               : (isLow ? "color:var(--warn)" : "");
@@ -1107,7 +1164,7 @@
               <article class="ev-rich-card">
                 <div class="stack-sm" style="gap:12px">
                   <div class="ev-rich-media" data-open-ev="${ev.id}">
-                    <img src="${eventImage(ev)}" alt="${esc(ev.title)}" loading="lazy"/>
+                    <img src="${eventImage(ev)}" alt="${esc(ev.title)}" loading="lazy" decoding="async"/>
                     <div class="ev-rich-media-top">
                       ${statusPill}
                     </div>
@@ -1120,25 +1177,25 @@
                     ${traits.map(tr => `<span class="ev-trait-chip">${esc(tr)}</span>`).join("")}
                   </div>
                   <div class="ev-meta-rows">
-                    <div class="ev-meta-row"><span>Fecha y hora</span><span>${fmtShortDate(ev.date)} · ${esc(ev.time)}</span></div>
-                    <div class="ev-meta-row"><span>Recinto</span><span style="font-family:var(--font-sans);font-weight:500">${esc(venueLoc)}</span></div>
-                    <div class="ev-meta-row"><span>Disponibilidad</span><span style="${aforoStyle}">${esc(aforoText)}</span></div>
+                    <div class="ev-meta-row"><span>${esc(t("lblDateTime"))}</span><span>${fmtShortDate(ev.date)} · ${esc(ev.time)}</span></div>
+                    <div class="ev-meta-row"><span>${esc(t("lblVenue"))}</span><span style="font-family:var(--font-sans);font-weight:500">${esc(venueLoc)}</span></div>
+                    <div class="ev-meta-row"><span>${esc(t("lblAvail"))}</span><span style="${aforoStyle}">${esc(aforoText)}</span></div>
                   </div>
                 </div>
                 <div class="ev-rich-foot">
                   <div>
-                    <div class="xs muted">Desde</div>
+                    <div class="xs muted">${esc(t("cardFrom"))}</div>
                     <div class="ev-rich-price">${eur(minP)}</div>
                   </div>
-                  <button class="btn ${isSoldOut ? "" : "btn-primary"} btn-sm" data-open-ev="${ev.id}" type="button">${isSoldOut ? "Lista espera" : "Ver entradas"}</button>
+                  <button class="btn ${isSoldOut ? "" : "btn-primary"} btn-sm" data-open-ev="${ev.id}" type="button">${esc(isSoldOut ? t("cardWaitlist") : t("cardSeeTickets"))}</button>
                 </div>
               </article>
             `;
           }).join("")}
         </div>
         <div class="ev-cat-foot">
-          <span>Entradas verificadas directamente con el recinto.</span>
-          <span class="mono xs">Acceso QR dinámico · 15 s</span>
+          <span>${esc(t("catFootL"))}</span>
+          <span class="mono xs">${esc(t("catFootR"))}</span>
         </div>
       </div>
     `;
@@ -1646,10 +1703,10 @@
     if (ui.pubPage === "venues") {
       const rkMult = { today: 0.14, week: 1, month: 4.1, all: 16.5 }[ui.rkPeriod] || 1;
       const rkTabs = [
-        { id: "today", label: "Hoy" },
-        { id: "week", label: "Esta semana" },
-        { id: "month", label: "Este mes" },
-        { id: "all", label: "Histórico" }
+        { id: "today", label: t("rkToday") },
+        { id: "week", label: t("rkWeek") },
+        { id: "month", label: t("rkMonth") },
+        { id: "all", label: t("rkAll") }
       ];
       const ranked = [...state.organizers].sort((a, b) => b.financials.grossEur - a.financials.grossEur);
       const badgeBgs = ["#CBB8FF", "#B8D4FF", "#EEE8FF"];
@@ -1665,16 +1722,16 @@
               return `
                 <article class="venue-card">
                   <div class="venue-card-media">
-                    <img src="${orgImage(o)}" alt="${esc(o.name)}" loading="lazy"/>
+                    <img src="${orgImage(o)}" alt="${esc(o.name)}" loading="lazy" decoding="async"/>
                   </div>
                   <div class="venue-card-body">
                     <div class="stack-sm">
                       <h3 class="name-with-badge">${esc(o.name)} ${tierBadgeHtml(o.badge, { score: o.reputationScore })}</h3>
-                      <div class="small muted">${esc(o.category)} · ${esc(o.city)}</div>
-                      <div class="xs muted">${evCount} eventos activos · ${o.followers.toLocaleString("es-ES")} seguidores</div>
+                      <div class="small muted">${esc(tCat(o.category))} · ${esc(o.city)}</div>
+                      <div class="xs muted">${evCount} ${esc(t("venActiveEvs"))} · ${o.followers.toLocaleString("es-ES")} ${esc(t("venFollowers"))}</div>
                     </div>
                     <div>
-                      <button class="btn btn-sm" data-open-org="${o.id}" type="button" style="width:100%">Ver programación</button>
+                      <button class="btn btn-sm" data-open-org="${o.id}" type="button" style="width:100%">${esc(t("venSeeLineup"))}</button>
                     </div>
                   </div>
                 </article>
@@ -1685,47 +1742,28 @@
           <section style="padding-top:24px" class="stack">
             <div class="row-between">
               <div>
-                <h2 class="section-accent">Top organizadores</h2>
-                <p class="small secondary" style="margin-top:4px">Las salas y clubes con más movimiento estos días.</p>
+                <h2 class="section-accent">${esc(t("venTopH2"))}</h2>
+                <p class="small secondary" style="margin-top:4px">${esc(t("venTopSub"))}</p>
               </div>
             </div>
-        <div class="k-pack-banner">
-          <div class="row" style="gap:14px;flex-wrap:nowrap">
-            <div class="k-pack-mini" aria-hidden="true">K.</div>
-            <div>
-              <div style="font-family:var(--font-display);font-weight:800;font-size:1.05rem">
-                ${(ui.unopenedPacks || []).length > 0
-                  ? `Tienes ${(ui.unopenedPacks || []).length} ${(ui.unopenedPacks || []).length === 1 ? "sobre KROWD" : "sobres KROWD"} sin abrir`
-                  : "Sobres holográficos de recuerdos y momentos"}
-              </div>
-              <div class="xs" style="color:#C4BFD4;margin-top:2px">
-                ${(ui.unopenedPacks || []).length > 0
-                  ? `Siguiente: ${esc(ui.unopenedPacks[0].title)} (${esc(ui.unopenedPacks[0].edition)} · +${ui.unopenedPacks[0].kwd} Krowdies)`
-                  : "Cada asistencia verificada en puerta desbloquea un sobre digital coleccionable."}
-              </div>
-            </div>
-          </div>
-          <button class="btn btn-primary btn-sm" id="openPackModalBtn" type="button">${(ui.unopenedPacks || []).length > 0 ? "Abrir sobre" : "Ver apertura demo"}</button>
-        </div>
-
-        <div class="line-tabs" role="tablist">
-              ${rkTabs.map(t => `<button class="line-tab ${ui.rkPeriod === t.id ? "active" : ""}" data-rk-period="${t.id}" type="button">${esc(t.label)}</button>`).join("")}
+            <div class="line-tabs" role="tablist">
+              ${rkTabs.map(tab => `<button class="line-tab ${ui.rkPeriod === tab.id ? "active" : ""}" data-rk-period="${tab.id}" type="button">${esc(tab.label)}</button>`).join("")}
             </div>
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
                     <th class="mono">#</th>
-                    <th class="mono">ORGANIZADOR</th>
-                    <th class="mono">CRECIMIENTO FANS</th>
-                    <th class="mono">ENTRADAS</th>
-                    <th class="mono" style="text-align:right">REPUTACIÓN</th>
+                    <th class="mono">${esc(t("thOrg"))}</th>
+                    <th class="mono">${esc(t("thGrowth"))}</th>
+                    <th class="mono">${esc(t("thTix"))}</th>
+                    <th class="mono" style="text-align:right">${esc(t("thRep"))}</th>
                   </tr>
                 </thead>
                 <tbody>
                   ${ranked.map((o, idx) => {
                     const ini = o.name.split(" ").slice(0, 2).map(w => w[0]).join("").toUpperCase();
-                    const growth = (3.4 - idx * 0.7).toFixed(1).replace(".", ",");
+                    const growth = Math.max(0.4, 3.4 - idx * 0.55).toFixed(1).replace(".", ",");
                     const tix = Math.max(120, Math.round(o.ticketsThisMonth * rkMult * 0.25));
                     return `
                       <tr style="cursor:pointer" data-open-org="${o.id}">
@@ -1970,45 +2008,45 @@
         <div class="org-page-stack">
           <section class="org-hero-split">
             <div>
-              <span class="org-eyebrow">Para salas, promotoras, teatros y clubes</span>
-              <h1 class="land-h1" style="font-size:clamp(2rem,3.6vw,2.85rem)">Tu taquilla, tus reglas y tu público, de principio a fin.</h1>
-              <p class="land-lead">Vende sin fricciones, acaba con la especulación, recupera ingresos en cada reventa y conoce por fin a quienes llenan tu sala cada semana.</p>
+              <span class="org-eyebrow">${esc(t("orgEyebrow"))}</span>
+              <h1 class="land-h1" style="font-size:clamp(2rem,3.6vw,2.85rem)">${esc(t("orgH1"))}</h1>
+              <p class="land-lead">${esc(t("orgLead"))}</p>
               <div class="row" style="margin-top:24px">
-                <button class="btn btn-primary" data-login-role="organizer" type="button">Entrar como organizador</button>
-                <button class="btn" data-login-role="artist" type="button">Acceso para artistas</button>
+                <button class="btn btn-primary" data-login-role="organizer" type="button">${esc(t("orgBtnOrg"))}</button>
+                <button class="btn" data-login-role="artist" type="button">${esc(t("orgBtnArt"))}</button>
               </div>
             </div>
 
             <div class="org-calc-card" aria-label="Calculadora estimada de ahorro y plan">
               <div class="row-between">
-                <h3 style="font-size:1.05rem;font-weight:800">Calcula tu plan ideal</h3>
-                <span class="tag tag-accent" id="calcRecBadge">Recomendado: ${esc(recPlan.name)}</span>
+                <h3 style="font-size:1.05rem;font-weight:800">${esc(t("orgCalcH3"))}</h3>
+                <span class="tag tag-accent" id="calcRecBadge">${esc(t("orgCalcRec"))}: ${esc(recPlan.name)}</span>
               </div>
               <div class="stack-sm">
                 <div class="row-between small">
-                  <label for="orgCalcTix" class="muted">Entradas al mes</label>
-                  <strong class="mono" id="calcTixVal">${calcTix.toLocaleString("es-ES")} entradas</strong>
+                  <label for="orgCalcTix" class="muted">${esc(t("orgCalcTix"))}</label>
+                  <strong class="mono" id="calcTixVal">${calcTix.toLocaleString("es-ES")}</strong>
                 </div>
                 <input class="org-range" id="orgCalcTix" type="range" min="200" max="20000" step="200" value="${calcTix}" style="--pct:${tixPct}%"/>
               </div>
               <div class="stack-sm">
                 <div class="row-between small">
-                  <label for="orgCalcPrice" class="muted">Precio medio entrada</label>
+                  <label for="orgCalcPrice" class="muted">${esc(t("orgCalcPx"))}</label>
                   <strong class="mono" id="calcPxVal">${calcPx} €</strong>
                 </div>
                 <input class="org-range" id="orgCalcPrice" type="range" min="10" max="80" step="2" value="${calcPx}" style="--pct:${pxPct}%"/>
               </div>
               <div class="org-calc-result">
                 <div class="row-between small">
-                  <span class="muted">Volumen mensual estimado</span>
+                  <span class="muted">${esc(t("orgCalcVol"))}</span>
                   <strong class="mono" id="calcVolVal">${calcVol.toLocaleString("es-ES")} €</strong>
                 </div>
                 <div class="row-between small">
-                  <span class="muted" id="calcPlanLabel">Coste total KROWD (${esc(recPlan.name)})</span>
+                  <span class="muted" id="calcPlanLabel">KROWD (${esc(recPlan.name)})</span>
                   <strong class="mono" id="calcCostVal">${krowdCost.toLocaleString("es-ES")} €/mes</strong>
                 </div>
                 <div class="row-between small" style="padding-top:6px;border-top:1px solid var(--border)">
-                  <span style="font-weight:600;color:var(--ok)">Ahorro frente a taquilla tradicional</span>
+                  <span style="font-weight:600;color:var(--ok)">${esc(t("orgCalcSave"))}</span>
                   <strong class="mono" id="calcSaveVal" style="color:var(--ok)">+${savedEur.toLocaleString("es-ES")} €/mes</strong>
                 </div>
               </div>
@@ -2017,8 +2055,8 @@
 
           <section class="stack">
             <div>
-              <h2 class="section-accent">Por qué los organizadores eligen KROWD</h2>
-              <p class="small secondary" style="margin-top:4px">Resolvemos los problemas que las ticketeras tradicionales ignoran: fraude, reventa sin control, butacas vacías y pérdida de relación con tu público.</p>
+              <h2 class="section-accent">${esc(t("orgWhyH2"))}</h2>
+              <p class="small secondary" style="margin-top:4px">${esc(t("orgWhySub"))}</p>
             </div>
             <div class="org-benefits-grid">
               <article class="org-benefit-card">
@@ -3425,25 +3463,6 @@
             </div>
           `;
         })()}
-        <div class="k-pack-banner">
-          <div class="row" style="gap:14px;flex-wrap:nowrap">
-            <div class="k-pack-mini" aria-hidden="true">K.</div>
-            <div>
-              <div style="font-family:var(--font-display);font-weight:800;font-size:1.05rem">
-                ${(ui.unopenedPacks || []).length > 0
-                  ? `Tienes ${(ui.unopenedPacks || []).length} ${(ui.unopenedPacks || []).length === 1 ? "sobre KROWD" : "sobres KROWD"} sin abrir`
-                  : "Sobres holográficos de recuerdos y momentos"}
-              </div>
-              <div class="xs" style="color:#C4BFD4;margin-top:2px">
-                ${(ui.unopenedPacks || []).length > 0
-                  ? `Siguiente: ${esc(ui.unopenedPacks[0].title)} (${esc(ui.unopenedPacks[0].edition)} · +${ui.unopenedPacks[0].kwd} Krowdies)`
-                  : "Cada asistencia verificada en puerta desbloquea un sobre digital coleccionable."}
-              </div>
-            </div>
-          </div>
-          <button class="btn btn-primary btn-sm" id="openPackModalBtn" type="button">${(ui.unopenedPacks || []).length > 0 ? "Abrir sobre" : "Ver apertura demo"}</button>
-        </div>
-
         <div class="line-tabs" role="tablist">
             <button class="line-tab ${ui.pubFanTab === "posts" ? "active" : ""}" data-pub-fan-tab="posts" type="button">Publicaciones <span class="line-tab-count">${userPosts.length}</span></button>
             <button class="line-tab ${ui.pubFanTab === "forsale" ? "active" : ""}" data-pub-fan-tab="forsale" type="button">En venta <span class="line-tab-count">${userResales.length}</span></button>
@@ -3860,6 +3879,10 @@
   }
 
   function openPackOpeningModal(pack) {
+    if (state.sessionRole !== "fan") {
+      toast("Inicia sesión como fan para abrir tus sobres KROWD.");
+      return;
+    }
     const p = pack || {
       id: `pack-${Date.now()}`,
       title: "Mushka · Noche de Sala",
