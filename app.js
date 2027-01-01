@@ -259,7 +259,27 @@
       fAbout: "Sobre KROWD", fTeam: "Equipo", fCareers: "Empleo (Careers)", fContact: "Contacto",
       fFaqs: "Preguntas frecuentes (FAQs)", fHelp: "Centro de ayuda", fStatus: "Estado del servicio", fInternal: "Acceso interno",
       fPrivacy: "Política de privacidad", fCookies: "Política de cookies", fTerms: "Términos y condiciones", fLegal: "Aviso legal",
-      fCookiePref: "Preferencias de cookies", langChanged: "Idioma cambiado a Español."
+      fCookiePref: "Preferencias de cookies", langChanged: "Idioma cambiado a Español.",
+      stOnSale: "A la venta", stSoldOut: "Agotado", stLast: "Últimas plazas",
+      cardOfficial: "oficial", cardTickets: "Entradas", cardWaitlist: "Lista espera", cardSeeTickets: "Ver entradas", cardFrom: "Desde",
+      viewList: "Lista", viewCal: "Calendario", viewMap: "Mapa",
+      catTodos: "Todos", catMusica: "Música", catDeporte: "Deporte", catCultura: "Cultura",
+      bentoH2: "Lo mejor de ir en directo no acaba cuando se encienden las luces",
+      bentoSub: "Cada noche que vives suma: te acerca a otros fans, a tus artistas y a ventajas que solo se ganan estando ahí.",
+      bento1H3: "Cada noche que estuviste ahí, guardada contigo.",
+      bento1P: "Colecciona los recuerdos de tus salas y partidos, compártelos y conoce a gente que vive el directo como tú.",
+      bento2Tag: "Sin sobresaltos", bento2P: "Ni entradas duplicadas ni gastos sorpresa en el último paso. Lo que ves es lo que pagas.",
+      bento3Tag: "Estar ahí tiene premio", bento3P: "Cuanto más vives el directo, más subes de nivel: preventas antes que nadie, descuentos, merch y accesos privados.",
+      bento4Tag: "Si te surge un imprevisto", bento4H3: "No pierdas tu entrada: véndela o cédela en dos toques.",
+      bento4P: "Pásala a otro fan al precio justo o comparte tu localidad de abono con SeatShare para que tu sitio no se quede vacío.",
+      bento4Btn: "Ver cómo funciona",
+      featTag: "Destacado · Barcelona · 19 dic", featP: "Últimas entradas para Sala Apolo 1. Reventa al precio oficial y acceso prioritario para miembros Elite e Insider.",
+      featStarts: "Empieza en", cdDays: "DÍAS", cdHours: "HORAS", cdMin: "MIN", cdSec: "SEG",
+      catH2: "Explora por categoría", catSub: "Sea cual sea tu plan, hay una sala o grada esperándote.",
+      catMusSub: "Salas y giras", catDepSub: "Clubes y liga", catCulSub: "Teatro y arte", catHowSub: "Guía y Q&A",
+      nlH2: "Únete a la lista de KROWD", nlP: "Entérate antes de las nuevas fechas, preventas y sorpresas de tus salas favoritas.", nlPh: "tu@correo.com", nlBtn: "Suscribirme",
+      orgBandH2: "¿Llevas una sala, un club o una gira?", orgBandP: "Empieza gratis hasta 1.000 entradas al mes, protege tu taquilla de la reventa abusiva y llena cada butaca con SeatShare.", orgBandBtn: "Ver planes y herramientas",
+      tixOfficial: "Precio oficial 24,00 €", tixIn: "Ya estás dentro.", tixPts: "Suma +100 pts al acceder"
     },
     ca: {
       navEvents: "Esdeveniments", navVenues: "Recintes", navHow: "Com funciona", navOrgs: "Per a organitzadors",
@@ -278,7 +298,27 @@
       fAbout: "Sobre KROWD", fTeam: "Equip", fCareers: "Feina (Careers)", fContact: "Contacte",
       fFaqs: "Preguntes freqüents (FAQs)", fHelp: "Centre d'ajuda", fStatus: "Estat del servei", fInternal: "Accés intern",
       fPrivacy: "Política de privacitat", fCookies: "Política de cookies", fTerms: "Termes i condicions", fLegal: "Avís legal",
-      fCookiePref: "Preferències de cookies", langChanged: "Idioma canviat a Català."
+      fCookiePref: "Preferències de cookies", langChanged: "Idioma canviat a Català.",
+      stOnSale: "A la venda", stSoldOut: "Exhaurit", stLast: "Últimes places",
+      cardOfficial: "oficial", cardTickets: "Entrades", cardWaitlist: "Llista d'espera", cardSeeTickets: "Veure entrades", cardFrom: "Des de",
+      viewList: "Llista", viewCal: "Calendari", viewMap: "Mapa",
+      catTodos: "Tots", catMusica: "Música", catDeporte: "Esport", catCultura: "Cultura",
+      bentoH2: "El millor d'anar en directe no acaba quan s'encenen els llums",
+      bentoSub: "Cada nit que vius suma: t'apropa a altres fans, als teus artistes i a avantatges que només es guanyen sent-hi.",
+      bento1H3: "Cada nit que hi vas ser, guardada amb tu.",
+      bento1P: "Col·lecciona els records de les teves sales i partits, comparteix-los i coneix gent que viu el directe com tu.",
+      bento2Tag: "Sense ensurts", bento2P: "Ni entrades duplicades ni recàrrecs sorpresa a l'últim pas. El que veus és el que pagues.",
+      bento3Tag: "Ser-hi té premi", bento3P: "Com més vius el directe, més puges de nivell: prevendes abans que ningú, descomptes, merch i accessos privats.",
+      bento4Tag: "Si et sorgeix un imprevist", bento4H3: "No perdis l'entrada: ven-la o cedeix-la en dos tocs.",
+      bento4P: "Passa-la a un altre fan al preu just o comparteix la teva localitat d'abonament amb SeatShare perquè el seient no quedi buit.",
+      bento4Btn: "Veure com funciona",
+      featTag: "Destacat · Barcelona · 19 des", featP: "Últimes entrades per a Sala Apolo 1. Reventa al preu oficial i accés prioritari per a membres Elite i Insider.",
+      featStarts: "Comença en", cdDays: "DIES", cdHours: "HORES", cdMin: "MIN", cdSec: "SEG",
+      catH2: "Explora per categoria", catSub: "Sigui quin sigui el teu pla, hi ha una sala o grada esperant-te.",
+      catMusSub: "Sales i gires", catDepSub: "Clubs i lliga", catCulSub: "Teatre i art", catHowSub: "Guia i Q&A",
+      nlH2: "Uneix-te a la llista de KROWD", nlP: "Assabenta't abans de noves dates, prevendes i sorpreses de les teves sales preferides.", nlPh: "tu@correu.cat", nlBtn: "Subscriure'm",
+      orgBandH2: "Portes una sala, un club o una gira?", orgBandP: "Comença gratis fins a 1.000 entrades al mes, protegeix la taquilla de la reventa abusiva i omple cada butaca amb SeatShare.", orgBandBtn: "Veure plans i eines",
+      tixOfficial: "Preu oficial 24,00 €", tixIn: "Ja ets dins.", tixPts: "Suma +100 pts en accedir"
     },
     en: {
       navEvents: "Events", navVenues: "Venues", navHow: "How it works", navOrgs: "For organizers",
@@ -297,10 +337,31 @@
       fAbout: "About KROWD", fTeam: "Team", fCareers: "Careers", fContact: "Contact",
       fFaqs: "FAQs", fHelp: "Help center", fStatus: "Service status", fInternal: "Staff & partner login",
       fPrivacy: "Privacy policy", fCookies: "Cookie policy", fTerms: "Terms & conditions", fLegal: "Legal notice",
-      fCookiePref: "Cookie preferences", langChanged: "Language switched to English."
+      fCookiePref: "Cookie preferences", langChanged: "Language switched to English.",
+      stOnSale: "On sale", stSoldOut: "Sold out", stLast: "Last tickets",
+      cardOfficial: "face value", cardTickets: "Tickets", cardWaitlist: "Waitlist", cardSeeTickets: "View tickets", cardFrom: "From",
+      viewList: "List", viewCal: "Calendar", viewMap: "Map",
+      catTodos: "All", catMusica: "Music", catDeporte: "Sports", catCultura: "Culture",
+      bentoH2: "The best part of going live doesn't end when the lights come up",
+      bentoSub: "Every night you attend counts: it connects you with fans, artists, and perks earned simply by showing up.",
+      bento1H3: "Every night you were there, kept with you.",
+      bento1P: "Collect verified memories from your favorite venues and matches, share them, and meet people who love live culture.",
+      bento2Tag: "No surprises", bento2P: "No duplicate tickets and no surprise checkout fees. The price you see is the price you pay.",
+      bento3Tag: "Showing up pays off", bento3P: "The more live events you attend, the higher your tier: early presales, discounts, merch, and private access.",
+      bento4Tag: "Plans changed?", bento4H3: "Don't lose your ticket: resell or share it in two taps.",
+      bento4P: "Pass it to another fan at face value or release your season seat with SeatShare so it never goes empty.",
+      bento4Btn: "See how it works",
+      featTag: "Featured · Barcelona · Dec 19", featP: "Final tickets for Sala Apolo 1. Official face-value resale and early access for Elite and Insider members.",
+      featStarts: "Starts in", cdDays: "DAYS", cdHours: "HOURS", cdMin: "MIN", cdSec: "SEC",
+      catH2: "Explore by category", catSub: "Whatever your plan is, there's a venue or stand waiting for you.",
+      catMusSub: "Venues & tours", catDepSub: "Clubs & league", catCulSub: "Theater & art", catHowSub: "Guide & Q&A",
+      nlH2: "Join the KROWD list", nlP: "Hear first about new dates, presales, and perks from your favorite venues.", nlPh: "you@email.com", nlBtn: "Subscribe",
+      orgBandH2: "Running a venue, club, or tour?", orgBandP: "Start free up to 1,000 tickets/month, protect your box office from scalpers, and fill every seat with SeatShare.", orgBandBtn: "See plans & tools",
+      tixOfficial: "Face value 24,00 €", tixIn: "You're in.", tixPts: "Earn +100 pts at the door"
     }
   };
   const t = (key) => (I18N[ui.lang] && I18N[ui.lang][key]) || I18N.es[key] || key;
+  const tCat = (c) => ({ Todos: t("catTodos"), "Música": t("catMusica"), Deporte: t("catDeporte"), Cultura: t("catCultura") }[c] || c);
   document.documentElement.setAttribute("lang", ui.lang);
 
   function checkTransactionAllowed(ev) {
@@ -809,9 +870,15 @@
   function toIso(dt) {
     return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
   }
+  const MONTHS_BY_LANG = {
+    es: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"],
+    ca: ["gen", "feb", "mar", "abr", "mai", "jun", "jul", "ago", "set", "oct", "nov", "des"],
+    en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+  };
   function fmtShortDate(iso) {
     const dt = parseIso(iso);
-    return `${dt.getDate()} ${ES_MONTHS_SHORT[dt.getMonth()]} ${dt.getFullYear()}`;
+    const ms = MONTHS_BY_LANG[ui.lang] || ES_MONTHS_SHORT;
+    return `${dt.getDate()} ${ms[dt.getMonth()]} ${dt.getFullYear()}`;
   }
   function diffDaysIso(a, b) {
     return Math.max(1, Math.round(Math.abs(parseIso(b) - parseIso(a)) / 86400000) + 1);
@@ -1078,7 +1145,7 @@
             const sold = ev.ticketTypes.reduce((a, b) => a + b.sold, 0);
             const quota = Math.max(1, ev.ticketTypes.reduce((a, b) => a + b.quota, 0));
             const pct = Math.round((sold / quota) * 100);
-            const stText = ev.status === "sold_out" ? "Agotado" : (pct >= 80 ? "Últimas plazas" : "A la venta");
+            const stText = ev.status === "sold_out" ? t("stSoldOut") : (pct >= 80 ? t("stLast") : t("stOnSale"));
             const stCls = ev.status === "sold_out" || pct >= 80 ? "warn" : "ok";
             return `
               <div class="k-swipe-slide ${idx === 0 ? "is-center" : ""}" data-swipe-idx="${idx}" data-real-idx="${realIdx}">
@@ -1089,14 +1156,14 @@
                   <div class="k-strat-sheen" aria-hidden="true"></div>
                   <div class="k-strat-top">
                     <span class="k-strat-loc">${esc((org ? org.city : "Barcelona").toUpperCase())} · ${esc(fmtShortDate(ev.date).toUpperCase())}</span>
-                    <span class="k-strat-dot ${stCls}">${stText}</span>
+                    <span class="k-strat-dot ${stCls}">${esc(stText)}</span>
                   </div>
                   <div class="k-swipe-body">
                     <div class="k-swipe-title">${esc(ev.title)}</div>
                     <div class="k-swipe-venue">${esc(org ? org.name : "")}</div>
                     <div class="k-swipe-foot">
-                      <div><span class="k-strat-stat">${eur(minP)}</span><span class="k-strat-stat-sub">oficial</span></div>
-                      <span class="k-swipe-cta">Entradas <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+                      <div><span class="k-strat-stat">${eur(minP)}</span><span class="k-strat-stat-sub">${esc(t("cardOfficial"))}</span></div>
+                      <span class="k-swipe-cta">${esc(t("cardTickets"))} <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
                     </div>
                   </div>
                 </button>
@@ -1227,9 +1294,9 @@
     const icMap = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>`;
     return `
       <div class="ev-view-seg" role="tablist" aria-label="Modo de visualización de cartelera">
-        <button class="ev-view-btn ${ui.evView === "list" ? "active" : ""}" data-ev-view="list" type="button">${icList}<span>Lista</span></button>
-        <button class="ev-view-btn ${ui.evView === "calendar" ? "active" : ""}" data-ev-view="calendar" type="button">${icCal}<span>Calendario</span></button>
-        <button class="ev-view-btn ${ui.evView === "map" ? "active" : ""}" data-ev-view="map" type="button">${icMap}<span>Mapa</span></button>
+        <button class="ev-view-btn ${ui.evView === "list" ? "active" : ""}" data-ev-view="list" type="button">${icList}<span>${esc(t("viewList"))}</span></button>
+        <button class="ev-view-btn ${ui.evView === "calendar" ? "active" : ""}" data-ev-view="calendar" type="button">${icCal}<span>${esc(t("viewCal"))}</span></button>
+        <button class="ev-view-btn ${ui.evView === "map" ? "active" : ""}" data-ev-view="map" type="button">${icMap}<span>${esc(t("viewMap"))}</span></button>
       </div>
     `;
   }
@@ -1550,7 +1617,7 @@
           </div>
           <div class="ev-toolbar-bar">
             <div class="row">
-              ${cats.map(c => `<button class="btn btn-sm ${ui.category === c ? "btn-primary" : "btn-ghost"}" data-cat="${c}" type="button">${c}</button>`).join("")}
+              ${cats.map(c => `<button class="btn btn-sm ${ui.category === c ? "btn-primary" : "btn-ghost"}" data-cat="${c}" type="button">${esc(tCat(c))}</button>`).join("")}
             </div>
             ${renderEventsViewBar()}
           </div>
@@ -2169,9 +2236,9 @@
               <div class="ticket-perf"></div>
               <div class="ticket-artifact-bottom">
                 <div class="stack-sm">
-                  <span class="tag tag-sky" style="width:fit-content">Precio oficial 24,00 €</span>
-                  <div class="small" style="font-weight:600">Ya estás dentro.</div>
-                  <div class="xs muted">Suma +100 pts al acceder</div>
+                  <span class="tag tag-sky" style="width:fit-content">${esc(t("tixOfficial"))}</span>
+                  <div class="small" style="font-weight:600">${esc(t("tixIn"))}</div>
+                  <div class="xs muted">${esc(t("tixPts"))}</div>
                 </div>
                 <div class="qr-grid" style="width:78px;height:78px;padding:4px">${sampleQr.cells}</div>
               </div>
@@ -2195,62 +2262,62 @@
           </div>
         </div>
         <div class="${ui.homeCatJustSwitched ? "film-switch" : ""}">
-          ${renderSwipeDeck(featured.length ? featured : allFeatured, { id: "homeCarousel", ariaLabel: "Novedades esta semana", infinite: (featured.length >= 3) })}
+          ${renderSwipeDeck(featured.length ? featured : allFeatured, { id: "homeCarousel", ariaLabel: t("newsTitle"), infinite: (featured.length >= 3) })}
         </div>
         <div class="k-ed-tabs" role="tablist" aria-label="Filtrar novedades por disciplina">
-          ${homeCats.map(c => `<button class="k-ed-tab ${ui.homeCat === c ? "active" : ""}" data-home-cat="${c}" role="tab" aria-selected="${ui.homeCat === c}" type="button">${esc(c)}</button>`).join("")}
+          ${homeCats.map(c => `<button class="k-ed-tab ${ui.homeCat === c ? "active" : ""}" data-home-cat="${c}" role="tab" aria-selected="${ui.homeCat === c}" type="button">${esc(tCat(c))}</button>`).join("")}
         </div>
       </section>
 
       <section class="land-section reveal-up">
         <div style="margin-bottom:24px">
-          <h2 class="section-accent">Lo mejor de ir en directo no acaba cuando se encienden las luces</h2>
-          <p class="small secondary" style="margin-top:4px">Cada noche que vives suma: te acerca a otros fans, a tus artistas y a ventajas que solo se ganan estando ahí.</p>
+          <h2 class="section-accent">${esc(t("bentoH2"))}</h2>
+          <p class="small secondary" style="margin-top:4px">${esc(t("bentoSub"))}</p>
         </div>
         <div class="bento-grid">
           <div class="bento-tile bento-tall">
-            <img class="bento-tall-img" src="./assets/crowd-community.jpg" alt="Público disfrutando de un concierto en directo" loading="lazy"/>
+            <img class="bento-tall-img" src="./assets/crowd-community.jpg" alt="Público disfrutando de un concierto en directo" loading="lazy" decoding="async"/>
             <div class="bento-tall-content">
               <div class="avatar-stack">
-                <img class="avatar" src="./assets/avatar-marc.jpg" alt="Marc Soler" loading="lazy"/>
-                <img class="avatar" src="./assets/avatar-laia.jpg" alt="Laia Puig" loading="lazy"/>
+                <img class="avatar" src="./assets/avatar-marc.jpg" alt="Marc Soler" loading="lazy" decoding="async"/>
+                <img class="avatar" src="./assets/avatar-laia.jpg" alt="Laia Puig" loading="lazy" decoding="async"/>
                 <span class="avatar avatar-initials" style="background:#CBB8FF;color:#17151F">+14k</span>
               </div>
-              <h3 style="font-size:1.4rem;color:#FFFFFF;line-height:1.15">Cada noche que estuviste ahí, guardada contigo.</h3>
-              <p class="small" style="color:#D6D2E3">Colecciona los recuerdos de tus salas y partidos, compártelos y conoce a gente que vive el directo como tú.</p>
+              <h3 style="font-size:1.4rem;color:#FFFFFF;line-height:1.15">${esc(t("bento1H3"))}</h3>
+              <p class="small" style="color:#D6D2E3">${esc(t("bento1P"))}</p>
             </div>
           </div>
 
           <div class="bento-tile bento-night">
             <div class="row-between">
-              <span class="mono xs" style="color:#CBB8FF">SIN SOBRESALTOS</span>
+              <span class="mono xs" style="color:#CBB8FF">${esc(t("bento2Tag"))}</span>
               <span class="live-dot" aria-hidden="true"></span>
             </div>
             <div>
               <div class="mono" style="font-size:2.6rem;font-weight:800;line-height:1;color:#FFFFFF">0 %</div>
-              <div class="small" style="color:#B3AEC2;margin-top:8px">Ni entradas duplicadas ni gastos sorpresa en el último paso. Lo que ves es lo que pagas.</div>
+              <div class="small" style="color:#B3AEC2;margin-top:8px">${esc(t("bento2P"))}</div>
             </div>
           </div>
 
           <div class="bento-tile bento-lilac">
-            <span class="mono xs" style="color:var(--accent)">ESTAR AHÍ TIENE PREMIO</span>
+            <span class="mono xs" style="color:var(--accent)">${esc(t("bento3Tag"))}</span>
             <div class="bento-seals-row">
               <span class="bento-seal-chip">${tierBadgeHtml("Bronze", { size: "sm" })} Explorer</span>
               <span class="bento-seal-chip">${tierBadgeHtml("Silver", { size: "sm" })} Fan</span>
               <span class="bento-seal-chip">${tierBadgeHtml("Gold", { size: "sm" })} Elite</span>
               <span class="bento-seal-chip">${tierBadgeHtml("Platinum", { size: "sm" })} Insider</span>
             </div>
-            <div class="small" style="opacity:0.85">Cuanto más vives el directo, más subes de nivel: preventas antes que nadie, descuentos, merch y accesos privados.</div>
+            <div class="small" style="opacity:0.85">${esc(t("bento3P"))}</div>
           </div>
 
           <div class="bento-tile bento-wide">
             <div class="row-between" style="align-items:flex-end">
               <div class="stack-sm" style="max-width:440px">
-                <span class="mono xs" style="color:var(--secondary-deep)">Si te surge un imprevisto</span>
-                <h3 style="font-size:1.3rem">No pierdas tu entrada: véndela o cédela en dos toques.</h3>
-                <p class="small" style="opacity:0.82">Pásala a otro fan al precio justo o comparte tu localidad de abono con SeatShare para que tu sitio no se quede vacío.</p>
+                <span class="mono xs" style="color:var(--secondary-deep)">${esc(t("bento4Tag"))}</span>
+                <h3 style="font-size:1.3rem">${esc(t("bento4H3"))}</h3>
+                <p class="small" style="opacity:0.82">${esc(t("bento4P"))}</p>
               </div>
-              <button class="btn btn-primary btn-sm" data-pub="how-it-works" type="button">Ver cómo funciona</button>
+              <button class="btn btn-primary btn-sm" data-pub="how-it-works" type="button">${esc(t("bento4Btn"))}</button>
             </div>
           </div>
         </div>
@@ -2260,21 +2327,21 @@
         <div class="featured-banner">
           <img class="featured-banner-bg" src="./assets/event-club-night.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"/>
           <div class="stack-sm" style="gap:14px">
-            <span class="featured-pill">Destacado · Barcelona · 19 dic</span>
+            <span class="featured-pill">${esc(t("featTag"))}</span>
             <h2 style="font-size:clamp(1.9rem,3.6vw,2.9rem);font-weight:800;line-height:1.02;letter-spacing:-0.03em">Mushka · Noche de Sala</h2>
-            <p style="color:#E9E3FF;max-width:48ch">Últimas entradas para Sala Apolo 1. Reventa al precio oficial y acceso prioritario para miembros Elite e Insider.</p>
-            <div style="margin-top:6px"><button class="btn btn-white" data-open-ev="evt-1" type="button">Conseguir entradas</button></div>
+            <p style="color:#E9E3FF;max-width:48ch">${esc(t("featP"))}</p>
+            <div style="margin-top:6px"><button class="btn btn-white" data-open-ev="evt-1" type="button">${esc(t("heroPrimary"))}</button></div>
           </div>
           <div class="countdown-box">
-            <span class="mono xs" style="color:#B3AEC2">Empieza en</span>
+            <span class="mono xs" style="color:#B3AEC2">${esc(t("featStarts"))}</span>
             <div class="countdown-row">
-              <div><div class="countdown-num">09</div><div class="countdown-unit">DÍAS</div></div>
+              <div><div class="countdown-num">09</div><div class="countdown-unit">${esc(t("cdDays"))}</div></div>
               <span class="countdown-num" style="color:#F3F1F8">:</span>
-              <div><div class="countdown-num">05</div><div class="countdown-unit">HORAS</div></div>
+              <div><div class="countdown-num">05</div><div class="countdown-unit">${esc(t("cdHours"))}</div></div>
               <span class="countdown-num" style="color:#F3F1F8">:</span>
-              <div><div class="countdown-num">37</div><div class="countdown-unit">MIN</div></div>
+              <div><div class="countdown-num">37</div><div class="countdown-unit">${esc(t("cdMin"))}</div></div>
               <span class="countdown-num" style="color:#F3F1F8">:</span>
-              <div><div class="countdown-num" data-cd-sec>${String(liveSec).padStart(2, "0")}</div><div class="countdown-unit">SEG</div></div>
+              <div><div class="countdown-num" data-cd-sec>${String(liveSec).padStart(2, "0")}</div><div class="countdown-unit">${esc(t("cdSec"))}</div></div>
             </div>
           </div>
         </div>
@@ -2282,25 +2349,25 @@
 
       <section class="land-section reveal-up">
         <div style="margin-bottom:24px">
-          <h2 class="section-accent">Explora por categoría</h2>
-          <p class="small secondary" style="margin-top:4px">Sea cual sea tu plan, hay una sala o grada esperándote.</p>
+          <h2 class="section-accent">${esc(t("catH2"))}</h2>
+          <p class="small secondary" style="margin-top:4px">${esc(t("catSub"))}</p>
         </div>
         <div class="cat-grid">
           <button class="cat-card" data-jump-cat="Música" type="button">
             <div class="cat-card-top" style="background:#CBB8FF"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#17151F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
-            <div class="cat-card-label"><span>Música</span><span class="xs mono muted">Salas y giras</span></div>
+            <div class="cat-card-label"><span>${esc(t("catMusica"))}</span><span class="xs mono muted">${esc(t("catMusSub"))}</span></div>
           </button>
           <button class="cat-card" data-jump-cat="Deporte" type="button">
             <div class="cat-card-top" style="background:#B8D4FF"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#17151F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div>
-            <div class="cat-card-label"><span>Deporte</span><span class="xs mono muted">Clubes y liga</span></div>
+            <div class="cat-card-label"><span>${esc(t("catDeporte"))}</span><span class="xs mono muted">${esc(t("catDepSub"))}</span></div>
           </button>
           <button class="cat-card" data-jump-cat="Cultura" type="button">
             <div class="cat-card-top" style="background:#EEE8FF"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#17151F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v6a8 8 0 0 1-16 0z"/><path d="M9 10h.01M15 10h.01"/><path d="M9 14c1.5 1.3 4.5 1.3 6 0"/></svg></div>
-            <div class="cat-card-label"><span>Cultura</span><span class="xs mono muted">Teatro y arte</span></div>
+            <div class="cat-card-label"><span>${esc(t("catCultura"))}</span><span class="xs mono muted">${esc(t("catCulSub"))}</span></div>
           </button>
           <button class="cat-card" data-pub="how-it-works" type="button">
             <div class="cat-card-top" style="background:#E6F0FF"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#17151F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></div>
-            <div class="cat-card-label"><span>Cómo funciona</span><span class="xs mono muted">Guía y Q&A</span></div>
+            <div class="cat-card-label"><span>${esc(t("navHow"))}</span><span class="xs mono muted">${esc(t("catHowSub"))}</span></div>
           </button>
         </div>
       </section>
@@ -2308,14 +2375,14 @@
       <section class="land-section reveal-up">
         <div class="newsletter-card">
           <div class="community-photo-card" style="aspect-ratio:16/9">
-            <img src="./assets/event-music-2.jpg" alt="Concierto en directo en sala de Barcelona" loading="lazy"/>
+            <img src="./assets/event-music-2.jpg" alt="Concierto en directo en sala de Barcelona" loading="lazy" decoding="async"/>
           </div>
           <div class="stack-sm">
-            <h2>Únete a la lista de KROWD<span class="dot">.</span></h2>
-            <p class="secondary">Entérate antes de las nuevas fechas, preventas y sorpresas de tus salas favoritas.</p>
+            <h2>${esc(t("nlH2"))}<span class="dot">.</span></h2>
+            <p class="secondary">${esc(t("nlP"))}</p>
             <form class="newsletter-pill-form" id="newsletterForm">
-              <input class="input-pill" id="nlEmail" type="email" required placeholder="tu@correo.com"/>
-              <button class="btn btn-primary" type="submit" style="height:46px;padding:0 24px">Suscribirme</button>
+              <input class="input-pill" id="nlEmail" type="email" required placeholder="${esc(t("nlPh"))}"/>
+              <button class="btn btn-primary" type="submit" style="height:46px;padding:0 24px">${esc(t("nlBtn"))}</button>
             </form>
           </div>
         </div>
@@ -2324,10 +2391,10 @@
       <section class="land-section reveal-up">
         <div class="org-banner">
           <div style="max-width:520px">
-            <h2>¿Llevas una sala, un club o una gira?</h2>
-            <p style="margin-top:8px">Empieza gratis hasta 1.000 entradas al mes, protege tu taquilla de la reventa abusiva y llena cada butaca con SeatShare.</p>
+            <h2>${esc(t("orgBandH2"))}</h2>
+            <p style="margin-top:8px">${esc(t("orgBandP"))}</p>
           </div>
-          <button class="btn btn-primary" data-pub="for-orgs" type="button">Ver planes y herramientas</button>
+          <button class="btn btn-primary" data-pub="for-orgs" type="button">${esc(t("orgBandBtn"))}</button>
         </div>
       </section>
     `);
