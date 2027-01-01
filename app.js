@@ -413,6 +413,18 @@
 
   function closeModal() { $("modalRoot").innerHTML = ""; }
 
+  // Global Escape key handler for modals, dropdowns, notifications, and mobile popovers
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if ($("modalBg")) { closeModal(); return; }
+    let changed = false;
+    if (ui.openDd) { ui.openDd = null; changed = true; }
+    if (ui.userMenuOpen) { ui.userMenuOpen = false; changed = true; }
+    if (ui.notifOpen) { ui.notifOpen = false; changed = true; }
+    if (ui.openMobGroup) { ui.openMobGroup = null; changed = true; }
+    if (changed) render();
+  });
+
   function kDropdownHtml({ id, value, options, full = false, ariaLabel = "Seleccionar" }) {
     const isOpen = ui.openDd === id;
     const active = options.find(o => String(o.value) === String(value)) || options[0] || { label: "", meta: "" };
@@ -532,9 +544,20 @@
             </div>
           </div>
           <button class="btn btn-primary" id="confirmLoginBtn" type="button">Entrar como ${esc(activeOpt?.label || activeRoleObj?.name || "")}</button>
+          <div class="row-between" style="padding-top:8px;border-top:1px solid var(--border)">
+            <span class="xs muted">Modo demo interactivo (datos locales)</span>
+            <button class="btn btn-ghost btn-sm" id="resetDemoLoginBtn" type="button" style="font-size:0.74rem">Reiniciar demo</button>
+          </div>
         </div>
       `, { allowOverflow: true });
       $("closeLoginM").onclick = closeModal;
+      if ($("resetDemoLoginBtn")) $("resetDemoLoginBtn").onclick = () => {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        state = loadState();
+        closeModal();
+        toast("Datos de demo reiniciados.");
+        render();
+      };
       document.querySelectorAll("[data-lrole-tab]").forEach(b => {
         b.onclick = () => { selRole = b.dataset.lroleTab; selAcc = (accountsByRole[selRole][0] || {}).value || ""; ddOpen = false; renderLoginBody(); };
       });
@@ -560,31 +583,31 @@
       "evt-2": "./assets/event-music-3.jpg",
       "evt-3": "./assets/event-music-2.jpg",
       "evt-4": "./assets/event-sport.jpg",
-      "evt-5": "./assets/event-music-1.jpg",
-      "evt-6": "./assets/event-culture.jpg",
-      "evt-7": "./assets/event-sport-2.jpg",
+      "evt-5": "./assets/event-jazz-club.jpg",
+      "evt-6": "./assets/event-outdoor-amphitheater.jpg",
+      "evt-7": "./assets/event-basketball-crowd.jpg",
       "evt-8": "./assets/crowd-community.jpg",
-      "evt-9": "./assets/event-music-4.jpg",
+      "evt-9": "./assets/event-club-night.jpg",
       "evt-10": "./assets/event-culture-2.jpg",
       "evt-11": "./assets/event-music-5.jpg",
       "evt-12": "./assets/event-sport-3.jpg"
     };
     if (byId[ev.id]) return byId[ev.id];
-    if (ev.category === "Deporte") return "./assets/event-sport-2.jpg";
-    if (ev.category === "Cultura") return "./assets/event-culture-2.jpg";
-    return "./assets/event-music-5.jpg";
+    if (ev.category === "Deporte") return "./assets/event-basketball-crowd.jpg";
+    if (ev.category === "Cultura") return "./assets/event-outdoor-amphitheater.jpg";
+    return "./assets/event-club-night.jpg";
   }
 
   function orgImage(org) {
     if (!org) return "./assets/venue-apolo.jpg";
     if (org.id === "org-1") return "./assets/venue-apolo.jpg";
-    if (org.id === "org-2" || org.category === "Deporte") return "./assets/event-sport-2.jpg";
-    if (org.id === "org-3" || org.category.includes("Cultura")) return "./assets/event-culture-2.jpg";
+    if (org.id === "org-2" || org.category === "Deporte") return "./assets/event-basketball-crowd.jpg";
+    if (org.id === "org-3" || org.category.includes("Cultura")) return "./assets/event-outdoor-amphitheater.jpg";
     return "./assets/venue-apolo.jpg";
   }
 
   function fanAvatarHtml(fan, sizeCls = "") {
-    if (fan && fan.avatar) return `<img class="avatar ${sizeCls}" src="${esc(fan.avatar)}" alt="${esc(fan.name)}"/>`;
+    if (fan && fan.avatar) return `<img class="avatar ${sizeCls}" src="${esc(fan.avatar)}" alt="${esc(fan.name)}" loading="lazy" decoding="async"/>`;
     const parts = String(fan?.name || "KR").split(" ");
     const ini = ((parts[0]?.[0] || "") + (parts[1]?.[0] || "")).toUpperCase();
     const bg = fan?.avatarBg || "#EEE8FF";
@@ -592,7 +615,7 @@
   }
 
   function fanSquircleHtml(fan) {
-    if (fan && fan.avatar) return `<img class="profile-avatar-sq" src="${esc(fan.avatar)}" alt="${esc(fan.name)}"/>`;
+    if (fan && fan.avatar) return `<img class="profile-avatar-sq" src="${esc(fan.avatar)}" alt="${esc(fan.name)}" loading="lazy" decoding="async"/>`;
     const parts = String(fan?.name || "KR").split(" ");
     const ini = ((parts[0]?.[0] || "") + (parts[1]?.[0] || "")).toUpperCase();
     const bg = fan?.avatarBg || "#B8D4FF";
@@ -1647,68 +1670,78 @@
     }
 
     if (ui.pubPage === "how-it-works" || ui.pubPage === "resale") {
-      const steps = [
-        {
-          n: "01",
-          title: "Encuentra tu próximo directo y compra al precio oficial",
-          body: "Explora conciertos, partidos y teatro en lista, calendario o mapa. El precio que ves al entrar es el que pagas al final, sin recargos sorpresa en el último paso.",
-          note: "Pagas en segundos con tarjeta, Apple Pay, Google Pay o Bizum y tu entrada queda guardada en tu cuenta al instante."
+      const HOW_I18N = {
+        es: {
+          kicker: "Guía para fans",
+          ctaTag: "Acceso para fans registrados",
+          ctaH2: "¿Buscas una entrada agotada o quieres acceder a la reventa oficial?",
+          ctaBody: "Crea tu cuenta en segundos para entrar en el mercado oficial sin sobreprecio, apuntarte a listas de espera con prioridad y empezar a sumar Krowdies.",
+          steps: [
+            { n: "01", title: "Encuentra tu próximo directo y compra al precio oficial", body: "Explora conciertos, partidos y teatro en lista, calendario o mapa. El precio que ves al entrar es el que pagas al final, sin recargos sorpresa en el último paso.", note: "Pagas en segundos con tarjeta, Apple Pay, Google Pay o Bizum y tu entrada queda guardada en tu cuenta al instante." },
+            { n: "02", title: "Entra en puerta con un QR dinámico que funciona sin cobertura", body: "El día del evento solo abres tu pase en el móvil. El código QR cambia cada 15 segundos para evitar capturas y se valida al instante en la puerta.", note: "Si la red falla por saturación en la sala, tu pase sigue funcionando sin conexión." },
+            { n: "03", title: "Si cambian tus planes, revende al precio justo o cédela en dos toques", body: "Desde tu cuenta puedes poner tu entrada en la reventa oficial dentro del tope que marca la sala, regalarla a un amigo o ceder una jornada de tu abono con SeatShare.", note: "La reventa oficial, las subastas y las listas de espera son solo para usuarios registrados, así frenamos bots y damos prioridad a fans reales." },
+            { n: "04", title: "Guarda tu historial real de directos en un mismo lugar", body: "Cada vez que el equipo de puerta valida tu acceso, ese concierto o partido queda registrado en tu perfil junto con recuerdos digitales y fotos de la noche.", note: "Tu recorrido en directo ordenado: salas a las que vuelves, artistas que sigues y amigos con los que coincides." },
+            { n: "05", title: "Suma Krowdies y consigue ventajas por volver", body: "Asistir, participar y ceder tu plaza cuando no puedes ir suma Krowdies. Al subir de nivel (Explorer, Fan, Elite e Insider), accedes antes a preventas, encuestas y ventajas exclusivas.", note: "Beneficios directos de tus recintos y artistas habituales, sin intermediarios." }
+          ],
+          faqs: [
+            { q: "¿Por qué tengo que registrarme para acceder a la reventa oficial y las subastas?", a: "Pedir registro en la reventa permite comprobar que eres una persona real, aplicar límites por cuenta, respetar el turno de las listas de espera y frenar revendedores automáticos." },
+            { q: "¿Qué ocurre si no tengo conexión a internet en la puerta del recinto?", a: "Tu pase queda guardado en tu móvil antes del evento. El QR dinámico y el escáner de puerta validan tu entrada aunque no haya cobertura." },
+            { q: "¿Qué pasa si el evento se aplaza o se cancela?", a: "Si el organizador aplaza la fecha, tus entradas siguen sirviendo para el nuevo día. Si se cancela definitivamente, devolvemos el importe automáticamente al mismo método de pago." },
+            { q: "¿Puedo regalar una entrada o compartir mi abono de temporada (SeatShare)?", a: "Sí. Si el evento lo permite, transfieres una entrada gratis a un contacto en un clic. Con SeatShare puedes ceder tu asiento de abono para un partido concreto y recibir compensación más Krowdies." },
+            { q: "¿Qué son los Krowdies y para qué sirven los niveles Explorer, Fan, Elite e Insider?", a: "Los Krowdies son puntos que ganas al asistir a eventos y participar en la comunidad. Si los bloqueas en tu perfil subes de nivel y consigues prioridad en preventas, acceso a clubes de artistas, descuentos y experiencias privadas." },
+            { q: "¿Cuándo me pedirá KROWD verificar mi documento de identidad?", a: "Solo cuando hace falta. Para explorar y comprar entradas generales bastan tu correo y tu teléfono. Pedimos verificación de identidad solo en entradas nominales de alta demanda o para cobrar ventas en reventa." }
+          ]
         },
-        {
-          n: "02",
-          title: "Entra en puerta con un QR dinámico que funciona sin cobertura",
-          body: "El día del evento solo abres tu pase en el móvil. El código QR cambia cada 15 segundos para evitar capturas y se valida al instante en la puerta.",
-          note: "Si la red falla por saturación en la sala, tu pase sigue funcionando sin conexión."
+        ca: {
+          kicker: "Guia per a fans",
+          ctaTag: "Accés per a fans registrats",
+          ctaH2: "Busques una entrada exhaurida o vols accedir a la reventa oficial?",
+          ctaBody: "Crea el teu compte en segons per entrar al mercat oficial sense sobrepreu, apuntar-te a llistes d'espera amb prioritat i començar a sumar Krowdies.",
+          steps: [
+            { n: "01", title: "Troba el teu pròxim directe i compra al preu oficial", body: "Explora concerts, partits i teatre en llista, calendari o mapa. El preu que veus en entrar és el que pagues al final, sense recàrrecs sorpresa.", note: "Pagues en segons amb targeta, Apple Pay, Google Pay o Bizum i l'entrada queda guardada al teu compte a l'instant." },
+            { n: "02", title: "Entra a porta amb un QR dinàmic que funciona sense cobertura", body: "El dia de l'esdeveniment només obres el teu passi al mòbil. El codi QR canvia cada 15 segons per evitar captures i es valida a l'instant a la porta.", note: "Si la xarxa falla per saturació a la sala, el teu passi segueix funcionant sense connexió." },
+            { n: "03", title: "Si canvien els plans, reven al preu just o cedeix-la en dos tocs", body: "Des del teu compte pots posar l'entrada a la reventa oficial dins el topall que marca la sala, regalar-la a un amic o cedir una jornada de l'abonament amb SeatShare.", note: "La reventa oficial, les subhastes i les llistes d'espera són només per a usuaris registrats per frenar bots i prioritzar fans reals." },
+            { n: "04", title: "Guarda el teu historial real de directes en un mateix lloc", body: "Cada vegada que l'equip de porta valida el teu accés, aquell concert o partit queda registrat al teu perfil amb records digitals i fotos de la nit.", note: "El teu recorregut en directe ordenat: sales on tornes, artistes que segueixes i amics amb qui coincideixes." },
+            { n: "05", title: "Suma Krowdies i aconsegueix avantatges per tornar", body: "Assistir, participar i cedir la plaça quan no pots anar suma Krowdies. En pujar de nivell (Explorer, Fan, Elite i Insider), accedeixes abans a prevendes, enquestes i avantatges exclusius.", note: "Beneficis directes dels teus recintes i artistes habituals, sense intermediaris." }
+          ],
+          faqs: [
+            { q: "Per què m'he de registrar per accedir a la reventa oficial i les subhastes?", a: "Demanar registre a la reventa permet comprovar que ets una persona real, aplicar límits per compte, respectar el torn de les llistes d'espera i frenar revenedors automàtics." },
+            { q: "Què passa si no tinc connexió a internet a la porta del recinte?", a: "El teu passi queda guardat al mòbil abans de l'esdeveniment. El QR dinàmic i l'escàner de porta validen l'entrada encara que no hi hagi cobertura." },
+            { q: "Què passa si l'esdeveniment s'ajorna o es cancel·la?", a: "Si l'organitzador ajorna la data, les entrades segueixen servint per al nou dia. Si es cancel·la definitivament, retornem l'import automàticament al mateix mètode de pagament." },
+            { q: "Puc regalar una entrada o compartir el meu abonament de temporada (SeatShare)?", a: "Sí. Si l'esdeveniment ho permet, transfereixes una entrada gratis a un contacte en un clic. Amb SeatShare pots cedir el seient d'abonament per a un partit concret i rebre compensació més Krowdies." },
+            { q: "Què són els Krowdies i per a què serveixen Explorer, Fan, Elite i Insider?", a: "Els Krowdies són punts que guanyes en assistir a esdeveniments i participar a la comunitat. Si els bloqueges al perfil puges de nivell i guanyes prioritat en prevendes, clubs d'artistes, descomptes i experiències privades." },
+            { q: "Quan em demanarà KROWD verificar el document d'identitat?", a: "Només quan cal. Per explorar i comprar entrades generals n'hi ha prou amb correu i telèfon. Demanem verificació només en entrades nominals d'alta demanda o per cobrar vendes en reventa." }
+          ]
         },
-        {
-          n: "03",
-          title: "Si cambian tus planes, revende al precio justo o cédela en dos toques",
-          body: "Desde tu cuenta puedes poner tu entrada en la reventa oficial dentro del tope que marca la sala, regalarla a un amigo o ceder una jornada de tu abono con SeatShare.",
-          note: "La reventa oficial, las subastas y las listas de espera son solo para usuarios registrados, así frenamos bots y damos prioridad a fans reales."
-        },
-        {
-          n: "04",
-          title: "Guarda tu historial real de directos en un mismo lugar",
-          body: "Cada vez que el equipo de puerta valida tu acceso, ese concierto o partido queda registrado en tu perfil junto con recuerdos digitales y fotos de la noche.",
-          note: "Tu recorrido en directo ordenado: salas a las que vuelves, artistas que sigues y amigos con los que coincides."
-        },
-        {
-          n: "05",
-          title: "Suma Krowdies y consigue ventajas por volver",
-          body: "Asistir, participar y ceder tu plaza cuando no puedes ir suma Krowdies. Al subir de nivel (Explorer, Fan, Elite e Insider), accedes antes a preventas, encuestas y ventajas exclusivas.",
-          note: "Beneficios directos de tus recintos y artistas habituales, sin intermediarios."
+        en: {
+          kicker: "Fan guide",
+          ctaTag: "Registered fans only",
+          ctaH2: "Looking for a sold-out ticket or official face-value resale?",
+          ctaBody: "Create your account in seconds to enter the official resale market with zero markup, join priority waitlists, and start earning Krowdies.",
+          steps: [
+            { n: "01", title: "Find your next live event and pay the official face value", body: "Browse concerts, matches, and theater by list, calendar, or map. The price shown upfront is the final price you pay, with zero checkout surprises.", note: "Pay in seconds with card, Apple Pay, Google Pay, or Bizum and your ticket lands in your account immediately." },
+            { n: "02", title: "Scan at the door with a dynamic QR that works offline", body: "On event day, simply open your pass on your phone. The QR refreshes every 15 seconds to prevent screenshot fraud and scans instantly at the door.", note: "Even if venue signal drops, your pass keeps working offline on your device." },
+            { n: "03", title: "Plans changed? Resell at face value or share in two taps", body: "List your ticket on the official resale market within the venue's price cap, gift it to a friend, or share a season-ticket seat for one match with SeatShare.", note: "Official resale, auctions, and waitlists require a verified account to stop bots and prioritize real fans." },
+            { n: "04", title: "Keep your verified live-event history in one place", body: "Every door scan adds the show or match to your verified timeline alongside collectible memories and photos from the night.", note: "Your live journey organized: venues you return to, artists you follow, and friends you went with." },
+            { n: "05", title: "Earn Krowdies and unlock real perks for showing up", body: "Attending, participating, and releasing unused seats earns Krowdies. Leveling up (Explorer, Fan, Elite, Insider) unlocks early presales, polls, and exclusive perks.", note: "Direct loyalty perks from your favorite venues and artists, with no middlemen." }
+          ],
+          faqs: [
+            { q: "Why do I need an account to access official resale and auctions?", a: "Requiring registration lets us verify real fans, enforce per-account limits, honor waitlist queues, and keep automated scalpers out." },
+            { q: "What happens if I lose mobile signal at the venue entrance?", a: "Your pass is cached securely on your phone before the show. Both the rotating QR and the door scanner validate tickets offline." },
+            { q: "What if an event is postponed or cancelled?", a: "If rescheduled, your existing tickets stay valid automatically. If cancelled, refunds are issued automatically to your original payment method." },
+            { q: "Can I gift a ticket or share my season membership (SeatShare)?", a: "Yes. When enabled by the organizer, you can transfer a ticket for free in one click. With SeatShare, season holders can release their seat for a single game and earn a payout plus Krowdies." },
+            { q: "What are Krowdies and how do Explorer, Fan, Elite, and Insider tiers work?", a: "Krowdies are points earned by attending live events and engaging in the community. Locking Krowdies in your profile upgrades your tier for presale priority, artist clubs, discounts, and private perks." },
+            { q: "When does KROWD ask for ID verification?", a: "Only when needed. Email and phone are enough for general tickets. ID verification is only requested for high-demand nominal tickets or receiving resale payouts." }
+          ]
         }
-      ];
-      const faqs = [
-        {
-          q: "¿Por qué tengo que registrarme para acceder a la reventa oficial y las subastas?",
-          a: "Pedir registro en la reventa permite comprobar que eres una persona real, aplicar límites por cuenta, respetar el turno de las listas de espera y frenar revendedores automáticos."
-        },
-        {
-          q: "¿Qué ocurre si no tengo conexión a internet en la puerta del recinto?",
-          a: "Tu pase queda guardado en tu móvil antes del evento. El QR dinámico y el escáner de puerta validan tu entrada aunque no haya cobertura."
-        },
-        {
-          q: "¿Qué pasa si el evento se aplaza o se cancela?",
-          a: "Si el organizador aplaza la fecha, tus entradas siguen sirviendo para el nuevo día. Si se cancela definitivamente, devolvemos el importe automáticamente al mismo método de pago."
-        },
-        {
-          q: "¿Puedo regalar una entrada o compartir mi abono de temporada (SeatShare)?",
-          a: "Sí. Si el evento lo permite, transfieres una entrada gratis a un contacto en un clic. Con SeatShare puedes ceder tu asiento de abono para un partido concreto y recibir compensación más Krowdies."
-        },
-        {
-          q: "¿Qué son los Krowdies y para qué sirven los niveles Explorer, Fan, Elite e Insider?",
-          a: "Los Krowdies son puntos que ganas al asistir a eventos y participar en la comunidad. Si los bloqueas en tu perfil subes de nivel y consigues prioridad en preventas, acceso a clubes de artistas, descuentos y experiencias privadas."
-        },
-        {
-          q: "¿Cuándo me pedirá KROWD verificar mi documento de identidad?",
-          a: "Solo cuando hace falta. Para explorar y comprar entradas generales bastan tu correo y tu teléfono. Pedimos verificación de identidad solo en entradas nominales de alta demanda o para cobrar ventas en reventa."
-        }
-      ];
+      };
+      const hc = HOW_I18N[ui.lang] || HOW_I18N.es;
+      const steps = hc.steps;
+      const faqs = hc.faqs;
       return renderPublicShell(`
         <div style="padding-top:44px;gap:48px" class="stack">
           <header class="stack-sm" style="max-width:780px">
-            <span class="kicker" style="width:fit-content">Guía para fans</span>
+            <span class="kicker" style="width:fit-content">${esc(hc.kicker)}</span>
             <h1 class="land-h1" style="font-size:clamp(2.2rem,4.2vw,3.3rem)">${esc(t("howTitle"))}<span class="dot">.</span></h1>
             <p class="land-lead" style="margin-top:6px">${esc(t("howSub"))}</p>
           </header>
@@ -1730,9 +1763,9 @@
 
           <section class="how-cta-band" aria-label="Acceso al mercado de reventa y comunidad">
             <div class="stack-sm" style="max-width:640px">
-              <span class="tag tag-accent" style="width:fit-content">Acceso para fans registrados</span>
-              <h2>¿Buscas una entrada agotada o quieres acceder a la reventa oficial?</h2>
-              <p class="small secondary">Crea tu cuenta en segundos para entrar en el mercado oficial sin sobreprecio, apuntarte a listas de espera con prioridad y empezar a sumar Krowdies.</p>
+              <span class="tag tag-accent" style="width:fit-content">${esc(hc.ctaTag)}</span>
+              <h2>${esc(hc.ctaH2)}</h2>
+              <p class="small secondary">${esc(hc.ctaBody)}</p>
             </div>
             <div class="row" style="gap:10px">
               <button class="k-sweep-btn k-sweep-sm" id="howSignInBtn" type="button"><span>${esc(t("loginCta"))}</span></button>
@@ -2143,15 +2176,7 @@
                 <div class="qr-grid" style="width:78px;height:78px;padding:4px">${sampleQr.cells}</div>
               </div>
             </div>
-            <div class="hero-float-pill">
-              ${tierBadgeHtml("Platinum", { size: "sm" })}
-              <span>Acceso Insider · +100 pts</span>
-            </div>
           </div>
-        </div>
-
-        <div class="hero-marquee" aria-hidden="true">
-          <div class="hero-marquee-track">${marqueeRow}${marqueeRow}</div>
         </div>
       </section>
 
@@ -2233,16 +2258,15 @@
 
       <section class="land-section reveal-up">
         <div class="featured-banner">
-          <img class="featured-banner-bg" src="./assets/event-music-1.jpg" alt="" aria-hidden="true"/>
-          <svg class="featured-banner-dots" aria-hidden="true" viewBox="0 0 360 280"><circle cx="40" cy="40" r="34" fill="#CBB8FF"/><circle cx="120" cy="40" r="34" fill="#B8D4FF"/><circle cx="200" cy="40" r="34" fill="#EEE8FF"/><circle cx="280" cy="40" r="34" fill="#2F5FB3"/><circle cx="80" cy="112" r="34" fill="#E6F0FF"/><circle cx="160" cy="112" r="34" fill="#CBB8FF"/><circle cx="240" cy="112" r="34" fill="#B8D4FF"/><circle cx="320" cy="112" r="34" fill="#EEE8FF"/><circle cx="40" cy="184" r="34" fill="#B8D4FF"/><circle cx="120" cy="184" r="34" fill="#EEE8FF"/><circle cx="200" cy="184" r="34" fill="#CBB8FF"/><circle cx="280" cy="184" r="34" fill="#E6F0FF"/><circle cx="80" cy="256" r="34" fill="#CBB8FF"/><circle cx="160" cy="256" r="34" fill="#B8D4FF"/><circle cx="240" cy="256" r="34" fill="#EEE8FF"/></svg>
+          <img class="featured-banner-bg" src="./assets/event-club-night.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"/>
           <div class="stack-sm" style="gap:14px">
-            <span class="featured-pill">DESTACADO · BARCELONA · 19 DIC</span>
+            <span class="featured-pill">Destacado · Barcelona · 19 dic</span>
             <h2 style="font-size:clamp(1.9rem,3.6vw,2.9rem);font-weight:800;line-height:1.02;letter-spacing:-0.03em">Mushka · Noche de Sala</h2>
             <p style="color:#E9E3FF;max-width:48ch">Últimas entradas para Sala Apolo 1. Reventa al precio oficial y acceso prioritario para miembros Elite e Insider.</p>
             <div style="margin-top:6px"><button class="btn btn-white" data-open-ev="evt-1" type="button">Conseguir entradas</button></div>
           </div>
           <div class="countdown-box">
-            <span class="mono xs" style="color:#B3AEC2">EMPIEZA EN</span>
+            <span class="mono xs" style="color:#B3AEC2">Empieza en</span>
             <div class="countdown-row">
               <div><div class="countdown-num">09</div><div class="countdown-unit">DÍAS</div></div>
               <span class="countdown-num" style="color:#F3F1F8">:</span>
@@ -3698,6 +3722,17 @@
       $("npFile").onchange = (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
+        const okTypes = ["image/jpeg", "image/png", "image/webp"];
+        if (!okTypes.includes(file.type)) {
+          toast("Formato no permitido. Usa JPG, PNG o WebP.");
+          e.target.value = "";
+          return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+          toast("La imagen supera los 2 MB. Elige un archivo más ligero.");
+          e.target.value = "";
+          return;
+        }
         const reader = new FileReader();
         reader.onload = () => {
           selectedPhoto = String(reader.result || "");
@@ -6831,16 +6866,22 @@
     document.body.classList.toggle("krowd-ws-mode", isWs);
     document.body.classList.toggle("krowd-no-enter", !isRouteChange);
     document.body.classList.toggle("krowd-no-sub-enter", !isRouteChange && !isSubChange);
-    let html = "";
-    if (!state.sessionRole) html = renderLanding();
-    else if (state.sessionRole === "fan") html = renderFanShell();
-    else if (state.sessionRole === "organizer") html = renderOrganizerApp();
-    else if (state.sessionRole === "artist") html = renderArtistApp();
-    else if (state.sessionRole === "staff") html = renderStaffApp();
-    else html = renderAdminApp();
-    $("root").innerHTML = html;
-    wire();
-    requestAnimationFrame(updateGutterScroll);
+    try {
+      let html = "";
+      if (!state.sessionRole) html = renderLanding();
+      else if (state.sessionRole === "fan") html = renderFanShell();
+      else if (state.sessionRole === "organizer") html = renderOrganizerApp();
+      else if (state.sessionRole === "artist") html = renderArtistApp();
+      else if (state.sessionRole === "staff") html = renderStaffApp();
+      else html = renderAdminApp();
+      $("root").innerHTML = html;
+      wire();
+      requestAnimationFrame(updateGutterScroll);
+    } catch (err) {
+      console.error("KROWD render error:", err);
+      $("root").innerHTML = `<div class="land-wrap" style="padding-top:64px"><div class="surface stack" style="max-width:480px;margin:0 auto"><h2>Algo no cargó como esperábamos</h2><p class="small secondary">Puedes reiniciar los datos locales de la demo para volver a empezar sin pérdida.</p><button class="btn btn-primary" id="errResetBtn" type="button">Reiniciar vista</button></div></div>`;
+      if ($("errResetBtn")) $("errResetBtn").onclick = () => { try { localStorage.removeItem(STORAGE_KEY); } catch (e) {} location.reload(); };
+    }
   }
 
   function wire() {
