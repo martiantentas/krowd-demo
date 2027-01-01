@@ -8877,6 +8877,58 @@ html.theme-fading *::after {
   cursor: pointer;
 }
 
+/* Sold-out, Finished & Cancelled Card Recedence */
+.ev-rich-card.is-sold-out {
+  opacity: 0.84;
+  transition: opacity 200ms var(--ease-out), border-color 200ms var(--ease-out);
+}
+
+.ev-rich-card.is-sold-out .ev-rich-media img {
+  filter: saturate(0.55) brightness(0.86);
+  transition: filter 240ms var(--ease-out), transform 360ms var(--ease-out);
+}
+
+.ev-rich-card.is-sold-out:hover {
+  opacity: 1;
+}
+
+.ev-rich-card.is-sold-out:hover .ev-rich-media img {
+  filter: saturate(0.85) brightness(0.96);
+}
+
+.ev-rich-card.is-ended {
+  opacity: 0.58;
+  transition: opacity 200ms var(--ease-out), border-color 200ms var(--ease-out);
+}
+
+.ev-rich-card.is-ended .ev-rich-media img {
+  filter: grayscale(0.78) brightness(0.82);
+  transition: filter 240ms var(--ease-out), transform 360ms var(--ease-out);
+}
+
+.ev-rich-card.is-ended:hover {
+  opacity: 0.88;
+}
+
+.ev-rich-card.is-ended:hover .ev-rich-media img {
+  filter: grayscale(0.35) brightness(0.92);
+}
+
+.ev-rich-pill-neutral {
+  background: rgba(23, 21, 31, 0.78);
+  color: #D6D2E3;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.ev-rich-pill-neutral .ev-pill-dot {
+  background: #A6A0BA;
+}
+
+.brand, .brand-wordmark {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 /* =========================================================================
    BLOCK 3: ARCHITECTURAL SEAT PICKER (Train Sun Seat Picker inspiration)
    ========================================================================= */

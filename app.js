@@ -298,7 +298,15 @@
       orgCalcPx: "Precio medio entrada", orgCalcVol: "Volumen mensual estimado",
       orgCalcSave: "Ahorro frente a taquilla tradicional",
       orgWhyH2: "Por qué los organizadores eligen KROWD",
-      orgWhySub: "Resolvemos los problemas que las ticketeras tradicionales ignoran: fraude, reventa sin control, butacas vacías y pérdida de relación con tu público."
+      orgWhySub: "Resolvemos los problemas que las ticketeras tradicionales ignoran: fraude, reventa sin control, butacas vacías y pérdida de relación con tu público.",
+      navCommunity: "Comunidad", navMyTickets: "Mis entradas", navMarket: "Marketplace",
+      mobTickets: "Entradas", mobMarket: "Mercado", mobProfile: "Perfil",
+      ddProfile: "Ver mi perfil", ddTickets: "Mis entradas y abonos", ddSettings: "Configuración", ddLogout: "Cerrar sesión",
+      subLineup: "Cartelera", subVenues: "Recintos", searchEvPh: "Buscar evento, artista o sala...",
+      commAll: "Todo", commOrgs: "Organizadores", commArtists: "Artistas", commFans: "Fans", commNewPost: "Nueva publicación",
+      mktResale: "Reventa", mktAuctions: "Subastas", mktMoments: "Momentos", mktVerified: "Precio oficial verificado",
+      tixTab: "Entradas", memTab: "Abonos", calTab: "Mi calendario",
+      stFinished: "Finalizado", stCancelled: "Cancelado", stPostponed: "Aplazado", btnSummary: "Ver resumen"
     },
     ca: {
       navEvents: "Esdeveniments", navVenues: "Recintes", navHow: "Com funciona", navOrgs: "Per a organitzadors",
@@ -356,7 +364,15 @@
       orgCalcPx: "Preu mitjà entrada", orgCalcVol: "Volum mensual estimat",
       orgCalcSave: "Estalvi respecte a taquilla tradicional",
       orgWhyH2: "Per què els organitzadors trien KROWD",
-      orgWhySub: "Resolem els problemes que les ticketeres tradicionals ignoren: frau, reventa sense control, butaques buides i pèrdua de relació amb el teu públic."
+      orgWhySub: "Resolem els problemes que les ticketeres tradicionals ignoren: frau, reventa sense control, butaques buides i pèrdua de relació amb el teu públic.",
+      navCommunity: "Comunitat", navMyTickets: "Les meves entrades", navMarket: "Mercat",
+      mobTickets: "Entrades", mobMarket: "Mercat", mobProfile: "Perfil",
+      ddProfile: "Veure el meu perfil", ddTickets: "Les meves entrades i abonaments", ddSettings: "Configuració", ddLogout: "Tancar sessió",
+      subLineup: "Cartellera", subVenues: "Recintes", searchEvPh: "Cerca esdeveniment, artista o sala...",
+      commAll: "Tot", commOrgs: "Organitzadors", commArtists: "Artistes", commFans: "Fans", commNewPost: "Nova publicació",
+      mktResale: "Reventa", mktAuctions: "Subhastes", mktMoments: "Moments", mktVerified: "Preu oficial verificat",
+      tixTab: "Entrades", memTab: "Abonaments", calTab: "El meu calendari",
+      stFinished: "Finalitzat", stCancelled: "Cancel·lat", stPostponed: "Ajornat", btnSummary: "Veure resum"
     },
     en: {
       navEvents: "Events", navVenues: "Venues", navHow: "How it works", navOrgs: "For organizers",
@@ -414,7 +430,15 @@
       orgCalcPx: "Average ticket price", orgCalcVol: "Estimated monthly volume",
       orgCalcSave: "Savings vs. legacy ticketing",
       orgWhyH2: "Why organizers choose KROWD",
-      orgWhySub: "We fix what legacy ticketing ignores: fraud, unchecked scalping, empty seats, and losing touch with your audience."
+      orgWhySub: "We fix what legacy ticketing ignores: fraud, unchecked scalping, empty seats, and losing touch with your audience.",
+      navCommunity: "Community", navMyTickets: "My tickets", navMarket: "Marketplace",
+      mobTickets: "Tickets", mobMarket: "Market", mobProfile: "Profile",
+      ddProfile: "View profile", ddTickets: "My tickets & passes", ddSettings: "Settings", ddLogout: "Sign out",
+      subLineup: "Lineup", subVenues: "Venues", searchEvPh: "Search event, artist, or venue...",
+      commAll: "All", commOrgs: "Organizers", commArtists: "Artists", commFans: "Fans", commNewPost: "New post",
+      mktResale: "Resale", mktAuctions: "Auctions", mktMoments: "Moments", mktVerified: "Verified face value",
+      tixTab: "Tickets", memTab: "Season passes", calTab: "My calendar",
+      stFinished: "Finished", stCancelled: "Cancelled", stPostponed: "Postponed", btnSummary: "View recap"
     }
   };
   const t = (key) => (I18N[ui.lang] && I18N[ui.lang][key]) || I18N.es[key] || key;
@@ -1115,21 +1139,29 @@
   // 1. PUBLIC SITE (REAL DEDICATED PAGES, ZERO #ANCHOR LINKS, LAZY BROWSING)
   // =========================================================================
   function renderRichEventCatalog(list) {
-    const totalPub = state.events.filter(e => e.status !== "draft").length;
+    const totalPub = state.events.filter(e => isEventPubliclyListed(e)).length;
     const catTitle = ui.category === "Todos" ? t("catActive") : `${t("catalogTitle")} · ${tCat(ui.category)}`;
     if (!list.length) {
       return `<div class="surface" style="text-align:center;padding:36px"><p class="muted">${esc(t("catNoRes"))}</p></div>`;
     }
+    const rankStatus = (ev) => {
+      if (ev.status === "live" || ev.status === "on_sale") return 0;
+      if (ev.status === "postponed") return 1;
+      if (ev.status === "sold_out") return 2;
+      if (ev.status === "finished") return 3;
+      return 4; // cancelled / suspended
+    };
+    const ordered = [...list].sort((a, b) => rankStatus(a) - rankStatus(b));
     return `
       <div class="ev-cat-frame sub-stage">
         <div class="ev-cat-head">
           <span class="small" style="font-weight:700">${esc(catTitle)}</span>
-          <span class="xs mono muted">${esc(t("catShowing"))} ${list.length} ${esc(t("catOf"))} ${totalPub} ${esc(t("catEventsWord"))}</span>
+          <span class="xs mono muted">${esc(t("catShowing"))} ${ordered.length} ${esc(t("catOf"))} ${totalPub} ${esc(t("catEventsWord"))}</span>
           <span class="pgc-ch pgc-ch-l" aria-hidden="true"></span>
           <span class="pgc-ch pgc-ch-r" aria-hidden="true"></span>
         </div>
         <div class="ev-cat-grid">
-          ${list.map(ev => {
+          ${ordered.map(ev => {
             const org = getOrg(ev.orgId);
             const venue = (org.venues || []).find(v => v.id === ev.venueId) || (org.venues || [])[0];
             const venueLoc = venue ? `${venue.name} · ${org.city}` : org.city;
@@ -1138,9 +1170,20 @@
             const quota = ev.ticketTypes.reduce((a, b) => a + b.quota, 0);
             const occ = Math.round((sold / Math.max(1, quota)) * 100);
             const left = Math.max(0, quota - sold);
-            const isSoldOut = ev.status === "sold_out" || left === 0;
-            const isLow = !isSoldOut && (occ >= 85 || left <= 25);
-            const statusPill = isSoldOut
+            const isFinished = ev.status === "finished";
+            const isCancelled = ev.status === "cancelled" || ev.status === "suspended";
+            const isEnded = isFinished || isCancelled;
+            const isPostponed = ev.status === "postponed";
+            const isSoldOut = !isEnded && (ev.status === "sold_out" || left === 0);
+            const isLow = !isEnded && !isSoldOut && (left <= 50 || occ >= 90);
+            const cardCls = isEnded ? "is-ended" : (isSoldOut ? "is-sold-out" : "");
+            const statusPill = isFinished
+              ? `<span class="ev-rich-pill ev-rich-pill-neutral"><span class="ev-pill-dot"></span>${esc(t("stFinished"))}</span>`
+              : isCancelled
+              ? `<span class="ev-rich-pill ev-rich-pill-danger"><span class="ev-pill-dot"></span>${esc(t("stCancelled"))}</span>`
+              : isPostponed
+              ? `<span class="ev-rich-pill ev-rich-pill-warn"><span class="ev-pill-dot"></span>${esc(t("stPostponed"))}</span>`
+              : isSoldOut
               ? `<span class="ev-rich-pill ev-rich-pill-danger"><span class="ev-pill-dot"></span>${esc(t("stSoldOut"))}</span>`
               : (isLow
                 ? `<span class="ev-rich-pill ev-rich-pill-warn"><span class="ev-pill-dot"></span>${esc(t("stLast"))}</span>`
@@ -1154,14 +1197,19 @@
               map && map.mode === "seated" ? t("lblSeated") : t("lblStanding"),
               thirdTag
             ].slice(0, 3);
-            const aforoText = isSoldOut
+            const aforoText = isFinished
+              ? t("stFinished")
+              : isCancelled
+              ? t("stCancelled")
+              : isSoldOut
               ? t("lblSoldWait")
               : (isLow ? `${t("lblOnlyLeft")} ${left} ${t("lblFree")}` : `${left} ${t("lblFreeTix")}`);
-            const aforoStyle = isSoldOut
-              ? "color:var(--danger)"
-              : (isLow ? "color:var(--warn)" : "");
+            const aforoStyle = isEnded
+              ? "color:var(--ink-muted)"
+              : (isSoldOut ? "color:var(--danger)" : (isLow ? "color:var(--warn)" : ""));
+            const ctaLabel = isEnded ? t("btnSummary") : (isSoldOut ? t("cardWaitlist") : t("cardSeeTickets"));
             return `
-              <article class="ev-rich-card">
+              <article class="ev-rich-card ${cardCls}">
                 <div class="stack-sm" style="gap:12px">
                   <div class="ev-rich-media" data-open-ev="${ev.id}">
                     <img src="${eventImage(ev)}" alt="${esc(ev.title)}" loading="lazy" decoding="async"/>
@@ -1187,7 +1235,7 @@
                     <div class="xs muted">${esc(t("cardFrom"))}</div>
                     <div class="ev-rich-price">${eur(minP)}</div>
                   </div>
-                  <button class="btn ${isSoldOut ? "" : "btn-primary"} btn-sm" data-open-ev="${ev.id}" type="button">${esc(isSoldOut ? t("cardWaitlist") : t("cardSeeTickets"))}</button>
+                  <button class="btn ${isSoldOut || isEnded ? "" : "btn-primary"} btn-sm" data-open-ev="${ev.id}" type="button">${esc(ctaLabel)}</button>
                 </div>
               </article>
             `;
@@ -2463,10 +2511,10 @@
     const tInfo = getFanTierInfo(f);
     const tixCount = state.tickets.filter(t => t.ownerFanId === f.id).length;
     const nav = [
-      { id: "community", label: "Comunidad" },
-      { id: "events", label: "Eventos" },
-      { id: "tickets", label: "Mis entradas", count: tixCount },
-      { id: "market", label: "Marketplace" }
+      { id: "community", label: t("navCommunity") },
+      { id: "events", label: t("navEvents") },
+      { id: "tickets", label: t("navMyTickets"), count: tixCount },
+      { id: "market", label: t("navMarket") }
     ];
     let body = "";
     if (ui.fanPublicId) body = renderPublicFanProfile(ui.fanPublicId);
@@ -2531,19 +2579,19 @@
                     <div class="xs mono" style="color:var(--accent);margin-top:2px">${f.kwdLocked} pts bloqueados · ${f.kwdBalance} disponibles</div>
                   </div>
                   <button class="user-dropdown-item" id="ddOpenProfile" role="menuitem" type="button">
-                    <span>Ver mi perfil</span>
+                    <span>${esc(t("ddProfile"))}</span>
                     <span class="xs muted">${esc(tInfo.badge)}</span>
                   </button>
                   <button class="user-dropdown-item" id="ddOpenTickets" role="menuitem" type="button">
-                    <span>Mis entradas y abonos</span>
+                    <span>${esc(t("ddTickets"))}</span>
                     <span class="xs mono muted">${tixCount}</span>
                   </button>
                   <button class="user-dropdown-item" id="ddOpenSettings" role="menuitem" type="button">
-                    <span>Configuración</span>
+                    <span>${esc(t("ddSettings"))}</span>
                   </button>
                   <div class="user-dropdown-sep"></div>
                   <button class="user-dropdown-item danger" id="logoutBtn" role="menuitem" type="button">
-                    <span>Cerrar sesión</span>
+                    <span>${esc(t("ddLogout"))}</span>
                   </button>
                 </div>
               ` : ""}
@@ -2553,11 +2601,11 @@
       </header>
       <main class="main view-enter">${body}</main>
       <nav class="mobile-tabbar" aria-label="Menú inferior Fan">
-        <button class="mob-tab ${ui.fanPublicId || ui.tab === "community" ? "active" : ""}" data-tab="community" type="button">${mobIconSvg("community")}<span>Comunidad</span></button>
-        <button class="mob-tab ${!ui.fanPublicId && ui.tab === "events" ? "active" : ""}" data-tab="events" type="button">${mobIconSvg("events")}<span>Eventos</span></button>
-        <button class="mob-tab ${!ui.fanPublicId && ui.tab === "tickets" ? "active" : ""}" data-tab="tickets" type="button">${mobIconSvg("tickets")}${tixCount ? `<span class="mob-tab-badge">${tixCount}</span>` : ""}<span>Entradas</span></button>
-        <button class="mob-tab ${!ui.fanPublicId && ui.tab === "market" ? "active" : ""}" data-tab="market" type="button">${mobIconSvg("resale")}<span>Mercado</span></button>
-        <button class="mob-tab ${!ui.fanPublicId && (ui.tab === "profile" || ui.tab === "settings") ? "active" : ""}" data-tab="profile" type="button">${mobTabAvatar}<span>Perfil</span></button>
+        <button class="mob-tab ${ui.fanPublicId || ui.tab === "community" ? "active" : ""}" data-tab="community" type="button">${mobIconSvg("community")}<span>${esc(t("navCommunity"))}</span></button>
+        <button class="mob-tab ${!ui.fanPublicId && ui.tab === "events" ? "active" : ""}" data-tab="events" type="button">${mobIconSvg("events")}<span>${esc(t("navEvents"))}</span></button>
+        <button class="mob-tab ${!ui.fanPublicId && ui.tab === "tickets" ? "active" : ""}" data-tab="tickets" type="button">${mobIconSvg("tickets")}${tixCount ? `<span class="mob-tab-badge">${tixCount}</span>` : ""}<span>${esc(t("mobTickets"))}</span></button>
+        <button class="mob-tab ${!ui.fanPublicId && ui.tab === "market" ? "active" : ""}" data-tab="market" type="button">${mobIconSvg("resale")}<span>${esc(t("mobMarket"))}</span></button>
+        <button class="mob-tab ${!ui.fanPublicId && (ui.tab === "profile" || ui.tab === "settings") ? "active" : ""}" data-tab="profile" type="button">${mobTabAvatar}<span>${esc(t("mobProfile"))}</span></button>
       </nav>
     `;
   }
@@ -2566,7 +2614,7 @@
     if (ui.eventId) return renderEventDetail(ui.eventId);
     if (ui.orgPublicId) return renderOrgPublic(ui.orgPublicId);
 
-    const subTabs = `<div class="seg-tabs"><button class="seg-btn ${ui.sub !== "orgs" ? "active" : ""}" data-sub="list" type="button">Cartelera</button><button class="seg-btn ${ui.sub === "orgs" ? "active" : ""}" data-sub="orgs" type="button">Recintos (${state.organizers.length})</button></div>`;
+    const subTabs = `<div class="seg-tabs"><button class="seg-btn ${ui.sub !== "orgs" ? "active" : ""}" data-sub="list" type="button">${esc(t("subLineup"))}</button><button class="seg-btn ${ui.sub === "orgs" ? "active" : ""}" data-sub="orgs" type="button">${esc(t("subVenues"))} (${state.organizers.length})</button></div>`;
     if (ui.sub === "orgs") {
       const f = getFan();
       return `
@@ -2601,11 +2649,11 @@
     return `
       <div class="row-between" style="margin-bottom:18px;flex-wrap:wrap;gap:12px">
         ${subTabs}
-        <input class="input" id="evSearch" placeholder="Buscar evento, artista o sala..." value="${esc(ui.search)}" style="width:260px;height:38px"/>
+        <input class="input" id="evSearch" placeholder="${esc(t("searchEvPh"))}" value="${esc(ui.search)}" style="width:260px;height:38px"/>
       </div>
       <div class="ev-toolbar-bar">
         <div class="row">
-          ${cats.map(c => `<button class="btn btn-sm ${ui.category === c ? "btn-primary" : "btn-ghost"}" data-cat="${c}" type="button">${c}</button>`).join("")}
+          ${cats.map(c => `<button class="btn btn-sm ${ui.category === c ? "btn-primary" : "btn-ghost"}" data-cat="${c}" type="button">${esc(tCat(c))}</button>`).join("")}
         </div>
         ${renderEventsViewBar()}
       </div>
@@ -3097,11 +3145,11 @@
     return `
       <div class="row-between" style="margin-bottom:20px;flex-wrap:wrap;gap:12px">
         <div class="seg-tabs">
-          <button class="seg-btn ${ui.sub !== "auctions" && ui.sub !== "moments" ? "active" : ""}" data-sub="resale" type="button">Reventa (${resales.length})</button>
-          <button class="seg-btn ${ui.sub === "auctions" ? "active" : ""}" data-sub="auctions" type="button">Subastas (${state.auctions.length})</button>
-          <button class="seg-btn ${ui.sub === "moments" ? "active" : ""}" data-sub="moments" type="button">Momentos (${MOMENTS.length})</button>
+          <button class="seg-btn ${ui.sub !== "auctions" && ui.sub !== "moments" ? "active" : ""}" data-sub="resale" type="button">${esc(t("mktResale"))} (${resales.length})</button>
+          <button class="seg-btn ${ui.sub === "auctions" ? "active" : ""}" data-sub="auctions" type="button">${esc(t("mktAuctions"))} (${state.auctions.length})</button>
+          <button class="seg-btn ${ui.sub === "moments" ? "active" : ""}" data-sub="moments" type="button">${esc(t("mktMoments"))} (${MOMENTS.length})</button>
         </div>
-        <span class="tag tag-sky">Precio oficial verificado</span>
+        <span class="tag tag-sky">${esc(t("mktVerified"))}</span>
       </div>
 
       ${ui.sub === "auctions" ? `
@@ -3213,11 +3261,11 @@
     return `
       <div class="row-between" style="margin-bottom:20px;flex-wrap:wrap;gap:12px">
         <div class="seg-tabs">
-          <button class="seg-btn ${ui.sub !== "mems" && ui.sub !== "cal" ? "active" : ""}" data-sub="tix" type="button">Entradas (${myTix.length})</button>
-          <button class="seg-btn ${ui.sub === "mems" ? "active" : ""}" data-sub="mems" type="button">Abonos (${myMems.length})</button>
-          <button class="seg-btn ${ui.sub === "cal" ? "active" : ""}" data-sub="cal" type="button">Mi calendario</button>
+          <button class="seg-btn ${ui.sub !== "mems" && ui.sub !== "cal" ? "active" : ""}" data-sub="tix" type="button">${esc(t("tixTab"))} (${myTix.length})</button>
+          <button class="seg-btn ${ui.sub === "mems" ? "active" : ""}" data-sub="mems" type="button">${esc(t("memTab"))} (${myMems.length})</button>
+          <button class="seg-btn ${ui.sub === "cal" ? "active" : ""}" data-sub="cal" type="button">${esc(t("calTab"))}</button>
         </div>
-        <span class="xs mono muted">QR dinámico 15 s · Offline</span>
+        <span class="xs mono muted">QR 15 s · Offline</span>
       </div>
 
       ${ui.sub === "cal" ? renderEventsCalendarView([], { personalMode: true }) : ui.sub === "mems" ? `
@@ -3542,10 +3590,10 @@
       admin: "Publica comunicados oficiales y supervisa la actividad de la comunidad."
     };
     const filters = [
-      { id: "all", label: "Todo" },
-      { id: "organizer", label: "Organizadores" },
-      { id: "artist", label: "Artistas" },
-      { id: "fan", label: "Fans" }
+      { id: "all", label: t("commAll") },
+      { id: "organizer", label: t("commOrgs") },
+      { id: "artist", label: t("commArtists") },
+      { id: "fan", label: t("commFans") }
     ];
     const posts = state.feedPosts.filter(p => ui.commFilter === "all" || (p.authorRole || "fan") === ui.commFilter);
 
@@ -3554,7 +3602,7 @@
         <div class="row" style="gap:6px">
           ${filters.map(fl => `<button class="btn btn-sm ${ui.commFilter === fl.id ? "btn-primary" : "btn-ghost"}" data-comm-filter="${fl.id}" type="button">${esc(fl.label)}</button>`).join("")}
         </div>
-        <button class="btn btn-primary btn-sm" id="newPostBtn" type="button">${esc(ctaByRole[viewerRole] || "Nueva publicación")}</button>
+        <button class="btn btn-primary btn-sm" id="newPostBtn" type="button">${esc(viewerRole === "fan" ? t("commNewPost") : (ctaByRole[viewerRole] || t("commNewPost")))}</button>
       </div>
 
       <div class="split-main">
@@ -6992,10 +7040,17 @@
     };
     if ($("setLang")) $("setLang").onchange = (e) => {
       const f = getFan();
+      const code = e.target.value;
       f.prefs = f.prefs || { showInRankings: true, allowOrgPresales: true, notifWaitlist: true, notifDrops: true, notifCommunity: true, lang: "es", phone: "+34 612 345 678", cardLast4: "4242", ibanMask: "ES91 **** **** 8841" };
-      f.prefs.lang = e.target.value;
+      f.prefs.lang = code;
+      if (I18N[code]) {
+        ui.lang = code;
+        try { localStorage.setItem("krowd_lang_v1", code); } catch (err) {}
+        document.documentElement.setAttribute("lang", code);
+      }
       save();
-      toast(`Idioma seleccionado: ${e.target.options[e.target.selectedIndex].text}.`);
+      toast(t("langChanged"));
+      render();
     };
     document.querySelectorAll("[data-pref-toggle]").forEach(cb => {
       cb.onchange = () => {
