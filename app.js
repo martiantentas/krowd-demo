@@ -663,8 +663,8 @@
           </div>
           <button class="btn btn-primary" id="confirmLoginBtn" type="button">Entrar como ${esc(activeOpt?.label || activeRoleObj?.name || "")}</button>
           <div class="row-between" style="padding-top:8px;border-top:1px solid var(--border)">
-            <span class="xs muted">Modo demo interactivo (datos locales)</span>
-            <button class="btn btn-ghost btn-sm" id="resetDemoLoginBtn" type="button" style="font-size:0.74rem">Reiniciar demo</button>
+            <span class="xs muted">Sesión local de evaluación</span>
+            <button class="btn btn-ghost btn-sm" id="resetDemoLoginBtn" type="button" style="font-size:0.74rem">Restablecer datos</button>
           </div>
         </div>
       `, { allowOverflow: true });
@@ -673,7 +673,7 @@
         try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
         state = loadState();
         closeModal();
-        toast("Datos de demo reiniciados.");
+        toast("Datos locales restablecidos.");
         render();
       };
       document.querySelectorAll("[data-lrole-tab]").forEach(b => {
@@ -2570,7 +2570,7 @@
     if (ui.sub === "orgs") {
       const f = getFan();
       return `
-        <div class="page-head"><h1>Recintos y clubes</h1>${subTabs}</div>
+        <div class="row-between" style="margin-bottom:20px;flex-wrap:wrap;gap:12px">${subTabs}<span class="xs muted">${state.organizers.length} recintos verificados</span></div>
         <div class="grid-3">
           ${state.organizers.map(o => {
             const fol = f.followingOrgs.includes(o.id);
@@ -2599,12 +2599,9 @@
     const cats = ["Todos", "Música", "Deporte", "Festivales", "Comedia", "Cultura"];
     const list = state.events.filter(e => isEventPubliclyListed(e) && (ui.category === "Todos" || e.category === ui.category) && (!ui.search || e.title.toLowerCase().includes(ui.search.toLowerCase())));
     return `
-      <div class="page-head">
-        <h1>Eventos</h1>
-        <div class="row">
-          ${subTabs}
-          <input class="input" id="evSearch" placeholder="Buscar..." value="${esc(ui.search)}" style="width:200px;height:36px"/>
-        </div>
+      <div class="row-between" style="margin-bottom:18px;flex-wrap:wrap;gap:12px">
+        ${subTabs}
+        <input class="input" id="evSearch" placeholder="Buscar evento, artista o sala..." value="${esc(ui.search)}" style="width:260px;height:38px"/>
       </div>
       <div class="ev-toolbar-bar">
         <div class="row">
@@ -3098,13 +3095,13 @@
 
     const resales = state.tickets.filter(t => t.listedForResale);
     return `
-      <div class="page-head">
-        <h1>Marketplace</h1>
+      <div class="row-between" style="margin-bottom:20px;flex-wrap:wrap;gap:12px">
         <div class="seg-tabs">
           <button class="seg-btn ${ui.sub !== "auctions" && ui.sub !== "moments" ? "active" : ""}" data-sub="resale" type="button">Reventa (${resales.length})</button>
           <button class="seg-btn ${ui.sub === "auctions" ? "active" : ""}" data-sub="auctions" type="button">Subastas (${state.auctions.length})</button>
           <button class="seg-btn ${ui.sub === "moments" ? "active" : ""}" data-sub="moments" type="button">Momentos (${MOMENTS.length})</button>
         </div>
+        <span class="tag tag-sky">Precio oficial verificado</span>
       </div>
 
       ${ui.sub === "auctions" ? `
@@ -3214,16 +3211,13 @@
     const clubEvs = state.events.filter(e => e.orgId === "org-2" && e.status === "on_sale");
     const qrPct = Math.round((ui.qrCountdown / 15) * 100);
     return `
-      <div class="page-head">
-        <div>
-          <h1>Mis entradas</h1>
-          <p class="small secondary" style="margin-top:4px">Tus pases digitales con código dinámico anti-duplicado, listos incluso sin cobertura.</p>
-        </div>
+      <div class="row-between" style="margin-bottom:20px;flex-wrap:wrap;gap:12px">
         <div class="seg-tabs">
           <button class="seg-btn ${ui.sub !== "mems" && ui.sub !== "cal" ? "active" : ""}" data-sub="tix" type="button">Entradas (${myTix.length})</button>
           <button class="seg-btn ${ui.sub === "mems" ? "active" : ""}" data-sub="mems" type="button">Abonos (${myMems.length})</button>
           <button class="seg-btn ${ui.sub === "cal" ? "active" : ""}" data-sub="cal" type="button">Mi calendario</button>
         </div>
+        <span class="xs mono muted">QR dinámico 15 s · Offline</span>
       </div>
 
       ${ui.sub === "cal" ? renderEventsCalendarView([], { personalMode: true }) : ui.sub === "mems" ? `
@@ -3440,29 +3434,6 @@
             <button class="btn btn-primary btn-sm" data-follow-fan="${u.id}" type="button" style="margin-top:6px">Seguir a ${esc(u.name.split(" ")[0])}</button>
           </div>
         ` : `
-          ${(() => {
-          const ref = state.referrals || { code: "MARC-KWD-2026", invited: [] };
-          return `
-            <div class="surface stack-sm">
-              <div class="row-between">
-                <div>
-                  <h3>Invita a amigos y gana Krowdies</h3>
-                  <p class="xs muted" style="margin-top:2px">Recompensa por hitos verificados: +30 pts al registrarse, +50 pts en su primera compra y +70 pts al validar asistencia en puerta.</p>
-                </div>
-                <button class="btn btn-sm" id="simRefBtn" type="button">Simular hito (+70 pts)</button>
-              </div>
-              <div class="grid-2" style="align-items:center;margin-top:6px">
-                <div class="ref-code-box">
-                  <span class="mono small" style="font-weight:700">${esc(ref.code)}</span>
-                  <button class="btn btn-primary btn-sm" id="copyRefCode" type="button">Copiar enlace</button>
-                </div>
-                <div class="list-clean">
-                  ${ref.invited.map(inv => `<div class="list-row small"><strong>${esc(inv.name)}</strong><span class="xs muted">${esc(inv.status)}</span></div>`).join("")}
-                </div>
-              </div>
-            </div>
-          `;
-        })()}
         <div class="line-tabs" role="tablist">
             <button class="line-tab ${ui.pubFanTab === "posts" ? "active" : ""}" data-pub-fan-tab="posts" type="button">Publicaciones <span class="line-tab-count">${userPosts.length}</span></button>
             <button class="line-tab ${ui.pubFanTab === "forsale" ? "active" : ""}" data-pub-fan-tab="forsale" type="button">En venta <span class="line-tab-count">${userResales.length}</span></button>
@@ -3579,16 +3550,11 @@
     const posts = state.feedPosts.filter(p => ui.commFilter === "all" || (p.authorRole || "fan") === ui.commFilter);
 
     return `
-      <div class="page-head">
-        <div>
-          <h1>Comunidad</h1>
-          <p class="small secondary" style="margin-top:4px">${esc(subByRole[viewerRole] || subByRole.fan)}</p>
+      <div class="row-between" style="margin-bottom:20px;flex-wrap:wrap;gap:12px">
+        <div class="row" style="gap:6px">
+          ${filters.map(fl => `<button class="btn btn-sm ${ui.commFilter === fl.id ? "btn-primary" : "btn-ghost"}" data-comm-filter="${fl.id}" type="button">${esc(fl.label)}</button>`).join("")}
         </div>
         <button class="btn btn-primary btn-sm" id="newPostBtn" type="button">${esc(ctaByRole[viewerRole] || "Nueva publicación")}</button>
-      </div>
-
-      <div class="row" style="margin-bottom:22px">
-        ${filters.map(fl => `<button class="btn btn-sm ${ui.commFilter === fl.id ? "btn-primary" : "btn-ghost"}" data-comm-filter="${fl.id}" type="button">${esc(fl.label)}</button>`).join("")}
       </div>
 
       <div class="split-main">
@@ -4381,9 +4347,9 @@
               <div class="row-between">
                 <div>
                   <h3>Invita a amigos y gana Krowdies</h3>
-                  <p class="xs muted" style="margin-top:2px">Recompensa por hitos verificados: +30 pts al registrarse, +50 pts en su primera compra y +70 pts al validar asistencia en puerta.</p>
+                  <p class="xs muted" style="margin-top:2px">+30 pts al registrarse, +50 pts en su primera compra y +70 pts al asistir.</p>
                 </div>
-                <button class="btn btn-sm" id="simRefBtn" type="button">Simular hito (+70 pts)</button>
+                <span class="tag tag-accent">${ref.invited.length} invitados</span>
               </div>
               <div class="grid-2" style="align-items:center;margin-top:6px">
                 <div class="ref-code-box">
@@ -4397,24 +4363,22 @@
             </div>
           `;
         })()}
-        <div class="k-pack-banner">
-          <div class="row" style="gap:14px;flex-wrap:nowrap">
-            <div class="k-pack-mini" aria-hidden="true">K.</div>
-            <div>
-              <div style="font-family:var(--font-display);font-weight:800;font-size:1.05rem">
-                ${(ui.unopenedPacks || []).length > 0
-                  ? `Tienes ${(ui.unopenedPacks || []).length} ${(ui.unopenedPacks || []).length === 1 ? "sobre KROWD" : "sobres KROWD"} sin abrir`
-                  : "Sobres holográficos de recuerdos y momentos"}
-              </div>
-              <div class="xs" style="color:#C4BFD4;margin-top:2px">
-                ${(ui.unopenedPacks || []).length > 0
-                  ? `Siguiente: ${esc(ui.unopenedPacks[0].title)} (${esc(ui.unopenedPacks[0].edition)} · +${ui.unopenedPacks[0].kwd} Krowdies)`
-                  : "Cada asistencia verificada en puerta desbloquea un sobre digital coleccionable."}
+        ${(ui.unopenedPacks || []).length > 0 ? `
+          <div class="k-pack-banner">
+            <div class="row" style="gap:14px;flex-wrap:nowrap">
+              <div class="k-pack-mini" aria-hidden="true">K.</div>
+              <div>
+                <div style="font-family:var(--font-display);font-weight:800;font-size:1.05rem">
+                  Tienes ${ui.unopenedPacks.length} ${ui.unopenedPacks.length === 1 ? "sobre KROWD" : "sobres KROWD"} sin abrir
+                </div>
+                <div class="xs" style="color:#C4BFD4;margin-top:2px">
+                  Siguiente: ${esc(ui.unopenedPacks[0].title)} (${esc(ui.unopenedPacks[0].edition)} · +${ui.unopenedPacks[0].kwd} Krowdies)
+                </div>
               </div>
             </div>
+            <button class="btn btn-primary btn-sm" id="openPackModalBtn" type="button">Abrir sobre</button>
           </div>
-          <button class="btn btn-primary btn-sm" id="openPackModalBtn" type="button">${(ui.unopenedPacks || []).length > 0 ? "Abrir sobre" : "Ver apertura demo"}</button>
-        </div>
+        ` : ""}
 
         <div class="line-tabs" role="tablist">
           <button class="line-tab ${ui.profTab !== "memories" ? "active" : ""}" data-prof-tab="rewards" type="button">Recompensas <span class="line-tab-count">${state.rewards.length}</span></button>
@@ -5973,7 +5937,6 @@
         <div class="page-head">
           <div>
             <h1>Planes y simulador de costes</h1>
-            <p class="small muted" style="margin-top:2px">Compara en tiempo real el coste exacto y el ahorro según tu volumen de asistentes.</p>
           </div>
           <div class="seg-tabs" role="tablist" aria-label="Ciclo de facturación">
             <button class="seg-btn ${!isAnn ? "active" : ""}" data-billing="monthly" type="button">Mensual</button>
@@ -6370,7 +6333,6 @@
         <div class="page-head">
           <div>
             <h1>Control de acceso en puerta</h1>
-            <p class="small muted" style="margin-top:2px">Validación de entradas, abonos de socio y pases SeatShare con entrega automática de recuerdo.</p>
           </div>
           <span class="mono small">${tix.filter(t => t.checkedIn).length} / ${tix.length} dentro</span>
         </div>
@@ -6393,7 +6355,7 @@
             <button class="btn btn-primary" type="submit">Validar acceso</button>
           </form>
           <div class="stack-sm">
-            <div class="xs muted">Lectura rápida de prueba (entradas del evento${mems.length ? " y abonos del recinto" : ""}):</div>
+            <div class="xs muted">Accesos rápidos del evento (${mems.length ? "entradas y abonos" : "entradas"}):</div>
             <div class="row">
               ${tix.map(t => `<button class="btn btn-sm mono" data-qscan="${t.id}" type="button">${esc(t.id)} (${t.checkedIn ? "usada" : (t.nominal ? "nominal" : "ok")})</button>`).join("")}
               ${mems.map(m => `<button class="btn btn-sm mono" data-qscan="${m.id}" type="button">${esc(m.id)} (Abono / SeatShare)</button>`).join("")}
@@ -7076,7 +7038,7 @@
       `);
       $("cDelM").onclick = closeModal;
       $("cDelM2").onclick = closeModal;
-      $("confirmDelAcc").onclick = () => { closeModal(); toast("Solicitud de eliminación registrada (modo demo)."); logout(); };
+      $("confirmDelAcc").onclick = () => { closeModal(); toast("Solicitud de eliminación enviada. Recibirás confirmación por correo."); logout(); };
     };
     if (ui.userMenuOpen) {
       const closeMenu = (e) => {
@@ -7704,7 +7666,7 @@
             const code = ($("promoIn").value || "").trim().toUpperCase();
             if (code === "KROWD10") { discountPct = 10; toast("Descuento del 10 % aplicado."); renderPayBody(); }
             else if (code === "INVITADO") { discountPct = 100; toast("Invitación aplicada (0,00 €)."); renderPayBody(); }
-            else { toast("Código no reconocido. Prueba KROWD10 o INVITADO."); }
+            else { toast("Código promocional no válido o caducado."); }
           };
           $("confirmPayBtn").onclick = () => {
             closeModal();
